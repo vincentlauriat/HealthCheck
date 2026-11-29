@@ -596,14 +596,15 @@ struct TrainingView: View {
             .fixedSize(horizontal: false, vertical: true)
     }
 
-    @ViewBuilder
     private func verdictBadge(_ verdict: PaceVerdict) -> some View {
-        let (text, color): (String, Color) = switch verdict {
-        case .ambitious: ("Ambitieux", .orange)
-        case .realistic: ("Réaliste", .green)
-        case .comfortable: ("Avec de la marge", .teal)
+        let text: String
+        let color: Color
+        switch verdict {
+        case .ambitious: text = "Ambitieux"; color = .orange
+        case .realistic: text = "Réaliste"; color = .green
+        case .comfortable: text = "Avec de la marge"; color = .teal
         }
-        Text(text)
+        return Text(text)
             .font(.caption.weight(.semibold))
             .foregroundStyle(color)
             .padding(.horizontal, 8).padding(.vertical, 3)
@@ -815,16 +816,17 @@ struct TrainingView: View {
         }
     }
 
-    @ViewBuilder
     private func heartRateText(_ bpm: Double, zone: ClosedRange<Double>) -> some View {
-        let (label, color): (String, Color) = if bpm > zone.upperBound {
-            ("au-dessus de la zone", .orange)
+        let label: String
+        let color: Color
+        if bpm > zone.upperBound {
+            label = "au-dessus de la zone"; color = .orange
         } else if bpm < zone.lowerBound {
-            ("sous la zone", .secondary)
+            label = "sous la zone"; color = .secondary
         } else {
-            ("dans la zone", .green)
+            label = "dans la zone"; color = .green
         }
-        HStack(spacing: 4) {
+        return HStack(spacing: 4) {
             Image(systemName: "heart.fill").font(.caption2)
             Text("\(Int(bpm.rounded())) bpm · \(label)").font(.caption).monospacedDigit()
         }

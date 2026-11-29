@@ -143,10 +143,10 @@ enum PaceEngine {
                       calendar: Calendar) -> PaceGuide? {
         guard goal.objective == .targetTime, let target = goal.targetTimeMinutes,
               goal.distanceKm > 0,
-              let reference = reference(history: history, today: today, calendar: calendar)
+              let best = reference(history: history, today: today, calendar: calendar)
         else { return nil }
-        let predicted = predictedMinutes(reference: reference, effortKm: goal.effortKm)
-        return PaceGuide(reference: reference, predictedRaceMinutes: predicted,
+        let predicted = predictedMinutes(reference: best, effortKm: goal.effortKm)
+        return PaceGuide(reference: best, predictedRaceMinutes: predicted,
                          targetRaceMinutes: target, raceDistanceKm: goal.distanceKm,
                          verdict: verdict(targetMinutes: target, predictedMinutes: predicted),
                          isTrail: goal.isTrail)
