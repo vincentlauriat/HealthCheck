@@ -68,4 +68,17 @@ final class ExchangeModelsTests: XCTestCase {
         XCTAssertEqual(CompanionProtocol.batchLimit, 500)
         XCTAssertEqual(CompanionProtocol.trainingPlanPath, "/training-plan")
     }
+
+    /// Un compagnon plus ancien n'envoie pas la clé du D+ : le lot doit se
+    /// décoder quand même, avec un D+ inconnu, sinon une mise à jour du Mac
+    /// casserait la synchro d'un iPhone pas encore mis à jour.
+    func test_workout_withoutClimbKey_decodesWithUnknownClimb() throws {
+        let json = """
+        {"activityType":"HKWorkoutActivityTypeRunning","sourceName":"Watch","duration":30,
+         "durationUnit":"min","startDate":"2026-08-19T08:00:00.000Z","endDate":"2026-08-19T08:30:00.000Z"}
+        """
+        let workout = try ExchangeCoding.decoder.decode(ExchangeWorkout.self, from: Data(json.utf8))
+        XCTAssertNil(workout.elevationAscendedM)
+        XCTAssertEqual(workout.duration, 30)
+    }
 }

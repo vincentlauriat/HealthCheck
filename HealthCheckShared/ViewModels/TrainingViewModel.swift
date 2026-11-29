@@ -13,6 +13,15 @@ final class TrainingViewModel: ObservableObject {
     @Published private(set) var progress: WeekProgress?
     @Published private(set) var assessment: LoadAssessment?
     @Published private(set) var vo2MaxStatus: VO2MaxStatus?
+    /// Allures cibles, seulement pour un objectif chronométré qui dispose
+    /// d'au moins une sortie récente servant de référence (`PaceEngine`).
+    @Published private(set) var paceGuide: PaceGuide?
+    /// Chaque semaine du plan déjà commencée, la plus récente d'abord, avec
+    /// ce qui y a été couru (`SessionMatcher.review`).
+    @Published private(set) var weekReviews: [WeekReview] = []
+    /// FC moyenne de chaque sortie rapprochée, par date de début. Agrégat
+    /// SQL par séance, jamais les échantillons en mémoire.
+    @Published private(set) var averageHeartRates: [Date: Double] = [:]
 
     /// Toutes les courses encore à venir, la plus proche d'abord : la
     /// saison telle que l'écran la liste. Le plan prépare la course
@@ -86,6 +95,9 @@ final class TrainingViewModel: ObservableObject {
         guard let activeGoal else {
             plan = nil
             progress = nil
+            paceGuide = nil
+            weekReviews = []
+            averageHeartRates = [:]
             assessment = TrainingLoadMonitor.assess(history: history, plan: nil, readiness: readiness,
                                                      today: end, calendar: calendar)
             return
@@ -114,18 +126,56 @@ final class TrainingViewModel: ObservableObject {
 
         assessment = TrainingLoadMonitor.assess(history: history, plan: computedPlan,
                                                 readiness: readiness, today: end, calendar: calendar)
+
+        paceGuide = PaceEngine.guide(goal: activeGoal, history: history, today: end, calendar: calendar)
+        let reviews = SessionMatcher.review(plan: computedPlan, history: history, today: end,
+                                            calendar: calendar)
+        weekReviews = reviews
+        var rates: [Date: Double] = [:]
+        for review in reviews {
+            for run in review.progress.matched.compactMap(\.executed) + review.progress.offPlan {
+                // Une FC illisible n'empêche pas l'écran de s'afficher : la
+                // ligne s'affiche simplement sans elle.
+                if let bpm = try? store.averageValue(type: Self.heartRateType, from: run.startDate,
+                                                     to: run.endDate.addingTimeInterval(1)) {
+                    rates[run.startDate] = bpm
+                }
+            }
+        }
+        averageHeartRates = rates
     }
 
     /// `peakWeeklyKmOverride` : plafond hebdomadaire choisi par
     /// l'utilisateur, appliqué tel quel. `nil` (ou ≤ 0) : plafond calculé.
     func createGoal(name: String, raceDate: Date, distanceKm: Double, elevationGainM: Double,
-                    priority: RaceGoal.Priority = .main, peakWeeklyKmOverride: Double? = nil) throws {
+                    priority: RaceGoal.Priority = .main, peakWeeklyKmOverride: Double? = nil,
+                    targetTimeMinutes: Double? = nil) throws {
         let override = peakWeeklyKmOverride.flatMap { $0 > 0 ? $0 : nil }
+        let targetTime = targetTimeMinutes.flatMap { $0 > 0 ? $0 : nil }
         let newGoal = RaceGoal(id: UUID().uuidString, name: name, raceDate: raceDate,
                                distanceKm: distanceKm, elevationGainM: elevationGainM,
-                               objective: .finishComfortable, createdAt: now(),
-                               priority: priority, peakWeeklyKmOverride: override)
+                               objective: targetTime == nil ? .finishComfortable : .targetTime,
+                               createdAt: now(),
+                               priority: priority, peakWeeklyKmOverride: override,
+                               targetTimeMinutes: targetTime)
         try store.saveRaceGoal(newGoal)
+    }
+
+    /// Modifie une course sur place. Contrairement à « supprimer puis
+    /// recréer », l'`id` et surtout `createdAt` sont conservés : le plan
+    /// reste ancré à la création (§5.2bis), la montée déjà courue reste
+    /// acquise et seules les cibles à venir suivent les nouveaux réglages.
+    func updateGoal(id: String, name: String, raceDate: Date, distanceKm: Double,
+                    elevationGainM: Double, priority: RaceGoal.Priority,
+                    peakWeeklyKmOverride: Double?, targetTimeMinutes: Double?) throws {
+        guard let existing = try store.raceGoals().first(where: { $0.id == id }) else { return }
+        let override = peakWeeklyKmOverride.flatMap { $0 > 0 ? $0 : nil }
+        let targetTime = targetTimeMinutes.flatMap { $0 > 0 ? $0 : nil }
+        try store.saveRaceGoal(existing.edited(
+            name: name, raceDate: raceDate, distanceKm: distanceKm, elevationGainM: elevationGainM,
+            priority: priority, peakWeeklyKmOverride: override,
+            objective: targetTime == nil ? .finishComfortable : .targetTime,
+            targetTimeMinutes: targetTime))
     }
 
     func deleteActiveGoal() throws {

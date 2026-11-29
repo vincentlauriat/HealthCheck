@@ -19,7 +19,7 @@ final class WithingsViewModel: ObservableObject {
     @Published private(set) var syncGeneration = 0
 
     /// En dessous de cet âge, une synchro automatique est inutile.
-    static let autoSyncInterval: TimeInterval = 12 * 3600
+    nonisolated static let autoSyncInterval: TimeInterval = 12 * 3600
     private static let lastSyncKey = "withingsLastSyncDate"
 
     private let store: HealthStore

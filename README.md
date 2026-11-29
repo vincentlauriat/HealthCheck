@@ -2,7 +2,7 @@
 
 ![Release](https://img.shields.io/github/v/release/vincentlauriat/HealthCheck)
 ![Platform](https://img.shields.io/badge/platform-macOS%2015%2B-blue)
-![Tests](https://img.shields.io/badge/tests-197%2F197-brightgreen)
+![Tests](https://img.shields.io/badge/tests-440-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
 Application macOS native (SwiftUI) d'analyse de santé personnelle :
@@ -40,7 +40,7 @@ L'app est organisée en neuf sections :
 | **Sommeil** | Score de nuit 0-100 (durée vs cible 8 h, % profond, % REM, continuité), phases empilées sur 14 nuits, moyennes. |
 | **Effort** | Minutes par zone cardiaque Z1-Z5 (bornées sur la FC max réellement observée), score d'effort quotidien pondéré, historique 14 j coloré par intensité. |
 | **Séances** | Volume hebdomadaire par activité sur 12 semaines, 25 dernières séances (durée, distance, kcal, FC moyenne), trace GPS dépliable sur carte MapKit. |
-| **Entraînement** | Saison de courses : une course principale et des courses de préparation (nom, date, distance, dénivelé, plafond hebdomadaire optionnel) → plan hebdomadaire généré (volume, sortie longue avec dénivelé en trail, côtes, endurance), cycles 3 + 1 avec semaines allégées, semaines de course de préparation et récupération après les grosses courses ; rapprochement automatique des séances courues, moniteur de charge aiguë/chronique avec alertes relatives au plan. |
+| **Entraînement** | Saison de courses : une course principale et des courses de préparation (nom, date, distance, dénivelé, plafond hebdomadaire optionnel) → plan hebdomadaire généré (volume, sortie longue avec dénivelé en trail, côtes, endurance), cycles 3 + 1 avec semaines allégées, semaines de course de préparation et récupération après les grosses courses ; rapprochement automatique des séances courues, moniteur de charge aiguë/chronique avec alertes relatives au plan. Vue d'ensemble du plan (prévu contre couru), chaque séance détaillée (jour, distance, durée, allure, FC moyenne comparée à la zone, D+ mesuré contre D+ prescrit), semaines à venir et passées dépliables. Courses modifiables sur place sans redémarrer le plan ; temps visé optionnel avec prédiction et allures cibles calculées sur vos meilleurs efforts récents. |
 | **Corps** | Composition corporelle complète : poids, masses grasse/maigre, muscle, eau, os, graisse viscérale ; deltas 30 j / 1 an ancrés sur la dernière pesée ; diagramme de Sankey de la répartition du poids ; courbes poids/maigre avec bande de graisse. |
 | **Corrélations** | 5 questions sur 180 j (ex. « mieux dormir améliore-t-il votre HRV du lendemain ? ») — Pearson avec garde-fous : minimum 10 paires, variance nulle refusée, avertissement corrélation ≠ causalité. |
 | **Tendances** | FC repos, poids, VO₂ max, sommeil — aire + moyenne mobile 7 j, périodes 1 sem → tout. |
@@ -80,7 +80,11 @@ sans passer par l'export zip. Le récepteur côté Mac (serveur,
 appairage par code à 6 chiffres, ingestion idempotente) et l'app
 compagnon iOS (lecture HealthKit, appairage, synchro manuelle et en
 arrière-plan) sont tous les deux livrés et testés unitairement ; la
-validation sur un iPhone physique reste à faire. Voir
+validation sur un iPhone physique reste à faire. L'app iOS affiche
+aussi ses propres analyses, calculées localement sur le téléphone et
+indépendantes de l'appairage : conseils et forme du jour, activité,
+sommeil, entraînement, séances avec trace GPS, tendances, corrélations
+et corps (poids et masse grasse lus dans Santé, jamais envoyés au Mac). Voir
 [docs/companion-setup.md](docs/companion-setup.md).
 
 ## Compiler depuis les sources
@@ -109,18 +113,23 @@ relancer `xcodegen generate`.
 ## Tests
 
 ```bash
-xcodebuild -scheme HealthCheck -destination 'platform=macOS' test
-xcodebuild -scheme HealthCheckCompanion -destination 'platform=iOS Simulator,name=iPhone 17' test
+xcodebuild test -scheme HealthCheck -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO
+xcodebuild test -scheme HealthCheckCompanion -destination 'platform=iOS Simulator,name=iPhone 17'
 ```
 
-197 tests côté Mac, tous sur les moteurs purs (scores, zones,
+Côté Mac le drapeau `CODE_SIGNING_ALLOWED=NO` est nécessaire (la
+signature se fait à part dans `Scripts/release.sh`) ; côté iOS il ne
+faut **pas** le passer, sans quoi l'app hôte perd l'accès au trousseau
+et les tests du Keychain échouent.
+
+324 tests côté Mac, tous sur les moteurs purs (scores, zones,
 corrélations, mapping Withings, parsing GPX, dédoublonnage, plan
 d'entraînement/rapprochement des séances/moniteur de charge), le store
 et la synchro compagnon (appairage, routeur HTTP, ingestion
 idempotente). Les moteurs d'analyse sont volontairement découplés de
-SwiftUI pour rester testables au centième près. Côté iOS, 64 tests
-(mapping HealthKit, ancres, moteur de synchro, client Mac, view
-model, conseils/forme locaux) ; la découverte Bonjour et la livraison en arrière-plan ne
+SwiftUI pour rester testables au centième près. Côté iOS, 116 tests
+(mapping HealthKit, ancres, moteur de synchro, client Mac, stockage
+local, view models des écrans, conseils/forme locaux) ; la découverte Bonjour et la livraison en arrière-plan ne
 sont validables que sur appareil (voir
 [docs/companion-setup.md](docs/companion-setup.md)).
 
@@ -132,7 +141,11 @@ sont validables que sur appareil (voir
 
 Pipeline complet : build Release, staging sans xattrs, signature
 Developer ID avec Hardened Runtime, DMG dans `release/`, notarisation
-Apple (`--wait`), staple, vérification `spctl`. Voir les prérequis
+Apple (`--wait`), staple, vérification `spctl`. La notarisation
+utilise une clé API App Store Connect si `NOTARY_KEY_ID`,
+`NOTARY_ISSUER_ID` et `NOTARY_KEY_PATH` sont définies (ou lues depuis
+`~/.config/notarytool/api-key.env`), et sinon le profil trousseau
+`notarytool`. Voir les prérequis
 (certificat, profil notarytool) en tête du script.
 
 `IDENTITY` (certificat Developer ID) et `NOTARY_PROFILE` (profil
@@ -156,7 +169,7 @@ HealthCheck/
 ├── HealthCheckShared/    # DTO d'échange + protocole compagnon, partagés Mac/iOS
 ├── HealthCheckTests/    # 324 tests (moteurs + store + mapping + synchro compagnon + entraînement)
 ├── Companion/            # App iOS (HealthKit, synchro, appairage, UI)
-├── CompanionTests/       # 64 tests (mapping HealthKit, ancres, synchro, view model, conseils/forme locaux)
+├── CompanionTests/       # 116 tests (mapping HealthKit, ancres, synchro, stockage local, view models, conseils/forme locaux)
 ├── Scripts/release.sh   # Release signée + notarisée
 ├── docs/                # Guides + specs de conception
 └── project.yml          # Source de vérité XcodeGen (le .xcodeproj est généré)
@@ -205,7 +218,12 @@ Ce projet est distribué sous licence MIT — voir [LICENSE](LICENSE).
 - [x] Spec 4 — corrélations santé (Pearson sur 180 j, 5 questions)
 - [x] Release v1.0.0 signée et notarisée
 - [x] Release v1.1.0 signée et notarisée (compagnon iOS + plans d'entraînement)
+- [x] Release v1.2.0 — mise à jour automatique via Sparkle (double vérification Developer ID + EdDSA), dépôt ouvert, `docs/METHODOLOGY.md`
 - [x] (Optionnel) App compagnon iOS pour supprimer l'export manuel — récepteur Mac + app iOS livrés (serveur, appairage, ingestion, lecture HealthKit, synchro manuelle/arrière-plan) ; validation sur iPhone physique restante
 - [x] Écran Entraînement — objectif de course, plan hebdomadaire (`TrainingPlanner`), rapprochement des séances (`SessionMatcher`), moniteur de charge relatif au plan (`TrainingLoadMonitor`)
 - [x] Onglet Conseils côté Companion iOS — forme, conseil du jour, tendance VO2max calculés localement, indépendants de l'appairage Mac
 - [x] Planification de saison — courses principale et de préparation, cycles 3 + 1, plafonds de volume (`TrainingPlanner`, migration `race_goal`)
+- [x] Companion iOS complet — cinq onglets d'analyse locale (activité, sommeil, entraînement, séances, tendances, corrélations, corps)
+- [x] Score de forme qui refuse de conclure sur trop peu de mesures, affiche ce qui manque et intègre les pas
+- [x] Entraînement lisible — vue d'ensemble, détail de chaque séance, semaines passées ; courses modifiables sur place ; allures cibles pour un temps visé (`PaceEngine`) ; D+ mesuré lu et vérifié
+- [ ] Release v1.3.0 — publier les nouveautés accumulées depuis la v1.2.0

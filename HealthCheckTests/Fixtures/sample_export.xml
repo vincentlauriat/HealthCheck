@@ -19,6 +19,7 @@
  <Workout workoutActivityType="HKWorkoutActivityTypeRunning" duration="26" durationUnit="min" sourceName="Apple Watch de Vincent" sourceVersion="11.0" creationDate="2026-08-19 08:30:00 +0200" startDate="2026-08-19 08:00:00 +0200" endDate="2026-08-19 08:26:00 +0200">
   <WorkoutStatistics type="HKQuantityTypeIdentifierActiveEnergyBurned" startDate="2026-08-19 08:00:00 +0200" endDate="2026-08-19 08:26:00 +0200" sum="301.571" unit="kcal"/>
   <WorkoutStatistics type="HKQuantityTypeIdentifierDistanceWalkingRunning" startDate="2026-08-19 08:00:00 +0200" endDate="2026-08-19 08:26:00 +0200" sum="4.20131" unit="km"/>
+  <MetadataEntry key="HKElevationAscended" value="4520 cm"/>
   <WorkoutStatistics type="HKQuantityTypeIdentifierBasalEnergyBurned" startDate="2026-08-19 08:00:00 +0200" endDate="2026-08-19 08:26:00 +0200" sum="42.5" unit="kcal"/>
  </Workout>
  <!-- La natation est comptée en mètres, pas en kilomètres : l'unité doit

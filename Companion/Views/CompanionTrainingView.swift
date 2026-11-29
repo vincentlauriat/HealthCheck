@@ -17,7 +17,8 @@ struct CompanionTrainingView: View {
 
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 18) {
+            // Écran large : la charge et le VO2max à gauche, le plan à droite.
+            AdaptiveColumns {
                 if let assessment = viewModel.assessment {
                     loadCard(assessment)
                 }
@@ -45,12 +46,13 @@ struct CompanionTrainingView: View {
                         .background(.background, in: RoundedRectangle(cornerRadius: 8))
                 }
                 .buttonStyle(.plain)
-
+            } trailing: {
                 planSection
             }
             .padding()
             .frame(maxWidth: .infinity)
         }
+        .measuringWideLayout()
         .background(Color(.systemGroupedBackground))
         .task { if !viewModel.hasLoaded { try? viewModel.load() } }
         .refreshable { try? viewModel.load() }

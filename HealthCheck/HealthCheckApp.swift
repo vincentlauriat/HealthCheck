@@ -89,13 +89,13 @@ struct HealthCheckApp: App {
             }
         }
         .environment(\.locale, Locale(identifier: "fr_FR"))
+        #if !DEBUG
         .commands {
-            #if !DEBUG
             CommandGroup(after: .appInfo) {
                 CheckForUpdatesView(updater: updaterController.updater)
             }
-            #endif
         }
+        #endif
     }
 }
 

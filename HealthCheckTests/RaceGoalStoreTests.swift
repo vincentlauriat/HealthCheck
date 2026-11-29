@@ -125,4 +125,68 @@ final class RaceGoalStoreTests: XCTestCase {
         // Rouvrir une base déjà migrée ne doit pas retenter l'ALTER TABLE.
         _ = try HealthStore(path: path)
     }
+
+    // MARK: - Temps visé et modification sur place
+
+    func test_saveRaceGoal_roundTripsATargetTime() throws {
+        let store = try HealthStore(path: ":memory:")
+        let g = RaceGoal(id: "semi", name: "Semi de Paris", raceDate: date("2027-03-07"), distanceKm: 21.1,
+                         elevationGainM: 0, objective: .targetTime, createdAt: date("2026-11-01"),
+                         targetTimeMinutes: 105)
+        try store.saveRaceGoal(g)
+        XCTAssertEqual(try store.raceGoals(), [g])
+        XCTAssertEqual(try store.raceGoals().first?.targetTimeMinutes, 105)
+    }
+
+    /// Un objectif « finir à l'aise » ne porte jamais de chrono, même si on
+    /// lui en passe un : sinon des allures apparaîtraient pour un coureur qui
+    /// n'en a pas demandé.
+    func test_finishComfortable_dropsAnyTargetTime() {
+        let g = RaceGoal(id: "x", name: "x", raceDate: date("2027-03-07"), distanceKm: 10, elevationGainM: 0,
+                         objective: .finishComfortable, createdAt: date("2026-11-01"), targetTimeMinutes: 50)
+        XCTAssertNil(g.targetTimeMinutes)
+    }
+
+    /// Modifier n'est pas recréer : l'id et la date de création restent, et
+    /// c'est la date de création qui ancre le plan.
+    func test_edited_keepsIdAndCreationDate() {
+        let original = goal("Paris-Versailles", "2026-09-27")
+        let edited = original.edited(name: "Paris-Versailles 2026", raceDate: date("2026-09-28"),
+                                     distanceKm: 16.3, elevationGainM: 300, priority: .tuneUp,
+                                     peakWeeklyKmOverride: 40, objective: .targetTime, targetTimeMinutes: 85)
+        XCTAssertEqual(edited.id, original.id)
+        XCTAssertEqual(edited.createdAt, original.createdAt)
+        XCTAssertEqual(edited.name, "Paris-Versailles 2026")
+        XCTAssertEqual(edited.priority, .tuneUp)
+        XCTAssertEqual(edited.peakWeeklyKmOverride, 40)
+        XCTAssertEqual(edited.targetTimeMinutes, 85)
+    }
+
+    /// Une base d'avant le temps visé n'a pas la colonne `targetTimeMinutes`.
+    /// Seule une écriture prouve que la migration l'a ajoutée : la lecture
+    /// tolère une colonne absente.
+    func test_legacyRaceGoalTable_acceptsATargetTimeAfterMigration() throws {
+        let path = NSTemporaryDirectory() + "race-goal-time-\(UUID().uuidString).sqlite"
+        defer { try? FileManager.default.removeItem(atPath: path) }
+        do {
+            let legacy = try DatabaseQueue(path: path)
+            try legacy.write { db in
+                try db.execute(sql: """
+                    CREATE TABLE race_goal (
+                        id TEXT PRIMARY KEY, name TEXT NOT NULL, raceDate TEXT NOT NULL,
+                        distanceKm REAL NOT NULL, elevationGainM REAL NOT NULL,
+                        objective TEXT NOT NULL, createdAt TEXT NOT NULL,
+                        priority TEXT NOT NULL DEFAULT 'main', peakWeeklyKmOverride REAL
+                    )
+                    """)
+            }
+        }
+
+        let store = try HealthStore(path: path)
+        let g = RaceGoal(id: "semi", name: "Semi de Paris", raceDate: date("2027-03-07"), distanceKm: 21.1,
+                         elevationGainM: 0, objective: .targetTime, createdAt: date("2026-11-01"),
+                         targetTimeMinutes: 105)
+        try store.saveRaceGoal(g)
+        XCTAssertEqual(try store.raceGoals(), [g])
+    }
 }

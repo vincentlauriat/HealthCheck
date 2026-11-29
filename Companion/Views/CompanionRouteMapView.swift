@@ -6,6 +6,9 @@ import MapKit
 /// n'existe pas sur iPhone.
 struct CompanionRouteMapView: View {
     let routeURL: URL
+    /// 180 points dans une carte de la liste ; plus dans le volet de détail
+    /// d'un écran large, où la trace est le sujet principal.
+    var height: CGFloat = 180
     @State private var points: [CLLocationCoordinate2D] = []
     @State private var parsed = false
 
@@ -16,7 +19,7 @@ struct CompanionRouteMapView: View {
                     MapPolyline(coordinates: points)
                         .stroke(.orange, lineWidth: 3)
                 }
-                .frame(height: 180)
+                .frame(height: height)
                 .clipShape(RoundedRectangle(cornerRadius: 8))
                 .accessibilityLabel("Trace GPS de la séance")
             } else if parsed {
@@ -25,7 +28,7 @@ struct CompanionRouteMapView: View {
                     .foregroundStyle(.secondary)
             } else {
                 ProgressView()
-                    .frame(height: 180)
+                    .frame(height: height)
                     .frame(maxWidth: .infinity)
             }
         }

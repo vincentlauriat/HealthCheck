@@ -20,8 +20,8 @@ final class ImportViewModel: ObservableObject {
         defer { isImporting = false }
 
         do {
-            let summary = try await Task.detached(priority: .userInitiated) { [importer] in
-                try importer.importZip(at: url, progress: { [weak self] count in
+            let summary = try await Task.detached(priority: .userInitiated) { [importer, weak self] in
+                try importer.importZip(at: url, progress: { count in
                     // Le parseur émet ~1,8M callbacks sur un vrai export ; ne
                     // republier qu'un échantillon évite de saturer le MainActor.
                     guard count % 2000 == 0 else { return }
