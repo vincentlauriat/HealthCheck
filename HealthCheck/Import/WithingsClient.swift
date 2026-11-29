@@ -56,9 +56,10 @@ final class WithingsClient {
             URLQueryItem(name: "redirect_uri", value: config.redirectURI),
             URLQueryItem(name: "state", value: state)
         ]
+        let authorizeURL = components.url!
 
         async let callback = waitForCallback()
-        _ = await MainActor.run { NSWorkspace.shared.open(components.url!) }
+        _ = await MainActor.run { NSWorkspace.shared.open(authorizeURL) }
         let (code, returnedState) = try await callback
         guard returnedState == state else { throw WithingsError.authFailed("state inattendu") }
 
@@ -204,8 +205,9 @@ final class WithingsClient {
 }
 
 /// Petit verrou pour garantir une seule reprise de continuation malgré des
-/// callbacks réseau concurrents.
-private final class AtomicFlag {
+/// callbacks réseau concurrents. `@unchecked Sendable` : tout accès à `value`
+/// passe par `lock`.
+private final class AtomicFlag: @unchecked Sendable {
     private let lock = NSLock()
     private var value = false
 
