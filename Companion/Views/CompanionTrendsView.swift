@@ -20,14 +20,22 @@ struct CompanionTrendsView: View {
 
                 historyDepthNote
 
-                card(.restingHeartRate, points: viewModel.restingHeartRate, precision: 0)
-                card(.weight, points: viewModel.weight, precision: 1)
-                card(.vo2Max, points: viewModel.vo2Max, precision: 1)
-                card(.sleep, points: viewModel.sleepHours, precision: 1)
+                // Écran large : les quatre courbes en grille de deux, pour
+                // les comparer d'un coup d'œil sans faire défiler.
+                // Sur écran étroit, l'ordre reste celui d'avant : FC repos,
+                // poids, VO2max, sommeil.
+                AdaptiveColumns {
+                    card(.restingHeartRate, points: viewModel.restingHeartRate, precision: 0)
+                    card(.weight, points: viewModel.weight, precision: 1)
+                } trailing: {
+                    card(.vo2Max, points: viewModel.vo2Max, precision: 1)
+                    card(.sleep, points: viewModel.sleepHours, precision: 1)
+                }
             }
             .padding()
             .frame(maxWidth: .infinity)
         }
+        .measuringWideLayout()
         .background(Color(.systemGroupedBackground))
         .task { if !viewModel.hasLoaded { try? viewModel.load(period: period) } }
         .onChange(of: period) { _, newPeriod in try? viewModel.load(period: newPeriod) }
