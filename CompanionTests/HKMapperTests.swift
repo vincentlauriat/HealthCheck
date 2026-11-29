@@ -101,4 +101,19 @@ final class HKMapperTests: XCTestCase {
         XCTAssertEqual(HKMapper.activityTypeName(.swimBikeRun), "HKWorkoutActivityTypeSwimBikeRun")
         XCTAssertEqual(HKMapper.activityTypeName(.cricket), "HKWorkoutActivityTypeOther") // hors table → Other
     }
+
+    func test_elevationAscended_isReadInMetres() {
+        let metadata: [String: Any] = [HKMetadataKeyElevationAscended: HKQuantity(unit: .meterUnit(with: .centi),
+                                                                                   doubleValue: 4520)]
+        XCTAssertEqual(HKMapper.elevationAscendedMetres(metadata: metadata)!, 45.2, accuracy: 0.0001)
+    }
+
+    func test_elevationAscended_missingOrMalformed_isNil() {
+        XCTAssertNil(HKMapper.elevationAscendedMetres(metadata: nil))
+        XCTAssertNil(HKMapper.elevationAscendedMetres(metadata: ["HKIndoorWorkout": false]))
+        XCTAssertNil(HKMapper.elevationAscendedMetres(metadata: [HKMetadataKeyElevationAscended: "45 m"]))
+        XCTAssertNil(HKMapper.elevationAscendedMetres(
+            metadata: [HKMetadataKeyElevationAscended: HKQuantity(unit: .count(), doubleValue: 45)]),
+            "une quantité qui n'est pas une longueur n'est pas un dénivelé")
+    }
 }

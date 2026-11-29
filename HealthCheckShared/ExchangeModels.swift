@@ -51,6 +51,11 @@ struct ExchangeWorkout: Codable, Equatable {
     let startDate: Date
     let endDate: Date
     let routePoints: [ExchangeRoutePoint]?
+    /// Dénivelé positif en mètres (`HKMetadataKeyElevationAscended`).
+    /// Optionnel et absent des lots envoyés par un compagnon plus ancien :
+    /// le décodage synthétisé le lit alors comme `nil`, et un Mac plus
+    /// ancien ignore la clé. Les deux versions restent compatibles.
+    var elevationAscendedM: Double? = nil
 }
 
 struct ExchangeBatch: Codable, Equatable {

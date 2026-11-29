@@ -25,7 +25,7 @@ struct PlannedSession: Equatable {
     let kind: SessionKind
     let targetKm: Double            // 0 pour les séances définies en durée
     let targetMinutes: Double?      // renseigné pour optionalEasy / legOpener
-    let targetClimbM: Double        // consigne seulement — jamais vérifiée (spec §6.1)
+    let targetClimbM: Double        // consigne ; comparée au D+ mesuré par `MatchedSession.climbCheck`
     let hrRange: ClosedRange<Double>
     let note: String                 // l'instruction : comment faire la séance
     let rationale: String            // le motif : ce qu'elle entraîne et pourquoi elle existe

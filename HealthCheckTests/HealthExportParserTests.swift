@@ -75,6 +75,42 @@ final class HealthExportParserTests: XCTestCase {
         XCTAssertEqual(swim.totalDistanceUnit, "m", "surtout pas \"km\"")
     }
 
+    /// Le dénivelé n'existe que dans une métadonnée de la séance, en
+    /// centimètres sur les exports réels. Sans cette lecture, la vérification
+    /// du D+ des sorties de trail n'a aucune donnée sur laquelle s'appuyer.
+    func test_parse_readsElevationAscendedFromWorkoutMetadata() throws {
+        var workouts: [Workout] = []
+        try HealthExportParser().parse(fileURL: fixtureURL, onRecord: { _ in },
+                                       onWorkout: { workouts.append($0) })
+
+        let modern = try XCTUnwrap(workouts.first { $0.startDate == date("2026-08-19 08:00:00 +0200") })
+        XCTAssertEqual(try XCTUnwrap(modern.elevationAscendedM), 45.2, accuracy: 0.001)
+    }
+
+    /// Une métadonnée d'une autre clé (`HKIndoorWorkout`) ne doit pas être
+    /// prise pour un dénivelé, et le dénivelé d'une séance ne doit pas fuir
+    /// dans la suivante.
+    func test_parse_workoutWithoutElevationMetadata_hasNoElevation() throws {
+        var workouts: [Workout] = []
+        try HealthExportParser().parse(fileURL: fixtureURL, onRecord: { _ in },
+                                       onWorkout: { workouts.append($0) })
+
+        let legacy = try XCTUnwrap(workouts.first { $0.startDate == date("2026-08-18 07:30:00 +0200") })
+        XCTAssertNil(legacy.elevationAscendedM)
+        let swim = try XCTUnwrap(workouts.first { $0.activityType == "HKWorkoutActivityTypeSwimming" })
+        XCTAssertNil(swim.elevationAscendedM, "la séance qui suit ne doit pas hériter du D+ précédent")
+    }
+
+    func test_metresFromLengthMetadata_convertsKnownUnitsAndRefusesTheRest() {
+        XCTAssertEqual(HealthExportParser.metres(fromLengthMetadata: "4520 cm")!, 45.2, accuracy: 0.0001)
+        XCTAssertEqual(HealthExportParser.metres(fromLengthMetadata: "45.2 m"), 45.2)
+        XCTAssertEqual(HealthExportParser.metres(fromLengthMetadata: "1.2 km"), 1200)
+        XCTAssertEqual(HealthExportParser.metres(fromLengthMetadata: "100 ft")!, 30.48, accuracy: 0.0001)
+        XCTAssertNil(HealthExportParser.metres(fromLengthMetadata: "4520"), "sans unité, on ne devine pas")
+        XCTAssertNil(HealthExportParser.metres(fromLengthMetadata: "12 furlong"))
+        XCTAssertNil(HealthExportParser.metres(fromLengthMetadata: "-3 m"))
+    }
+
     private func date(_ string: String) -> Date {
         let formatter = DateFormatter()
         formatter.dateFormat = "yyyy-MM-dd HH:mm:ss Z"

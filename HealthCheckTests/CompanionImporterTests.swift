@@ -106,4 +106,21 @@ final class CompanionImporterTests: XCTestCase {
 
         try FileManager.default.removeItem(at: goodDir)
     }
+
+    /// Le D+ envoyé par l'iPhone doit atteindre la base : c'est la seule
+    /// source de dénivelé pour les séances synchronisées sans export zip.
+    func test_ingest_keepsTheWorkoutClimb() throws {
+        let start = Date(timeIntervalSince1970: 1_755_900_000)
+        let batch = ExchangeBatch(records: [], sleep: [], workouts: [
+            ExchangeWorkout(activityType: "HKWorkoutActivityTypeRunning",
+                sourceName: "Watch", duration: 90, durationUnit: "min",
+                totalDistance: 15, totalDistanceUnit: "km",
+                totalEnergyBurned: nil, totalEnergyBurnedUnit: nil,
+                startDate: start, endDate: start.addingTimeInterval(5400), routePoints: nil,
+                elevationAscendedM: 612)])
+        _ = try importer.ingest(batch)
+        let workout = try XCTUnwrap(try store.workouts(from: start.addingTimeInterval(-1),
+                                                       to: start.addingTimeInterval(1)).first)
+        XCTAssertEqual(workout.elevationAscendedM, 612)
+    }
 }

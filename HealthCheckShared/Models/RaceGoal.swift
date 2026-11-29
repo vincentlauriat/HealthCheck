@@ -10,7 +10,11 @@ import Foundation
 /// au lieu de le remplacer (spec 2026-10-29 season planning).
 struct RaceGoal: Equatable {
     enum Objective: String, Equatable, CaseIterable {
-        case finishComfortable   // seul objectif de la v1
+        /// Finir à l'aise : le plan ne prescrit que des zones cardiaques.
+        case finishComfortable
+        /// Viser un temps (`targetTimeMinutes`) : le plan ajoute des allures
+        /// cibles, calculées sur vos efforts récents (`PaceEngine`).
+        case targetTime
     }
 
     /// Place de la course dans la saison.
@@ -36,10 +40,14 @@ struct RaceGoal: Equatable {
     /// est appliqué tel quel, même très haut : le moteur conseille, il
     /// n'interdit pas — le moniteur de charge dit seulement ce qu'il en pense.
     let peakWeeklyKmOverride: Double?
+    /// Temps visé, en minutes. Renseigné seulement avec `.targetTime` ;
+    /// ignoré (et ramené à `nil` à la construction) sinon, pour qu'un
+    /// objectif « finir à l'aise » ne porte jamais un chrono fantôme.
+    let targetTimeMinutes: Double?
 
     init(id: String, name: String, raceDate: Date, distanceKm: Double, elevationGainM: Double,
          objective: Objective, createdAt: Date, priority: Priority = .main,
-         peakWeeklyKmOverride: Double? = nil) {
+         peakWeeklyKmOverride: Double? = nil, targetTimeMinutes: Double? = nil) {
         self.id = id
         self.name = name
         self.raceDate = raceDate
@@ -49,6 +57,22 @@ struct RaceGoal: Equatable {
         self.createdAt = createdAt
         self.priority = priority
         self.peakWeeklyKmOverride = peakWeeklyKmOverride
+        self.targetTimeMinutes = objective == .targetTime
+            ? targetTimeMinutes.flatMap { $0 > 0 ? $0 : nil }
+            : nil
+    }
+
+    /// Le même objectif avec d'autres réglages, **même `id` et même
+    /// `createdAt`**. C'est ce qui distingue une modification d'une
+    /// suppression suivie d'une recréation : le plan reste ancré à la date
+    /// de création (§5.2bis), donc la montée déjà faite n'est pas perdue.
+    func edited(name: String, raceDate: Date, distanceKm: Double, elevationGainM: Double,
+                priority: Priority, peakWeeklyKmOverride: Double?,
+                objective: Objective, targetTimeMinutes: Double?) -> RaceGoal {
+        RaceGoal(id: id, name: name, raceDate: raceDate, distanceKm: distanceKm,
+                 elevationGainM: elevationGainM, objective: objective, createdAt: createdAt,
+                 priority: priority, peakWeeklyKmOverride: peakWeeklyKmOverride,
+                 targetTimeMinutes: targetTimeMinutes)
     }
 
     /// La même course sans plafond personnalisé : ce que le calcul
@@ -56,7 +80,7 @@ struct RaceGoal: Equatable {
     var withoutOverride: RaceGoal {
         RaceGoal(id: id, name: name, raceDate: raceDate, distanceKm: distanceKm,
                  elevationGainM: elevationGainM, objective: objective, createdAt: createdAt,
-                 priority: priority, peakWeeklyKmOverride: nil)
+                 priority: priority, peakWeeklyKmOverride: nil, targetTimeMinutes: targetTimeMinutes)
     }
 
     /// Kilomètre-effort : la distance plus un kilomètre par tranche de

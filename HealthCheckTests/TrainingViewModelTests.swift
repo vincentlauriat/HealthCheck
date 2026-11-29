@@ -345,4 +345,91 @@ final class TrainingViewModelTests: XCTestCase {
         XCTAssertEqual(vm.vo2MaxStatus?.trend?.verdict, .stable)
         XCTAssertEqual(vm.vo2MaxStatus?.alert?.severity, .info)
     }
+
+    // MARK: - Modification sur place
+
+    /// Le cœur de la modification : changer le plafond ne redémarre pas
+    /// l'arc. La même course, recréée aujourd'hui, partirait d'une autre
+    /// semaine ; modifiée, elle garde sa première semaine de construction.
+    func test_updateGoal_keepsTheAnchorOfThePlan() throws {
+        let store = try HealthStore(path: ":memory:")
+        try store.saveRaceGoal(goal("2026-10-25", createdAt: "2026-08-17"))
+        let vm = TrainingViewModel(store: store, calendar: calendar, now: { self.date("2026-09-09") })
+        try vm.load()
+        let firstMondayBefore = vm.plan?.weeks.first?.monday
+
+        try vm.updateGoal(id: "g1", name: "Paris-Versailles", raceDate: date("2026-10-25", "10:00"),
+                          distanceKm: 17, elevationGainM: 400, priority: .main,
+                          peakWeeklyKmOverride: 45, targetTimeMinutes: nil)
+        try vm.load()
+
+        XCTAssertEqual(vm.upcomingGoals.count, 1, "modifiée, pas dupliquée")
+        XCTAssertEqual(vm.goal?.id, "g1")
+        XCTAssertEqual(vm.goal?.createdAt, date("2026-08-17"))
+        XCTAssertEqual(vm.goal?.peakWeeklyKmOverride, 45)
+        XCTAssertEqual(vm.plan?.weeks.first?.monday, firstMondayBefore)
+        XCTAssertEqual(vm.plan?.volumeCapKm, 45)
+    }
+
+    func test_updateGoal_withATime_switchesToATimeObjective_andBack() throws {
+        let store = try HealthStore(path: ":memory:")
+        try store.saveRaceGoal(goal("2026-10-25", createdAt: "2026-08-17"))
+        let vm = TrainingViewModel(store: store, calendar: calendar, now: { self.date("2026-09-09") })
+
+        try vm.updateGoal(id: "g1", name: "Paris-Versailles", raceDate: date("2026-10-25", "10:00"),
+                          distanceKm: 17, elevationGainM: 400, priority: .main,
+                          peakWeeklyKmOverride: nil, targetTimeMinutes: 95)
+        XCTAssertEqual(try store.raceGoals().first?.objective, .targetTime)
+        XCTAssertEqual(try store.raceGoals().first?.targetTimeMinutes, 95)
+
+        try vm.updateGoal(id: "g1", name: "Paris-Versailles", raceDate: date("2026-10-25", "10:00"),
+                          distanceKm: 17, elevationGainM: 400, priority: .main,
+                          peakWeeklyKmOverride: nil, targetTimeMinutes: nil)
+        XCTAssertEqual(try store.raceGoals().first?.objective, .finishComfortable)
+        XCTAssertNil(try store.raceGoals().first?.targetTimeMinutes)
+    }
+
+    // MARK: - Allures, bilan, FC des sorties
+
+    func test_load_timeObjective_publishesAPaceGuide_comfortObjectiveDoesNot() throws {
+        let store = try HealthStore(path: ":memory:")
+        try store.insertWorkouts([run("2026-09-01", km: 10, minutes: 50)])
+        let vm = TrainingViewModel(store: store, calendar: calendar, now: { self.date("2026-09-09") })
+
+        try vm.createGoal(name: "Paris-Versailles", raceDate: date("2026-10-25", "10:00"),
+                          distanceKm: 17, elevationGainM: 400)
+        try vm.load()
+        XCTAssertNil(vm.paceGuide)
+
+        let id = try XCTUnwrap(vm.goal?.id)
+        try vm.updateGoal(id: id, name: "Paris-Versailles", raceDate: date("2026-10-25", "10:00"),
+                          distanceKm: 17, elevationGainM: 400, priority: .main,
+                          peakWeeklyKmOverride: nil, targetTimeMinutes: 95)
+        try vm.load()
+        XCTAssertEqual(vm.paceGuide?.targetRaceMinutes, 95)
+        XCTAssertEqual(vm.paceGuide?.reference.tenKmEffortMinutes ?? 0, 50, accuracy: 0.0001)
+    }
+
+    func test_load_reviewsStartedWeeks_withTheAverageHeartRateOfEachRun() throws {
+        let store = try HealthStore(path: ":memory:")
+        try store.saveRaceGoal(goal("2026-10-25", createdAt: "2026-08-17"))
+        let monday = run("2026-08-17", km: 8, minutes: 48)
+        try store.insertWorkouts([monday, run("2026-08-26", km: 6, minutes: 36)])
+        try store.insertRecords([
+            HealthRecord(type: "HKQuantityTypeIdentifierHeartRate", sourceName: "Watch", device: nil,
+                         unit: "count/min", value: 140, startDate: monday.startDate.addingTimeInterval(600),
+                         endDate: monday.startDate.addingTimeInterval(600), creationDate: nil),
+            HealthRecord(type: "HKQuantityTypeIdentifierHeartRate", sourceName: "Watch", device: nil,
+                         unit: "count/min", value: 150, startDate: monday.startDate.addingTimeInterval(1200),
+                         endDate: monday.startDate.addingTimeInterval(1200), creationDate: nil)
+        ])
+        let vm = TrainingViewModel(store: store, calendar: calendar, now: { self.date("2026-08-27") })
+
+        try vm.load()
+
+        XCTAssertEqual(vm.weekReviews.map(\.week.monday),
+                       [date("2026-08-24", "00:00"), date("2026-08-17", "00:00")])
+        XCTAssertEqual(vm.weekReviews.map(\.progress.executedKm), [6, 8])
+        XCTAssertEqual(vm.averageHeartRates[monday.startDate] ?? 0, 145, accuracy: 0.001)
+    }
 }

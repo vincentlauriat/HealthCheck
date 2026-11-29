@@ -112,6 +112,7 @@ enum HKMapper {
             .compactMap { workout.statistics(for: HKQuantityType($0))?.sumQuantity() }
             .map { $0.doubleValue(for: .meterUnit(with: .kilo)) }
             .first(where: { $0 > 0 })
+        let climbM = elevationAscendedMetres(metadata: workout.metadata)
 
         return ExchangeWorkout(
             activityType: activityTypeName(workout.workoutActivityType),
@@ -124,7 +125,18 @@ enum HKMapper {
             totalEnergyBurnedUnit: energy != nil ? "kcal" : nil,
             startDate: workout.startDate,
             endDate: workout.endDate,
-            routePoints: routePoints
+            routePoints: routePoints,
+            elevationAscendedM: climbM
         )
+    }
+
+    /// D+ de la séance, en mètres. HealthKit le range comme une `HKQuantity`
+    /// de longueur sous `HKMetadataKeyElevationAscended` ; toute autre forme
+    /// (clé absente, valeur d'un autre type) donne `nil` plutôt qu'un chiffre.
+    static func elevationAscendedMetres(metadata: [String: Any]?) -> Double? {
+        guard let quantity = metadata?[HKMetadataKeyElevationAscended] as? HKQuantity,
+              quantity.is(compatibleWith: .meter()) else { return nil }
+        let metres = quantity.doubleValue(for: .meter())
+        return metres >= 0 ? metres : nil
     }
 }

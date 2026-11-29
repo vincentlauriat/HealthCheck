@@ -105,4 +105,73 @@ final class HealthExportImporterTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(after.totalDistance), 4.20131, accuracy: 0.00001)
         XCTAssertEqual(after.routeFileName, "route.gpx")
     }
+
+    /// Les séances importées avant que le parseur ne lise le D+ n'en ont
+    /// pas. Comme pour la distance, un réimport doit le compléter, sans
+    /// jamais effacer un D+ déjà connu.
+    func test_insertWorkouts_fillsInTheClimbWithoutOverwritingIt() throws {
+        let store = try HealthStore(path: ":memory:")
+        let start = Date(timeIntervalSince1970: 1_786_859_360)
+        func run(climb: Double?) -> Workout {
+            Workout(activityType: "HKWorkoutActivityTypeRunning", sourceName: "Apple Watch de Vincent",
+                    duration: 90, durationUnit: "min",
+                    totalDistance: 15, totalDistanceUnit: "km",
+                    totalEnergyBurned: 900, totalEnergyBurnedUnit: "kcal",
+                    startDate: start, endDate: start.addingTimeInterval(5400), routeFileName: "r.gpx",
+                    elevationAscendedM: climb)
+        }
+        func stored() throws -> Workout {
+            try XCTUnwrap(store.workouts(from: start.addingTimeInterval(-60),
+                                         to: start.addingTimeInterval(3600)).first)
+        }
+
+        _ = try store.insertWorkouts([run(climb: nil)])
+        XCTAssertNil(try stored().elevationAscendedM)
+
+        let second = try store.insertWorkouts([run(climb: 612)])
+        XCTAssertEqual(second.inserted, 0)
+        XCTAssertEqual(second.enriched, 1, "le D+ seul suffit à compléter la ligne")
+        XCTAssertEqual(try stored().elevationAscendedM, 612)
+
+        let third = try store.insertWorkouts([run(climb: nil)])
+        XCTAssertEqual(third.enriched, 0)
+        XCTAssertEqual(try stored().elevationAscendedM, 612, "un import plus pauvre n'efface rien")
+    }
+
+    /// Une base d'avant la colonne de D+, encore en version 0 : la
+    /// migration des clés reconstruit `workout` avec une liste de colonnes
+    /// figée. Ajouter le D+ avant elle le ferait disparaître aussitôt. Seule
+    /// une écriture le prouve : la lecture tolère une colonne absente.
+    func test_legacyWorkoutTable_gainsTheClimbColumnEvenThroughTheKeyMigration() throws {
+        let path = NSTemporaryDirectory() + "workout-climb-\(UUID().uuidString).sqlite"
+        defer { try? FileManager.default.removeItem(atPath: path) }
+        do {
+            let legacy = try DatabaseQueue(path: path)
+            try legacy.write { db in
+                try db.execute(sql: """
+                    CREATE TABLE workout (
+                        id TEXT PRIMARY KEY, activityType TEXT NOT NULL, sourceName TEXT NOT NULL,
+                        duration REAL NOT NULL, durationUnit TEXT NOT NULL,
+                        totalDistance REAL, totalDistanceUnit TEXT,
+                        totalEnergyBurned REAL, totalEnergyBurnedUnit TEXT,
+                        startDate TEXT NOT NULL, endDate TEXT NOT NULL, routeFileName TEXT
+                    )
+                    """)
+            }
+        }
+
+        let store = try HealthStore(path: path)
+        let start = Date(timeIntervalSince1970: 1_786_859_360)
+        let run = Workout(activityType: "HKWorkoutActivityTypeRunning", sourceName: "Watch",
+                          duration: 90, durationUnit: "min", totalDistance: 15, totalDistanceUnit: "km",
+                          totalEnergyBurned: nil, totalEnergyBurnedUnit: nil,
+                          startDate: start, endDate: start.addingTimeInterval(5400), routeFileName: nil,
+                          elevationAscendedM: 612)
+        _ = try store.insertWorkouts([run])
+        XCTAssertEqual(try store.workouts(from: start.addingTimeInterval(-1),
+                                          to: start.addingTimeInterval(1)).first?.elevationAscendedM, 612)
+
+        // Rouvrir une base déjà migrée ne doit pas retenter l'ALTER TABLE.
+        _ = try HealthStore(path: path)
+    }
 }

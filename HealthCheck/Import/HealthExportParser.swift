@@ -25,6 +25,27 @@ final class HealthExportParser: NSObject, XMLParserDelegate {
     /// `TrainingPlanner.distanceKm` remplaçait alors par une estimation à
     /// 7 min/km.
     private var currentWorkoutStatistics: [String: (sum: Double, unit: String?)] = [:]
+    /// Dénivelé positif de la séance en cours, lu sur son
+    /// `<MetadataEntry key="HKElevationAscended" value="4520 cm"/>`.
+    private var currentWorkoutElevationM: Double?
+
+    static let elevationAscendedKey = "HKElevationAscended"
+
+    /// Convertit la valeur d'une métadonnée de longueur (`"4520 cm"`,
+    /// `"45.2 m"`, `"148 ft"`) en mètres. Une unité inconnue, ou une valeur
+    /// sans unité, donne `nil` : on ne devine pas l'échelle d'un nombre,
+    /// pour la même raison que la distance (§3 de la méthodologie).
+    static func metres(fromLengthMetadata value: String) -> Double? {
+        let parts = value.split(separator: " ", omittingEmptySubsequences: true)
+        guard parts.count == 2, let number = Double(parts[0]), number >= 0 else { return nil }
+        switch parts[1] {
+        case "m": return number
+        case "cm": return number / 100
+        case "km": return number * 1000
+        case "ft": return number * 0.3048
+        default: return nil
+        }
+    }
 
     /// Par ordre de préférence. Une séance n'en porte qu'une en pratique ;
     /// l'ordre ne tranche que le cas théorique où plusieurs coexistent.
@@ -120,6 +141,16 @@ final class HealthExportParser: NSObject, XMLParserDelegate {
             currentWorkoutAttributes = attributeDict
             currentWorkoutRouteFileName = nil
             currentWorkoutStatistics = [:]
+            currentWorkoutElevationM = nil
+
+        case "MetadataEntry":
+            // Seule la métadonnée de dénivelé nous intéresse ; les autres
+            // (`HKIndoorWorkout`, celles de `<WorkoutRoute>`…) ont une autre clé.
+            if currentWorkoutAttributes != nil,
+               attributeDict["key"] == Self.elevationAscendedKey,
+               let value = attributeDict["value"] {
+                currentWorkoutElevationM = Self.metres(fromLengthMetadata: value)
+            }
 
         case "WorkoutStatistics":
             guard currentWorkoutAttributes != nil,
@@ -148,6 +179,7 @@ final class HealthExportParser: NSObject, XMLParserDelegate {
             currentWorkoutAttributes = nil
             currentWorkoutRouteFileName = nil
             currentWorkoutStatistics = [:]
+            currentWorkoutElevationM = nil
         }
 
         // L'attribut d'abord quand il existe — un export ancien peut le
@@ -181,7 +213,8 @@ final class HealthExportParser: NSObject, XMLParserDelegate {
             totalEnergyBurnedUnit: attributes["totalEnergyBurnedUnit"] ?? energy?.unit,
             startDate: startDate,
             endDate: endDate,
-            routeFileName: currentWorkoutRouteFileName
+            routeFileName: currentWorkoutRouteFileName,
+            elevationAscendedM: currentWorkoutElevationM
         )
         onWorkout(workout)
     }

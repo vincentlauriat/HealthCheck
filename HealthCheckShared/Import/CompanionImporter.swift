@@ -51,7 +51,8 @@ struct CompanionImporter {
                            totalDistance: exchange.totalDistance, totalDistanceUnit: exchange.totalDistanceUnit,
                            totalEnergyBurned: exchange.totalEnergyBurned, totalEnergyBurnedUnit: exchange.totalEnergyBurnedUnit,
                            startDate: exchange.startDate, endDate: exchange.endDate,
-                           routeFileName: routeFileName)
+                           routeFileName: routeFileName,
+                           elevationAscendedM: exchange.elevationAscendedM)
         }
         inserted += try store.insertWorkouts(workouts).inserted
         return inserted

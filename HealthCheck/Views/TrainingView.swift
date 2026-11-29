@@ -1,4 +1,5 @@
 import SwiftUI
+import Charts
 
 struct TrainingView: View {
     @ObservedObject var viewModel: TrainingViewModel
@@ -11,20 +12,35 @@ struct TrainingView: View {
     @State private var goalOverrideText = ""
     @State private var showingAddRace = false
     @State private var goalPendingDeletion: RaceGoal?
+    /// Course en cours de modification : le formulaire est alors prérempli
+    /// et « Enregistrer » remplace « Créer ».
+    @State private var editingGoalID: String?
+    @State private var goalWantsTargetTime = false
+    @State private var goalTargetTimeText = ""
+    /// Semaines dépliées (à venir comme passées), par lundi.
+    @State private var expandedWeeks: Set<Date> = []
 
     @State private var errorMessage: String?
     @State private var showingDeleteConfirmation = false
     @State private var showingPlanExplainer = false
-    @State private var expandedSessionKind: SessionKind?
+    /// « Pourquoi ? » déplié, par séance (`lundi-index`).
+    @State private var expandedRationale: String?
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 if let goal = viewModel.goal, let plan = viewModel.plan {
                     goalCard(goal: goal, plan: plan)
+                    if let guide = viewModel.paceGuide {
+                        paceGuideSection(guide, goal: goal)
+                    } else if goal.objective == .targetTime {
+                        paceUnavailableNote
+                    }
                     seasonSection(activeGoal: goal)
+                    planOverviewSection(plan)
                     if let progress = viewModel.progress {
-                        thisWeekSection(progress, hrMax: plan.hrMax)
+                        thisWeekSection(progress, monday: TrainingPlanner.monday(of: Date(), calendar: .current),
+                                        hrMax: plan.hrMax)
                     }
                     if let assessment = viewModel.assessment {
                         loadSection(assessment)
@@ -33,6 +49,7 @@ struct TrainingView: View {
                         vo2MaxSection(vo2Status)
                     }
                     upcomingWeeksSection(plan)
+                    pastWeeksSection(hrMax: plan.hrMax)
                     deleteSection
                 } else {
                     emptyState
@@ -90,13 +107,14 @@ struct TrainingView: View {
 
     private var createGoalForm: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text(viewModel.goal == nil ? "Créer un objectif" : "Ajouter une course").font(.title2.bold())
+            Text(formTitle).font(.title2.bold())
 
             TextField("Nom de la course", text: $goalName)
                 .textFieldStyle(.roundedBorder)
 
-            DatePicker("Date de la course", selection: $goalRaceDate, in: Date()...,
-                      displayedComponents: .date)
+            DatePicker("Date de la course", selection: $goalRaceDate,
+                       in: Calendar.current.startOfDay(for: Date())...,
+                       displayedComponents: .date)
 
             HStack(spacing: 12) {
                 TextField("Distance (km)", text: $goalDistanceText)
@@ -127,11 +145,44 @@ struct TrainingView: View {
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+
+                VStack(alignment: .leading, spacing: 6) {
+                    Toggle("Viser un temps", isOn: $goalWantsTargetTime)
+                    if goalWantsTargetTime {
+                        TextField("Temps visé (h:mm, par exemple 1:45)", text: $goalTargetTimeText)
+                            .textFieldStyle(.roundedBorder)
+                        if !goalTargetTimeText.isEmpty && parsedTargetTimeMinutes == nil {
+                            Text("Temps illisible : écrivez par exemple 1:45, 1h45 ou 95.")
+                                .font(.caption).foregroundStyle(.orange)
+                        }
+                    }
+                    Text(goalWantsTargetTime
+                         ? "Le plan ajoute des allures cibles, calculées sur vos meilleurs efforts récents — "
+                           + "pas sur le temps visé : on s'entraîne au niveau qu'on a."
+                         : "Sans temps visé, l'objectif est de finir à l'aise : le plan ne donne que des zones cardiaques.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
 
-            Button("Créer") { createGoal() }
-                .buttonStyle(.borderedProminent)
-                .disabled(!canCreateGoal)
+            if editingGoalID != nil {
+                Text("Modifier une course garde sa date de création : la montée déjà courue reste acquise, "
+                     + "seules les semaines à venir suivent les nouveaux réglages.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            HStack {
+                Button(editingGoalID == nil ? "Créer" : "Enregistrer") { saveGoalForm() }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(!canCreateGoal)
+                if editingGoalID != nil {
+                    Button("Annuler") { resetGoalForm() }
+                        .buttonStyle(.bordered)
+                }
+            }
         }
         .padding(20)
         .background(.background, in: RoundedRectangle(cornerRadius: 14))
@@ -152,28 +203,76 @@ struct TrainingView: View {
         Double(goalOverrideText.replacingOccurrences(of: ",", with: ".")).flatMap { $0 > 0 ? $0 : nil }
     }
 
+    private var parsedTargetTimeMinutes: Double? {
+        PaceEngine.minutes(fromDurationText: goalTargetTimeText)
+    }
+
+    private var formTitle: String {
+        if editingGoalID != nil { return "Modifier la course" }
+        return viewModel.goal == nil ? "Créer un objectif" : "Ajouter une course"
+    }
+
     private var canCreateGoal: Bool {
         !goalName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             && parsedDistanceKm > 0
-            && goalRaceDate > Date()
+            && goalRaceDate >= Calendar.current.startOfDay(for: Date())
+            && (!(goalPriority == .main && goalWantsTargetTime) || parsedTargetTimeMinutes != nil)
     }
 
-    private func createGoal() {
+    /// Le temps visé ne vaut que pour une course principale : c'est elle que
+    /// le plan prépare, et une course de préparation se court à la sensation.
+    private var formTargetTime: Double? {
+        goalPriority == .main && goalWantsTargetTime ? parsedTargetTimeMinutes : nil
+    }
+
+    private func saveGoalForm() {
+        let name = goalName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let override = goalPriority == .main ? parsedOverrideKm : nil
         do {
-            try viewModel.createGoal(name: goalName.trimmingCharacters(in: .whitespacesAndNewlines),
-                                     raceDate: goalRaceDate, distanceKm: parsedDistanceKm,
-                                     elevationGainM: parsedClimbM, priority: goalPriority,
-                                     peakWeeklyKmOverride: goalPriority == .main ? parsedOverrideKm : nil)
+            if let id = editingGoalID {
+                try viewModel.updateGoal(id: id, name: name, raceDate: goalRaceDate,
+                                         distanceKm: parsedDistanceKm, elevationGainM: parsedClimbM,
+                                         priority: goalPriority, peakWeeklyKmOverride: override,
+                                         targetTimeMinutes: formTargetTime)
+            } else {
+                try viewModel.createGoal(name: name, raceDate: goalRaceDate, distanceKm: parsedDistanceKm,
+                                         elevationGainM: parsedClimbM, priority: goalPriority,
+                                         peakWeeklyKmOverride: override,
+                                         targetTimeMinutes: formTargetTime)
+            }
             try viewModel.load()
-            goalName = ""
-            goalDistanceText = ""
-            goalClimbText = ""
-            goalOverrideText = ""
-            goalPriority = .main
-            showingAddRace = false
+            resetGoalForm()
         } catch {
             errorMessage = error.localizedDescription
         }
+    }
+
+    private func resetGoalForm() {
+        goalName = ""
+        goalDistanceText = ""
+        goalClimbText = ""
+        goalOverrideText = ""
+        goalTargetTimeText = ""
+        goalWantsTargetTime = false
+        goalPriority = .main
+        editingGoalID = nil
+        showingAddRace = false
+    }
+
+    /// Préremplit le formulaire avec la course, qui sera modifiée sur place.
+    private func startEditing(_ race: RaceGoal) {
+        let decimal = FloatingPointFormatStyle<Double>(locale: .current)
+            .precision(.fractionLength(0...1)).grouping(.never)
+        goalName = race.name
+        goalRaceDate = race.raceDate
+        goalDistanceText = race.distanceKm.formatted(decimal)
+        goalClimbText = race.elevationGainM > 0 ? "\(Int(race.elevationGainM.rounded()))" : ""
+        goalOverrideText = race.peakWeeklyKmOverride.map { $0.formatted(decimal) } ?? ""
+        goalPriority = race.priority
+        goalWantsTargetTime = race.objective == .targetTime
+        goalTargetTimeText = race.targetTimeMinutes.map(PaceEngine.durationFieldText(minutes:)) ?? ""
+        editingGoalID = race.id
+        withAnimation(.snappy) { showingAddRace = true }
     }
 
     private func deleteGoal() {
@@ -208,7 +307,9 @@ struct TrainingView: View {
                 Text("Saison").font(.title2.bold())
                 Spacer()
                 Button {
-                    withAnimation(.snappy) { showingAddRace.toggle() }
+                    withAnimation(.snappy) {
+                        if showingAddRace { resetGoalForm() } else { showingAddRace = true }
+                    }
                 } label: {
                     Label(showingAddRace ? "Fermer" : "Ajouter une course",
                           systemImage: showingAddRace ? "xmark" : "plus")
@@ -248,6 +349,13 @@ struct TrainingView: View {
             if race.elevationGainM > 0 {
                 statText("D+ \(Int(race.elevationGainM.rounded())) m", icon: "mountain.2.fill")
             }
+            Button {
+                startEditing(race)
+            } label: {
+                Image(systemName: "pencil")
+            }
+            .buttonStyle(.borderless)
+            .help("Modifier cette course")
             Button(role: .destructive) {
                 goalPendingDeletion = race
             } label: {
@@ -262,7 +370,10 @@ struct TrainingView: View {
     }
 
     private func seasonCaption(_ race: RaceGoal, isActive: Bool, inPlan: Bool) -> String {
-        let when = raceDateText(race.raceDate)
+        var when = raceDateText(race.raceDate)
+        if let minutes = race.targetTimeMinutes {
+            when += " · objectif " + PaceEngine.durationText(minutes: minutes)
+        }
         if isActive { return "Course principale · \(when) · le plan la prépare" }
         if inPlan { return "Préparation · \(when) · intégrée au plan" }
         if race.priority == .main { return "Course principale · \(when) · prochain objectif" }
@@ -293,6 +404,9 @@ struct TrainingView: View {
             HStack(spacing: 16) {
                 statText("\(goal.distanceKm.formatted(.number.precision(.fractionLength(1)))) km", icon: "location.fill")
                 statText("D+ \(Int(goal.elevationGainM.rounded())) m", icon: "mountain.2.fill")
+                if let minutes = goal.targetTimeMinutes {
+                    statText("Objectif " + PaceEngine.durationText(minutes: minutes), icon: "stopwatch")
+                }
                 if let weekIndex {
                     statText("Semaine \(weekIndex + 1) sur \(targetWeeks.count)", icon: "calendar")
                 }
@@ -435,55 +549,238 @@ struct TrainingView: View {
         return "J\u{2212}\(days)"
     }
 
+    // MARK: - Allures
+
+    @ViewBuilder
+    private func paceGuideSection(_ guide: PaceGuide, goal: RaceGoal) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Allures").font(.title2.bold())
+            HStack(alignment: .firstTextBaseline, spacing: 24) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Temps visé").font(.caption).foregroundStyle(.secondary)
+                    Text(PaceEngine.durationText(minutes: guide.targetRaceMinutes))
+                        .font(.title3.weight(.semibold).monospacedDigit())
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Prévu aujourd'hui").font(.caption).foregroundStyle(.secondary)
+                    Text(PaceEngine.durationText(minutes: guide.predictedRaceMinutes))
+                        .font(.title3.weight(.semibold).monospacedDigit())
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Allure de course").font(.caption).foregroundStyle(.secondary)
+                    Text(PaceEngine.paceText(minutesPerKm: guide.targetRacePacePerKm) + " /km")
+                        .font(.title3.weight(.semibold).monospacedDigit())
+                }
+                Spacer()
+                verdictBadge(guide.verdict)
+            }
+            Text(verdictText(guide))
+                .font(.callout)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(referenceText(guide))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(16)
+        .background(.background, in: RoundedRectangle(cornerRadius: 14))
+        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(.separator.opacity(0.5)))
+    }
+
+    private var paceUnavailableNote: some View {
+        Label("Pas encore d'allures : aucune sortie mesurée d'au moins 3 km dans les 90 derniers jours. "
+              + "Le plan reste en zones cardiaques en attendant.",
+              systemImage: "stopwatch")
+            .font(.callout)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    @ViewBuilder
+    private func verdictBadge(_ verdict: PaceVerdict) -> some View {
+        let (text, color): (String, Color) = switch verdict {
+        case .ambitious: ("Ambitieux", .orange)
+        case .realistic: ("Réaliste", .green)
+        case .comfortable: ("Avec de la marge", .teal)
+        }
+        Text(text)
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(color)
+            .padding(.horizontal, 8).padding(.vertical, 3)
+            .background(color.opacity(0.12), in: Capsule())
+    }
+
+    private func verdictText(_ guide: PaceGuide) -> String {
+        let gap = abs(guide.targetRaceMinutes - guide.predictedRaceMinutes)
+        let gapText = PaceEngine.durationText(minutes: gap)
+        switch guide.verdict {
+        case .ambitious:
+            return "Votre temps visé est \(gapText) plus rapide que ce que vos efforts récents laissent prévoir. "
+                + "C'est possible avec la préparation, mais les allures ci-dessous restent celles de votre niveau "
+                + "actuel : les forcer pour coller à l'objectif, c'est le meilleur moyen de se blesser."
+        case .realistic:
+            return "Votre temps visé correspond à votre niveau actuel. Suivez les allures des séances, "
+                + "la progression du plan fera le reste."
+        case .comfortable:
+            return "Vos efforts récents laissent prévoir \(gapText) de mieux que votre objectif. "
+                + "De la marge : partez prudemment, et gardez de la réserve pour la fin."
+        }
+    }
+
+    private func referenceText(_ guide: PaceGuide) -> String {
+        let ref = guide.reference
+        var text = "Référence : votre meilleure sortie des 90 derniers jours, "
+            + ref.sourceDistanceKm.formatted(.number.precision(.fractionLength(1))) + " km"
+        if let climb = ref.sourceClimbM, climb > 0 {
+            text += " et \(Int(climb.rounded())) m de D+"
+        }
+        text += " le " + ref.sourceDate.formatted(.dateTime.day().month(.wide).locale(Locale(identifier: "fr_FR")))
+            + ", soit un 10 km plat en " + PaceEngine.durationText(minutes: ref.tenKmEffortMinutes)
+            + " (formule de Riegel, \(ref.qualifyingRunCount) sorties examinées)."
+        if guide.isTrail {
+            text += " Course à dénivelé : la prédiction compte 1 km par 100 m de D+, et les allures "
+                + "des séances valent pour le plat. En montée, fiez-vous à la fréquence cardiaque."
+        }
+        return text
+    }
+
+    // MARK: - Vue d'ensemble
+
+    /// Volume prévu de chaque semaine, et ce qui a été couru sur les semaines
+    /// déjà commencées : toute la préparation d'un coup d'œil.
+    @ViewBuilder
+    private func planOverviewSection(_ plan: TrainingPlan) -> some View {
+        let weeks = plan.weeks.filter { !$0.sessions.isEmpty }
+        if weeks.count >= 2 {
+            let executed = Dictionary(viewModel.weekReviews.map { ($0.week.monday, $0.progress.executedKm) },
+                                      uniquingKeysWith: { first, _ in first })
+            let currentMonday = TrainingPlanner.monday(of: Date(), calendar: .current)
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Vue d'ensemble").font(.title2.bold())
+                Chart {
+                    ForEach(weeks, id: \.monday) { week in
+                        BarMark(x: .value("Semaine", week.monday, unit: .weekOfYear),
+                                y: .value("Km", week.targetKm))
+                            .foregroundStyle(by: .value("Série", "Prévu"))
+                            .opacity(week.monday < currentMonday ? 0.45 : 1)
+                    }
+                    ForEach(weeks.filter { executed[$0.monday] != nil }, id: \.monday) { week in
+                        PointMark(x: .value("Semaine", week.monday, unit: .weekOfYear),
+                                  y: .value("Km", executed[week.monday] ?? 0))
+                            .foregroundStyle(by: .value("Série", "Couru"))
+                            .symbolSize(60)
+                    }
+                    RuleMark(x: .value("Semaine", currentMonday, unit: .weekOfYear))
+                        .foregroundStyle(.secondary.opacity(0.5))
+                        .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                        .annotation(position: .top, alignment: .leading) {
+                            Text("Aujourd'hui").font(.caption2).foregroundStyle(.secondary)
+                        }
+                    ForEach(weeks.filter { $0.tuneUp != nil || $0.role == .raceWeek }, id: \.monday) { week in
+                        PointMark(x: .value("Semaine", week.monday, unit: .weekOfYear),
+                                  y: .value("Km", week.targetKm))
+                            .symbol { Image(systemName: "flag.fill").font(.caption2).foregroundStyle(.teal) }
+                            .annotation(position: .top) {
+                                Text(week.tuneUp?.name ?? plan.goal.name)
+                                    .font(.caption2).foregroundStyle(.teal).lineLimit(1)
+                            }
+                    }
+                }
+                .chartForegroundStyleScale(["Prévu": Color.teal.opacity(0.35), "Couru": Color.teal])
+                .chartYAxisLabel("km / semaine")
+                .frame(height: 200)
+            }
+            .padding(16)
+            .background(.background, in: RoundedRectangle(cornerRadius: 14))
+            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(.separator.opacity(0.5)))
+        }
+    }
+
     // MARK: - Cette semaine
 
-    private func thisWeekSection(_ progress: WeekProgress, hrMax: Double) -> some View {
+    private func thisWeekSection(_ progress: WeekProgress, monday: Date, hrMax: Double) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Cette semaine").font(.title2.bold())
-            VStack(spacing: 8) {
-                ForEach(Array(progress.matched.enumerated()), id: \.offset) { _, matched in
-                    matchedSessionRow(matched, hrMax: hrMax)
-                }
-                ForEach(Array(progress.offPlan.enumerated()), id: \.offset) { _, workout in
-                    offPlanRow(workout)
-                }
+            HStack(alignment: .firstTextBaseline) {
+                Text("Cette semaine").font(.title2.bold())
+                Spacer()
+                Text(weekSummaryText(progress))
+                    .font(.callout.monospacedDigit())
+                    .foregroundStyle(.secondary)
+            }
+            weekSessionsList(progress, monday: monday, hrMax: hrMax)
+        }
+    }
+
+    /// « 2 séances sur 3 · 18,4 km · D+ 320 m »
+    private func weekSummaryText(_ progress: WeekProgress) -> String {
+        var text = "\(progress.requiredDoneCount) séance\(progress.requiredDoneCount > 1 ? "s" : "") "
+            + "sur \(progress.requiredCount) · "
+            + progress.executedKm.formatted(.number.precision(.fractionLength(1))) + " km"
+        if let climb = progress.executedClimbM {
+            text += " · D+ \(Int(climb.rounded())) m"
+        }
+        return text
+    }
+
+    @ViewBuilder
+    private func weekSessionsList(_ progress: WeekProgress, monday: Date, hrMax: Double) -> some View {
+        VStack(spacing: 8) {
+            ForEach(Array(progress.matched.enumerated()), id: \.offset) { index, matched in
+                matchedSessionRow(matched, id: "\(monday.timeIntervalSince1970)-\(index)", hrMax: hrMax)
+            }
+            ForEach(Array(progress.offPlan.enumerated()), id: \.offset) { _, workout in
+                offPlanRow(workout)
             }
         }
     }
 
     @ViewBuilder
-    private func matchedSessionRow(_ matched: MatchedSession, hrMax: Double) -> some View {
-        let isExpanded = expandedSessionKind == matched.session.kind
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 14) {
+    private func matchedSessionRow(_ matched: MatchedSession, id: String, hrMax: Double) -> some View {
+        let isExpanded = expandedRationale == id
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .top, spacing: 14) {
+                sessionIcon(matched.session.kind, highlighted: matched.isDone)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(sessionLabel(matched.session.kind)).font(.callout.weight(.semibold))
                     Text(matched.session.note).font(.caption).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer()
                 VStack(alignment: .trailing, spacing: 2) {
                     Text(targetText(matched.session)).font(.callout.monospacedDigit())
                     Text(bpmRangeText(matched.session.hrRange, hrMax: hrMax, kind: matched.session.kind))
                         .font(.caption2).foregroundStyle(.secondary)
+                    if let pace = viewModel.paceGuide?.paceRange(for: matched.session.kind) {
+                        Text(PaceEngine.paceRangeText(pace))
+                            .font(.caption2.monospacedDigit()).foregroundStyle(.teal)
+                    }
                 }
                 doneBadge(isDone: matched.isDone)
             }
+            if let run = matched.executed {
+                executedLine(run, session: matched.session)
+                    .padding(.leading, 44)
+            }
+            if let check = matched.climbCheck {
+                climbCheckLine(check, targetM: matched.session.targetClimbM)
+                    .padding(.leading, 44)
+            }
             Button {
-                withAnimation(.snappy) {
-                    expandedSessionKind = isExpanded ? nil : matched.session.kind
-                }
+                withAnimation(.snappy) { expandedRationale = isExpanded ? nil : id }
             } label: {
                 Label(isExpanded ? "Masquer" : "Pourquoi ?",
-                     systemImage: isExpanded ? "chevron.up" : "questionmark.circle")
+                      systemImage: isExpanded ? "chevron.up" : "questionmark.circle")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             }
             .buttonStyle(.plain)
+            .padding(.leading, 44)
             if isExpanded {
                 Text(matched.session.rationale)
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
+                    .padding(.leading, 44)
             }
         }
         .padding(12)
@@ -491,24 +788,124 @@ struct TrainingView: View {
         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(.separator.opacity(0.4)))
     }
 
+    /// Ce qui a été couru, à côté de ce qui était prévu : jour, distance,
+    /// durée, allure, FC moyenne (et sa place dans la zone), D+.
+    @ViewBuilder
+    private func executedLine(_ run: Workout, session: PlannedSession) -> some View {
+        HStack(spacing: 12) {
+            Text(run.startDate.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)
+                .locale(Locale(identifier: "fr_FR"))))
+                .font(.caption.weight(.semibold))
+            if let km = WorkoutStatsEngine.distanceKilometres(run) {
+                statText(km.formatted(.number.precision(.fractionLength(1))) + " km", icon: "location.fill")
+            }
+            if let minutes = WorkoutStatsEngine.durationMinutes(run) {
+                statText(PaceEngine.durationText(minutes: minutes), icon: "clock")
+                if let km = WorkoutStatsEngine.distanceKilometres(run), km > 0 {
+                    statText(PaceEngine.paceText(minutesPerKm: minutes / km) + " /km", icon: "speedometer")
+                }
+            }
+            if let bpm = viewModel.averageHeartRates[run.startDate] {
+                heartRateText(bpm, zone: session.hrRange)
+            }
+            if let climb = run.elevationAscendedM, climb > 0 {
+                statText("D+ \(Int(climb.rounded())) m", icon: "mountain.2.fill")
+            }
+            Spacer(minLength: 0)
+        }
+    }
+
+    @ViewBuilder
+    private func heartRateText(_ bpm: Double, zone: ClosedRange<Double>) -> some View {
+        let (label, color): (String, Color) = if bpm > zone.upperBound {
+            ("au-dessus de la zone", .orange)
+        } else if bpm < zone.lowerBound {
+            ("sous la zone", .secondary)
+        } else {
+            ("dans la zone", .green)
+        }
+        HStack(spacing: 4) {
+            Image(systemName: "heart.fill").font(.caption2)
+            Text("\(Int(bpm.rounded())) bpm · \(label)").font(.caption).monospacedDigit()
+        }
+        .foregroundStyle(color)
+        .help("FC moyenne de la sortie, comparée à la zone prescrite")
+    }
+
+    @ViewBuilder
+    private func climbCheckLine(_ check: ClimbCheck, targetM: Double) -> some View {
+        let target = Int(targetM.rounded())
+        switch check {
+        case .reached(let measured):
+            Label("D+ mesuré \(Int(measured.rounded())) m pour \(target) m prescrits", systemImage: "checkmark.seal.fill")
+                .font(.caption).foregroundStyle(.green)
+        case .short(let measured):
+            Label("D+ mesuré \(Int(measured.rounded())) m pour \(target) m prescrits : parcours trop plat",
+                  systemImage: "mountain.2")
+                .font(.caption).foregroundStyle(.orange)
+        case .unmeasured:
+            Label("D+ non mesuré sur cette sortie (\(target) m prescrits)", systemImage: "questionmark.circle")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
+    @ViewBuilder
+    private func sessionIcon(_ kind: SessionKind, highlighted: Bool) -> some View {
+        Image(systemName: sessionSymbol(kind))
+            .font(.body.weight(.semibold))
+            .foregroundStyle(highlighted ? Color.teal : Color.secondary)
+            .frame(width: 30, height: 30)
+            .background((highlighted ? Color.teal : Color.secondary).opacity(0.12),
+                        in: RoundedRectangle(cornerRadius: 8))
+    }
+
+    private func sessionSymbol(_ kind: SessionKind) -> String {
+        switch kind {
+        case .longRun: return "arrow.up.forward"
+        case .hills: return "mountain.2.fill"
+        case .vo2MaxIntervals: return "bolt.heart.fill"
+        case .baseEndurance: return "figure.run"
+        case .optionalEasy: return "leaf"
+        case .legOpener: return "figure.cooldown"
+        case .tuneUpRace: return "flag.checkered"
+        }
+    }
+
     @ViewBuilder
     private func offPlanRow(_ workout: Workout) -> some View {
         let label = WorkoutStatsEngine.label(for: workout.activityType)
-        HStack(spacing: 14) {
-            Image(systemName: WorkoutStatsEngine.icon(for: label))
-                .font(.body.weight(.semibold))
-                .foregroundStyle(.secondary)
-                .frame(width: 30, height: 30)
-                .background(.secondary.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
-            Text(label).font(.callout.weight(.semibold))
-            Spacer()
-            Text(TrainingPlanner.distanceKm(workout).formatted(.number.precision(.fractionLength(1))) + " km")
-                .font(.callout.monospacedDigit())
-            Text("hors plan")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
-                .padding(.horizontal, 8).padding(.vertical, 3)
-                .background(.secondary.opacity(0.12), in: Capsule())
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 14) {
+                Image(systemName: WorkoutStatsEngine.icon(for: label))
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 30, height: 30)
+                    .background(.secondary.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
+                Text(label).font(.callout.weight(.semibold))
+                Spacer()
+                Text(TrainingPlanner.distanceKm(workout).formatted(.number.precision(.fractionLength(1))) + " km")
+                    .font(.callout.monospacedDigit())
+                Text("hors plan")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 8).padding(.vertical, 3)
+                    .background(.secondary.opacity(0.12), in: Capsule())
+            }
+            HStack(spacing: 12) {
+                Text(workout.startDate.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)
+                    .locale(Locale(identifier: "fr_FR"))))
+                    .font(.caption.weight(.semibold))
+                if let minutes = WorkoutStatsEngine.durationMinutes(workout) {
+                    statText(PaceEngine.durationText(minutes: minutes), icon: "clock")
+                }
+                if let bpm = viewModel.averageHeartRates[workout.startDate] {
+                    statText("\(Int(bpm.rounded())) bpm", icon: "heart.fill")
+                }
+                if let climb = workout.elevationAscendedM, climb > 0 {
+                    statText("D+ \(Int(climb.rounded())) m", icon: "mountain.2.fill")
+                }
+            }
+            .padding(.leading, 44)
         }
         .padding(12)
         .background(.background, in: RoundedRectangle(cornerRadius: 12))
@@ -647,7 +1044,7 @@ struct TrainingView: View {
                     Text("Semaines suivantes").font(.title2.bold())
                     VStack(spacing: 8) {
                         ForEach(Array(upcoming.enumerated()), id: \.offset) { _, week in
-                            upcomingWeekRow(week, rampFactor: plan.rampFactor)
+                            upcomingWeekRow(week, rampFactor: plan.rampFactor, hrMax: plan.hrMax)
                         }
                     }
                 }
@@ -656,30 +1053,157 @@ struct TrainingView: View {
     }
 
     @ViewBuilder
-    private func upcomingWeekRow(_ week: PlannedWeek, rampFactor: Double) -> some View {
+    private func upcomingWeekRow(_ week: PlannedWeek, rampFactor: Double, hrMax: Double) -> some View {
         let longRun = week.sessions.first { $0.kind == .longRun || $0.kind == .tuneUpRace }
         let hills = week.sessions.first { $0.kind == .hills }
-        HStack(spacing: 14) {
+        let isExpanded = expandedWeeks.contains(week.monday)
+        VStack(alignment: .leading, spacing: 10) {
+            Button {
+                withAnimation(.snappy) { toggleWeek(week.monday) }
+            } label: {
+                HStack(spacing: 14) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(week.monday.formatted(.dateTime.day().month(.wide).locale(Locale(identifier: "fr_FR"))))
+                            .font(.callout.weight(.semibold))
+                        Text(week.tuneUp.map { roleLabel(week.role) + " · " + $0.name } ?? roleLabel(week.role))
+                            .font(.caption).foregroundStyle(week.tuneUp == nil ? Color.secondary : Color.teal)
+                        Text(weekRoleCaption(week.role, rampFactor: rampFactor))
+                            .font(.caption2).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    HStack(spacing: 16) {
+                        statText(week.targetKm.formatted(.number.precision(.fractionLength(1))) + " km", icon: "figure.run")
+                        if let longRun {
+                            statText(longRun.targetKm.formatted(.number.precision(.fractionLength(1))) + " km",
+                                    icon: longRun.kind == .tuneUpRace ? "flag.checkered" : "arrow.up.forward")
+                        }
+                        // D+ de la semaine : côtes et sortie longue (trail) ou course.
+                        let weekClimb = (hills?.targetClimbM ?? 0) + (longRun?.targetClimbM ?? 0)
+                        if weekClimb > 0 {
+                            statText("D+ \(Int(weekClimb.rounded())) m", icon: "mountain.2")
+                        }
+                    }
+                    Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            if isExpanded {
+                VStack(spacing: 6) {
+                    ForEach(Array(week.sessions.enumerated()), id: \.offset) { _, session in
+                        plannedSessionRow(session, hrMax: hrMax)
+                    }
+                }
+            }
+        }
+        .padding(12)
+        .background(.background, in: RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(.separator.opacity(0.4)))
+    }
+
+    private func toggleWeek(_ monday: Date) {
+        if expandedWeeks.contains(monday) { expandedWeeks.remove(monday) } else { expandedWeeks.insert(monday) }
+    }
+
+    /// Une séance prévue, telle qu'elle sera à courir : consigne, cible,
+    /// zone cardiaque, allure et D+.
+    @ViewBuilder
+    private func plannedSessionRow(_ session: PlannedSession, hrMax: Double) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            sessionIcon(session.kind, highlighted: false)
             VStack(alignment: .leading, spacing: 2) {
-                Text(week.monday.formatted(.dateTime.day().month(.wide).locale(Locale(identifier: "fr_FR"))))
+                Text(sessionLabel(session.kind) + (session.isOptional ? " (optionnelle)" : ""))
                     .font(.callout.weight(.semibold))
-                Text(week.tuneUp.map { roleLabel(week.role) + " · " + $0.name } ?? roleLabel(week.role))
-                    .font(.caption).foregroundStyle(week.tuneUp == nil ? Color.secondary : Color.teal)
-                Text(weekRoleCaption(week.role, rampFactor: rampFactor))
-                    .font(.caption2).foregroundStyle(.secondary)
+                Text(session.note).font(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             Spacer()
-            HStack(spacing: 16) {
-                statText(week.targetKm.formatted(.number.precision(.fractionLength(1))) + " km", icon: "figure.run")
-                if let longRun {
-                    statText(longRun.targetKm.formatted(.number.precision(.fractionLength(1))) + " km",
-                            icon: longRun.kind == .tuneUpRace ? "flag.checkered" : "arrow.up.forward")
+            VStack(alignment: .trailing, spacing: 2) {
+                Text(targetText(session)).font(.callout.monospacedDigit())
+                Text(bpmRangeText(session.hrRange, hrMax: hrMax, kind: session.kind))
+                    .font(.caption2).foregroundStyle(.secondary)
+                if let pace = viewModel.paceGuide?.paceRange(for: session.kind) {
+                    Text(PaceEngine.paceRangeText(pace))
+                        .font(.caption2.monospacedDigit()).foregroundStyle(.teal)
                 }
-                // D+ de la semaine : côtes et sortie longue (trail) ou course.
-                let weekClimb = (hills?.targetClimbM ?? 0) + (longRun?.targetClimbM ?? 0)
-                if weekClimb > 0 {
-                    statText("D+ \(Int(weekClimb.rounded())) m", icon: "mountain.2")
+                if session.targetClimbM > 0 {
+                    Text("D+ \(Int(session.targetClimbM.rounded())) m")
+                        .font(.caption2.monospacedDigit()).foregroundStyle(.secondary)
                 }
+            }
+        }
+        .padding(10)
+        .background(.secondary.opacity(0.06), in: RoundedRectangle(cornerRadius: 10))
+    }
+
+    // MARK: - Semaines passées
+
+    /// Chaque semaine du plan déjà terminée, la plus récente d'abord : ce qui
+    /// était prévu, ce qui a été couru, et de quoi relire le détail.
+    @ViewBuilder
+    private func pastWeeksSection(hrMax: Double) -> some View {
+        let currentMonday = TrainingPlanner.monday(of: Date(), calendar: .current)
+        let past = viewModel.weekReviews.filter { $0.week.monday < currentMonday }
+        if !past.isEmpty {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Semaines passées").font(.title2.bold())
+                VStack(spacing: 8) {
+                    ForEach(past, id: \.week.monday) { review in
+                        pastWeekRow(review, hrMax: hrMax)
+                    }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func pastWeekRow(_ review: WeekReview, hrMax: Double) -> some View {
+        let week = review.week
+        let progress = review.progress
+        let isExpanded = expandedWeeks.contains(week.monday)
+        let ratio = week.targetKm > 0 ? progress.executedKm / week.targetKm : 0
+        VStack(alignment: .leading, spacing: 10) {
+            Button {
+                withAnimation(.snappy) { toggleWeek(week.monday) }
+            } label: {
+                HStack(spacing: 14) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(week.monday.formatted(.dateTime.day().month(.wide).locale(Locale(identifier: "fr_FR"))))
+                            .font(.callout.weight(.semibold))
+                        Text(week.tuneUp.map { roleLabel(week.role) + " · " + $0.name } ?? roleLabel(week.role))
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    VStack(alignment: .trailing, spacing: 4) {
+                        Text(progress.executedKm.formatted(.number.precision(.fractionLength(1)))
+                             + " / " + week.targetKm.formatted(.number.precision(.fractionLength(1))) + " km")
+                            .font(.callout.monospacedDigit())
+                        ProgressView(value: min(ratio, 1))
+                            .tint(ratio >= SessionMatcher.doneThreshold ? Color.teal : Color.orange)
+                            .frame(width: 120)
+                    }
+                    Text("\(progress.requiredDoneCount)/\(progress.requiredCount)")
+                        .font(.caption.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(progress.requiredDoneCount == progress.requiredCount ? Color.green : Color.secondary)
+                        .padding(.horizontal, 8).padding(.vertical, 3)
+                        .background((progress.requiredDoneCount == progress.requiredCount ? Color.green : Color.secondary)
+                            .opacity(0.12), in: Capsule())
+                        .help("Séances prévues faites (hors optionnelle)")
+                    Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            if isExpanded {
+                if let climb = progress.executedClimbM {
+                    Text("D+ mesuré sur la semaine : \(Int(climb.rounded())) m")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                weekSessionsList(progress, monday: week.monday, hrMax: hrMax)
             }
         }
         .padding(12)

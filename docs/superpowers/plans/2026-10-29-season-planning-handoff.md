@@ -1,5 +1,14 @@
 # Season planning — handoff
 
+> **Status (2026-11-29): done.** Steps 1 to 6 below were completed and merged
+> in PR #4 on 2026-10-31 (324 macOS and 116 iOS tests green, mutations run,
+> checked in the app with real races). The three open ideas are implemented
+> on branch `claude/inspiring-darwin-46l2oy`: in-place editing
+> (`RaceGoal.edited`, `TrainingViewModel.updateGoal`), pace targets for a
+> `.targetTime` objective (`PaceEngine`, METHODOLOGY §11.10), and measured
+> climb (`Workout.elevationAscendedM`, `MatchedSession.climbCheck`). This note
+> is kept as history.
+
 Branch: `feature/season-planning` (commit ab20128 and this note).
 Design: `docs/superpowers/specs/2026-10-29-season-planning-design.md`.
 Formulas: `docs/METHODOLOGY.md` §11.3, §11.6, §11.9, §12.
@@ -39,9 +48,9 @@ Formulas: `docs/METHODOLOGY.md` §11.3, §11.6, §11.9, §12.
    ramp resumes 30 Nov, peak week of 21 Jun 2027 at 35.25 km.
 6. Open the PR.
 
-## Open ideas (not started)
+## Open ideas (implemented 2026-11-29, see status above)
 
-- Edit a goal's priority or ceiling in place (today: delete and recreate).
-- Pace targets from recent efforts once the objective enum grows past
-  `finishComfortable`.
-- Elevation capture so trail climb can be verified, not only prescribed.
+- ~~Edit a goal's priority or ceiling in place (today: delete and recreate).~~
+- ~~Pace targets from recent efforts once the objective enum grows past
+  `finishComfortable`.~~
+- ~~Elevation capture so trail climb can be verified, not only prescribed.~~

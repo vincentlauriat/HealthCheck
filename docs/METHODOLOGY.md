@@ -163,6 +163,24 @@ réparé. `insertWorkouts` complète désormais, en `COALESCE(existant, nouveau)
 ce qui manque à une séance déjà connue : un import ne peut qu'ajouter de
 l'information, jamais en effacer.
 
+### Dénivelé des séances : d'où il vient
+
+Le D+ d'une séance n'existe que dans une métadonnée : dans l'export,
+`<MetadataEntry key="HKElevationAscended" value="4520 cm"/>` enfant de
+`<Workout>` ; côté iPhone, `HKMetadataKeyElevationAscended`, une `HKQuantity`
+de longueur. `HealthExportParser.metres(fromLengthMetadata:)` convertit
+`cm`, `m`, `km` et `ft` en mètres et refuse toute autre unité, ou un nombre
+sans unité ; `HKMapper.elevationAscendedMetres` refuse une quantité qui n'est
+pas une longueur. Le résultat est rangé dans `workout.elevationAscendedM`,
+`NULL` quand la séance n'en porte pas (tapis, montre sans baromètre).
+
+La colonne est ajoutée par une migration idempotente, **après** la migration
+des clés de dédoublonnage : celle-ci reconstruit `workout` avec une liste de
+colonnes figée et ferait disparaître une colonne ajoutée avant elle. Comme
+pour la distance, le D+ est hors de la clé de dédoublonnage et
+`insertWorkouts` le complète en `COALESCE` : réimporter un export remplit le
+D+ des séances déjà en base.
+
 ### Une distance ne se lit jamais sans son unité
 
 Les quatre variantes ci-dessus ne partagent pas la même unité : **les nages
@@ -945,19 +963,17 @@ des séances, pas une somme garantie exacte des séances qui en sortent.
 
 ### 11.7 Ce que ce moteur ne fait délibérément pas
 
-- **Le dénivelé n'est jamais vérifié, seulement prescrit.** Vérifié dans le
-  code au moment de la conception (§6.1 de la spec) : la table `workout`
-  n'a aucune colonne d'altitude, les points de route échangés par le
-  compagnon n'ont que latitude/longitude/horodatage, et les fichiers GPX
-  écrits par le compagnon n'ont pas d'élément `<ele>`. **Aucune donnée
-  d'élévation n'existe nulle part dans le pipeline.** La cible de dénivelé
-  d'une séance de côtes est donc une instruction de coaching affichée à
-  l'écran, jamais une valeur comparée à ce qui a été réellement couru — le
-  critère « séance faite » (§13) se fonde uniquement sur la distance,
-  identique à toute autre séance.
-- **Aucune prescription d'allure** (min/km) — l'objectif v1 est le confort,
-  pas un temps cible ; seules des zones de fréquence cardiaque sont
-  prescrites.
+- **Le dénivelé est vérifié, mais il ne décide pas de « séance faite ».**
+  Le D+ mesuré (§3, « Dénivelé des séances ») est comparé au D+ prescrit
+  (§13, `climbCheck`) et l'écran dit s'il est atteint. Le critère « séance
+  faite » reste fondé sur la seule distance : une côte courue sur un
+  parcours un peu moins vallonné que prévu reste une séance faite. Une
+  sortie sans D+ mesuré est signalée comme telle, jamais comptée comme
+  plate.
+- **Des allures seulement pour un temps visé** (§11.10). Un objectif
+  « finir à l'aise » ne reçoit que des zones de fréquence cardiaque ; un
+  objectif chronométré reçoit en plus des allures, calculées sur le niveau
+  actuel et non sur le temps visé.
 - **Une seule course préparée à la fois** : la course **principale** future
   la plus proche (ou, à défaut, la course la plus proche). Les courses de
   préparation qui la précèdent sont intégrées au plan (§11.9) ; une autre
@@ -1030,6 +1046,61 @@ inchangée aux semaines de montée passées.
 **Trail** (`elevationGainM / distanceKm ≥ 30`, `trailGradientMPerKm`) : la
 sortie longue porte le gradient de la course (`longKm × D+ / distance`,
 moitié en semaine allégée ou d'affûtage).
+
+**Modifier une course** (`RaceGoal.edited`, `TrainingViewModel.updateGoal`)
+garde son `id` et son `createdAt`. Le plan étant ancré à `createdAt`
+(§11.2), une modification ne redémarre pas l'arc : les semaines passées
+restent calculées comme elles l'ont été, seules les cibles à venir suivent
+les nouveaux réglages. C'est la différence avec « supprimer puis recréer »,
+qui repart de la charge du moment.
+
+### 11.10 Allures d'un objectif chronométré — `PaceEngine`
+
+**Question :** quelles allures pour chaque séance, et le temps visé est-il
+réaliste ?
+
+**Entrées.** L'objectif (`objective == .targetTime`, `targetTimeMinutes`),
+les séances des 90 derniers jours, `today` compris.
+
+**Référence** (`PaceEngine.reference`). Parmi les sorties de course à
+distance **mesurée** d'au moins 3 km (`minimumRunKm`), à une allure
+plausible (pas plus rapide que 2:30/km, `fastestPlausiblePaceMinPerKm`) :
+
+```swift
+effortKm = distanceMesurée + D+mesuré / 100      // D+ inconnu : 0
+t10 = durée × (10 / effortKm)^1,06               // Riegel, riegelExponent
+référence = min(t10)                             // le meilleur effort
+```
+Le meilleur et non la moyenne : la plupart des sorties sont faciles par
+construction, leur moyenne sous-estimerait le niveau de tout coureur qui
+suit son plan. La distance estimée à 7:00/km (§11.1) est exclue : elle
+suppose une allure, elle ne la mesure pas.
+
+**Prédiction et verdict.** `prévu = t10 × (effortKm_course / 10)^1,06`, la
+course étant elle aussi comptée en km-effort. Le verdict compare le temps
+visé à la prédiction : plus de 3 % plus rapide, « ambitieux » ; plus de 3 %
+plus lent, « avec de la marge » ; entre les deux, « réaliste »
+(`ambitiousRatio = 0.97`, `comfortableRatio = 1.03`).
+
+**Allures des séances** (`PaceEngine.paceFactors`), en multiples de l'allure
+de référence `p = t10 / 10` (un 10 km plat couru à fond aujourd'hui) :
+
+| Séance | Plage |
+|---|---|
+| Sortie longue | p × 1,20 à 1,35 |
+| Endurance, optionnelle, déverrouillage | p × 1,25 à 1,40 |
+| Intervalles VO2max | p × 0,92 à 0,97 |
+| Côtes, course de préparation | aucune : à la sensation |
+
+Les allures découlent du niveau actuel, **jamais du temps visé** : on
+s'entraîne au niveau qu'on a. Un objectif ambitieux ne durcit pas les
+séances ; il est seulement signalé comme tel. Sur un trail, les allures
+valent pour le plat, et l'écran renvoie à la fréquence cardiaque en montée.
+
+**Ce que ça ne fait pas.** Les allures ne changent ni les volumes ni les
+cibles du plan (`TrainingPlanner` est inchangé) et n'entrent pas dans
+« séance faite ». Sans sortie de référence dans la fenêtre, aucune allure
+n'est affichée.
 
 ## 12. Suivi de charge — `TrainingLoadMonitor`
 
@@ -1156,9 +1227,19 @@ moins 70 % de la cible :
 doneThreshold = 0.70
 isDone = distanceCourue >= cible × 0.70
 ```
-(`SessionMatcher.swift:19,35`) — même règle pour les côtes que pour toute
-autre séance : voir §11.7, aucune donnée de dénivelé n'existe pour vérifier
-autrement.
+— même règle pour les côtes que pour toute autre séance.
+
+**Vérification du dénivelé** (`MatchedSession.climbCheck`). Pour une séance
+qui prescrit du D+ (`targetClimbM > 0`) et à laquelle une sortie est
+appariée : « atteint » si le D+ mesuré vaut au moins 70 % du prescrit
+(`climbDoneThreshold = 0.70`), « trop plat » sinon, « non mesuré » si la
+sortie n'en porte pas. Cette vérification est affichée, elle ne modifie pas
+`isDone`. Le D+ de la semaine (`executedClimbM`) additionne celui de toutes
+les sorties, appariées ou non, et vaut `nil`, pas 0, quand aucune n'en porte.
+
+**Bilan des semaines** (`SessionMatcher.review`). Le même appariement,
+appliqué à chaque semaine du plan déjà commencée, semaine en cours comprise,
+la plus récente d'abord ; la semaine de clôture, sans cible, est omise.
 
 Les sorties courues qui restent après appariement des séances prévues sont
 étiquetées « hors plan » ; elles comptent dans `executedKm` (utilisé par

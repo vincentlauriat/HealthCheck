@@ -86,6 +86,10 @@ final class HealthStore: @unchecked Sendable {
                 """)
             try Self.migrateRaceGoalSeasonColumns(db)
             try Self.migrateDedupKeys(db)
+            // Après `migrateDedupKeys`, jamais avant : celle-ci reconstruit la
+            // table `workout` avec une liste de colonnes figée, et ferait
+            // disparaître une colonne ajoutée plus tôt sur une base en version 0.
+            try Self.migrateClimbAndTargetTimeColumns(db)
         }
     }
 
@@ -102,6 +106,21 @@ final class HealthStore: @unchecked Sendable {
         }
         if !columns.contains("peakWeeklyKmOverride") {
             try db.execute(sql: "ALTER TABLE race_goal ADD COLUMN peakWeeklyKmOverride REAL")
+        }
+    }
+
+    /// Ajoute `elevationAscendedM` à `workout`, puis `targetTimeMinutes` à
+    /// `race_goal`. Même principe que la migration de saison : idempotente,
+    /// additive, sans perte. Les séances déjà en base gardent un D+ inconnu
+    /// (`NULL`) jusqu'au prochain import, qui le complète (`insertWorkouts`).
+    private static func migrateClimbAndTargetTimeColumns(_ db: Database) throws {
+        let workoutColumns = Set(try db.columns(in: "workout").map(\.name))
+        if !workoutColumns.contains("elevationAscendedM") {
+            try db.execute(sql: "ALTER TABLE workout ADD COLUMN elevationAscendedM REAL")
+        }
+        let goalColumns = Set(try db.columns(in: "race_goal").map(\.name))
+        if !goalColumns.contains("targetTimeMinutes") {
+            try db.execute(sql: "ALTER TABLE race_goal ADD COLUMN targetTimeMinutes REAL")
         }
     }
 
@@ -290,17 +309,20 @@ final class HealthStore: @unchecked Sendable {
                                 totalDistanceUnit = COALESCE(totalDistanceUnit, ?),
                                 totalEnergyBurned = COALESCE(totalEnergyBurned, ?),
                                 totalEnergyBurnedUnit = COALESCE(totalEnergyBurnedUnit, ?),
-                                routeFileName = COALESCE(routeFileName, ?)
+                                routeFileName = COALESCE(routeFileName, ?),
+                                elevationAscendedM = COALESCE(elevationAscendedM, ?)
                             WHERE id = ?
                               AND ((totalDistance IS NULL AND ? IS NOT NULL)
                                 OR (totalEnergyBurned IS NULL AND ? IS NOT NULL)
-                                OR (routeFileName IS NULL AND ? IS NOT NULL))
+                                OR (routeFileName IS NULL AND ? IS NOT NULL)
+                                OR (elevationAscendedM IS NULL AND ? IS NOT NULL))
                             """,
                         arguments: [
                             workout.totalDistance, workout.totalDistanceUnit,
                             workout.totalEnergyBurned, workout.totalEnergyBurnedUnit,
-                            workout.routeFileName, workout.dedupKey,
-                            workout.totalDistance, workout.totalEnergyBurned, workout.routeFileName
+                            workout.routeFileName, workout.elevationAscendedM, workout.dedupKey,
+                            workout.totalDistance, workout.totalEnergyBurned, workout.routeFileName,
+                            workout.elevationAscendedM
                         ]
                     )
                     enrichedCount += db.changesCount
@@ -309,8 +331,9 @@ final class HealthStore: @unchecked Sendable {
                         sql: """
                             INSERT OR IGNORE INTO workout
                             (id, activityType, sourceName, duration, durationUnit, totalDistance, totalDistanceUnit,
-                             totalEnergyBurned, totalEnergyBurnedUnit, startDate, endDate, routeFileName)
-                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                             totalEnergyBurned, totalEnergyBurnedUnit, startDate, endDate, routeFileName,
+                             elevationAscendedM)
+                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                             """,
                         arguments: [
                             workout.dedupKey, workout.activityType, workout.sourceName,
@@ -319,7 +342,8 @@ final class HealthStore: @unchecked Sendable {
                             workout.totalEnergyBurned, workout.totalEnergyBurnedUnit,
                             Self.isoFormatter.string(from: workout.startDate),
                             Self.isoFormatter.string(from: workout.endDate),
-                            workout.routeFileName
+                            workout.routeFileName,
+                            workout.elevationAscendedM
                         ]
                     )
                     if db.changesCount > 0 { insertedCount += 1 }
@@ -404,7 +428,8 @@ final class HealthStore: @unchecked Sendable {
                     totalEnergyBurnedUnit: row["totalEnergyBurnedUnit"],
                     startDate: Self.isoFormatter.date(from: row["startDate"])!,
                     endDate: Self.isoFormatter.date(from: row["endDate"])!,
-                    routeFileName: row["routeFileName"]
+                    routeFileName: row["routeFileName"],
+                    elevationAscendedM: row["elevationAscendedM"]
                 )
             }
         }
@@ -463,8 +488,8 @@ final class HealthStore: @unchecked Sendable {
             try db.execute(sql: """
                 INSERT OR REPLACE INTO race_goal
                     (id, name, raceDate, distanceKm, elevationGainM, objective, createdAt,
-                     priority, peakWeeklyKmOverride)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                     priority, peakWeeklyKmOverride, targetTimeMinutes)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 arguments: [goal.id, goal.name,
                             Self.isoFormatter.string(from: goal.raceDate),
@@ -472,7 +497,8 @@ final class HealthStore: @unchecked Sendable {
                             goal.objective.rawValue,
                             Self.isoFormatter.string(from: goal.createdAt),
                             goal.priority.rawValue,
-                            goal.peakWeeklyKmOverride])
+                            goal.peakWeeklyKmOverride,
+                            goal.targetTimeMinutes])
         }
     }
 
@@ -495,11 +521,13 @@ final class HealthStore: @unchecked Sendable {
                 let priorityRaw: String? = row["priority"]
                 let priority = priorityRaw.flatMap(RaceGoal.Priority.init(rawValue:)) ?? .main
                 let override: Double? = row["peakWeeklyKmOverride"]
+                let targetTime: Double? = row["targetTimeMinutes"]
                 return RaceGoal(id: row["id"], name: row["name"], raceDate: raceDate,
                                 distanceKm: row["distanceKm"],
                                 elevationGainM: row["elevationGainM"],
                                 objective: objective, createdAt: createdAt,
-                                priority: priority, peakWeeklyKmOverride: override)
+                                priority: priority, peakWeeklyKmOverride: override,
+                                targetTimeMinutes: targetTime)
             }
         }
     }
