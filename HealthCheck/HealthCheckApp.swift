@@ -16,6 +16,7 @@ struct HealthCheckApp: App {
     @StateObject private var correlationsViewModel: CorrelationsViewModel
     @StateObject private var companionViewModel: CompanionViewModel
     @StateObject private var trainingViewModel: TrainingViewModel
+    @StateObject private var navigation = NavigationModel()
 
     // Démarre le cycle Sparkle dès le lancement : la recherche périodique en
     // arrière-plan et l'entrée de menu partagent le même updater.
@@ -66,6 +67,9 @@ struct HealthCheckApp: App {
         _correlationsViewModel = StateObject(wrappedValue: CorrelationsViewModel(store: store, resolver: resolver))
         _companionViewModel = StateObject(wrappedValue: CompanionViewModel(store: store))
         _trainingViewModel = StateObject(wrappedValue: TrainingViewModel(store: store))
+        #if DEBUG
+        if failure == nil { SnapshotRunner.runIfRequested(store: store, resolver: resolver) }
+        #endif
     }
 
     var body: some Scene {
@@ -74,6 +78,7 @@ struct HealthCheckApp: App {
                 StoreErrorView(error: storeError)
             } else {
                 ContentView(
+                    navigation: navigation,
                     importViewModel: importViewModel,
                     dashboardViewModel: dashboardViewModel,
                     trendsViewModel: trendsViewModel,
@@ -89,13 +94,21 @@ struct HealthCheckApp: App {
             }
         }
         .environment(\.locale, Locale(identifier: "fr_FR"))
-        #if !DEBUG
         .commands {
+            // ⌘1 … ⌘9 : une section par chiffre, dans l'ordre de la barre
+            // latérale.
+            CommandMenu("Aller à") {
+                ForEach(Array(SidebarSelection.allCases.enumerated()), id: \.element) { index, section in
+                    Button(section.title) { navigation.selection = section }
+                        .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: .command)
+                }
+            }
+            #if !DEBUG
             CommandGroup(after: .appInfo) {
                 CheckForUpdatesView(updater: updaterController.updater)
             }
+            #endif
         }
-        #endif
     }
 }
 
