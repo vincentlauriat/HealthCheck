@@ -1,11 +1,17 @@
 import Foundation
 
-struct PeriodSummary {
+struct PeriodSummary: Equatable {
     let steps: Double
     let distanceKm: Double
     let activeEnergyKcal: Double
     let exerciseMinutes: Double
     let restingHeartRate: Double?
+}
+
+/// Les agrégats d'une journée civile, pour les séries courtes (sparklines).
+struct DaySummary: Equatable {
+    let day: Date
+    let summary: PeriodSummary
 }
 
 /// Agrégats d'une fenêtre de temps : les quatre totaux d'activité et la
@@ -50,6 +56,19 @@ enum PeriodSummaryEngine {
         let lastWeek = try summary(store: store, resolver: resolver,
                                    from: lastWeekStart, to: lastWeekStart.addingTimeInterval(elapsed))
         return (thisWeek, lastWeek)
+    }
+
+    /// Les `count` derniers jours civils, aujourd'hui compris, du plus ancien
+    /// au plus récent. Un jour sans donnée vaut zéro : une sparkline a besoin
+    /// d'un point par jour, pas d'un trou.
+    static func lastDays(count: Int, store: HealthStore, resolver: SourcePriorityResolver,
+                         calendar: Calendar, now: Date) throws -> [DaySummary] {
+        let today = calendar.startOfDay(for: now)
+        return try (0..<max(count, 0)).reversed().compactMap { offset in
+            guard let day = calendar.date(byAdding: .day, value: -offset, to: today),
+                  let next = calendar.date(byAdding: .day, value: 1, to: day) else { return nil }
+            return DaySummary(day: day, summary: try summary(store: store, resolver: resolver, from: day, to: next))
+        }
     }
 
     private static func sum(_ type: String, _ store: HealthStore, _ resolver: SourcePriorityResolver,

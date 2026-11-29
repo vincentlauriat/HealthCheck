@@ -1,0 +1,98 @@
+import SwiftUI
+import Charts
+
+/// Volume prévu de chaque semaine, et ce qui a été couru sur les semaines
+/// déjà commencées : toute la préparation d'un coup d'œil. Chaque barre
+/// porte la couleur du rôle de sa semaine, la légende sert de clé.
+struct PlanOverviewChart: View {
+    let plan: TrainingPlan
+    let weekReviews: [WeekReview]
+
+    private static let executedLabel = "Couru"
+
+    /// La couleur d'un rôle de semaine : la teinte du plan pour la montée,
+    /// atténuée pour les semaines allégées ; deux teintes voisines pour le
+    /// pic et l'affûtage ; vigilance pour les semaines de course, qui
+    /// demandent de la retenue ; presque rien pour la semaine de clôture.
+    static func color(for role: WeekRole) -> Color {
+        switch role {
+        case .build: return HCColor.brand
+        case .recovery: return HCColor.brand.opacity(0.45)
+        case .peak: return .indigo
+        case .taper: return .mint
+        case .raceWeek, .tuneUp: return HCColor.caution
+        case .currentWeekClosing: return .secondary.opacity(0.3)
+        }
+    }
+
+    var body: some View {
+        let weeks = plan.weeks.filter { !$0.sessions.isEmpty }
+        if weeks.count >= 2 {
+            let executed = Dictionary(weekReviews.map { ($0.week.monday, $0.progress.executedKm) },
+                                      uniquingKeysWith: { first, _ in first })
+            let currentMonday = TrainingLabels.currentMonday
+            let legend = legend(for: weeks)
+            ChartCard("Vue d'ensemble", subtitle: "Prévu contre couru, semaine par semaine") {
+                Chart {
+                    ForEach(weeks, id: \.monday) { week in
+                        BarMark(x: .value("Semaine", week.monday, unit: .weekOfYear),
+                                y: .value("Km", week.targetKm))
+                            .foregroundStyle(by: .value("Série", TrainingLabels.role(week.role)))
+                            .opacity(week.monday < currentMonday ? 0.45 : 1)
+                    }
+                    ForEach(weeks.filter { executed[$0.monday] != nil }, id: \.monday) { week in
+                        PointMark(x: .value("Semaine", week.monday, unit: .weekOfYear),
+                                  y: .value("Km", executed[week.monday] ?? 0))
+                            .foregroundStyle(by: .value("Série", Self.executedLabel))
+                            .symbolSize(60)
+                    }
+                    RuleMark(x: .value("Semaine", currentMonday, unit: .weekOfYear))
+                        .foregroundStyle(.secondary.opacity(0.5))
+                        .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                        .annotation(position: .top, alignment: .leading) {
+                            Text("Aujourd'hui").font(.caption2).foregroundStyle(.secondary)
+                        }
+                    ForEach(weeks.filter { $0.tuneUp != nil || $0.role == .raceWeek }, id: \.monday) { week in
+                        PointMark(x: .value("Semaine", week.monday, unit: .weekOfYear),
+                                  y: .value("Km", week.targetKm))
+                            .symbol { Image(systemName: "flag.fill").font(.caption2).foregroundStyle(HCColor.brand) }
+                            .annotation(position: .top) {
+                                Text(week.tuneUp?.name ?? plan.goal.name)
+                                    .font(.caption2).foregroundStyle(HCColor.brand).lineLimit(1)
+                            }
+                    }
+                }
+                .chartForegroundStyleScale(domain: legend.map(\.label), range: legend.map(\.color))
+                .chartYAxisLabel("km / semaine")
+            }
+        }
+    }
+
+    /// La légende ne montre que les rôles présents dans ce plan, dans
+    /// l'ordre du plan, puis « Couru ».
+    private func legend(for weeks: [PlannedWeek]) -> [(label: String, color: Color)] {
+        var seen: Set<String> = []
+        var entries: [(label: String, color: Color)] = []
+        for week in weeks {
+            let label = TrainingLabels.role(week.role)
+            if seen.insert(label).inserted {
+                entries.append((label, Self.color(for: week.role)))
+            }
+        }
+        entries.append((Self.executedLabel, .primary))
+        return entries
+    }
+}
+
+#if DEBUG
+#Preview("Vue d'ensemble") {
+    let plan = TrainingPreviewData.plan
+    let reviews = plan.weeks.prefix(4).enumerated().map { index, week in
+        WeekReview(week: week, progress: WeekProgress(matched: [], offPlan: [],
+                                                      executedKm: week.targetKm * [0.9, 1.05, 0.6, 0.4][index]))
+    }
+    PlanOverviewChart(plan: plan, weekReviews: reviews)
+        .padding()
+        .frame(width: 960)
+}
+#endif

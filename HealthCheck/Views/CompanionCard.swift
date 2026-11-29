@@ -1,69 +1,64 @@
 import SwiftUI
 
-/// Carte d'appairage iPhone de l'écran Données.
+/// Ligne iPhone de l'écran Données : l'état de l'appairage, le code quand
+/// un appairage est en cours, et les actions. Sans chrome propre —
+/// `SourcesView` la place dans une carte commune avec la ligne Withings.
 struct CompanionCard: View {
     @ObservedObject var viewModel: CompanionViewModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 10) {
-                Image(systemName: "iphone")
-                    .font(.title3.weight(.semibold))
-                    .foregroundStyle(.blue)
-                    .frame(width: 34, height: 34)
-                    .background(.blue.opacity(0.14), in: RoundedRectangle(cornerRadius: 8))
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("iPhone").font(.headline)
-                    Text("Synchronisation directe depuis votre iPhone (réseau local)")
+        HStack(alignment: .top, spacing: HCSpacing.md) {
+            IconBadge(systemImage: "iphone", tint: .blue, size: 36)
+
+            VStack(alignment: .leading, spacing: HCSpacing.xs) {
+                Text("iPhone").font(.headline)
+                Text("Synchronisation directe depuis votre iPhone (réseau local)")
+                    .font(.caption).foregroundStyle(.secondary)
+
+                if let code = viewModel.pairingCode {
+                    VStack(alignment: .leading, spacing: HCSpacing.sm) {
+                        Text("Saisissez ce code dans l'app HealthCheck Companion :")
+                            .font(.caption).foregroundStyle(.secondary)
+                        HStack(spacing: HCSpacing.md) {
+                            Text(code)
+                                .font(.system(.title, design: .monospaced).bold())
+                                .textSelection(.enabled)
+                            Button("Annuler") { viewModel.cancelPairing() }
+                                .buttonStyle(.bordered)
+                        }
+                    }
+                    .padding(.top, HCSpacing.xs)
+                }
+
+                if let last = viewModel.lastSyncDate {
+                    Text("Dernière synchro : \(HCFormat.relative(last))")
                         .font(.caption).foregroundStyle(.secondary)
                 }
-                Spacer()
-                statusBadge
             }
 
-            if let code = viewModel.pairingCode {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("Saisissez ce code dans l'app HealthCheck Companion :")
-                        .font(.caption).foregroundStyle(.secondary)
-                    HStack(spacing: 10) {
-                        Text(code)
-                            .font(.system(.title, design: .monospaced).bold())
-                            .textSelection(.enabled)
-                        Button("Annuler") { viewModel.cancelPairing() }
+            Spacer(minLength: HCSpacing.md)
+
+            if viewModel.isPaired {
+                StatusPill(text: "Appairé", state: .good)
+            } else {
+                StatusPill(text: "Non appairé", state: .neutral, systemImage: "circle.dashed")
+            }
+
+            // Pendant l'appairage, la seule action utile est « Annuler »,
+            // déjà à côté du code.
+            if viewModel.pairingCode == nil {
+                if viewModel.isPaired {
+                    HStack(spacing: HCSpacing.sm) {
+                        Button("Ré-appairer…") { viewModel.beginPairing() }
+                            .buttonStyle(.bordered)
+                        Button("Dissocier") { viewModel.unpair() }
                             .buttonStyle(.bordered)
                     }
+                } else {
+                    Button("Appairer…") { viewModel.beginPairing() }
+                        .buttonStyle(.borderedProminent)
                 }
-            } else if viewModel.isPaired {
-                HStack(spacing: 10) {
-                    Button("Ré-appairer…") { viewModel.beginPairing() }
-                        .buttonStyle(.bordered)
-                    Button("Dissocier") { viewModel.unpair() }
-                        .buttonStyle(.bordered)
-                }
-            } else {
-                Button("Appairer…") { viewModel.beginPairing() }
-                    .buttonStyle(.borderedProminent)
             }
-
-            if let last = viewModel.lastSyncDate {
-                Text("Dernière synchro : \(last.formatted(.relative(presentation: .named)))")
-                    .font(.caption2).foregroundStyle(.tertiary)
-            }
-        }
-        .padding(16)
-        .background(.background, in: RoundedRectangle(cornerRadius: 14))
-        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(.separator.opacity(0.5)))
-        .shadow(color: .black.opacity(0.06), radius: 5, y: 2)
-    }
-
-    @ViewBuilder
-    private var statusBadge: some View {
-        if viewModel.isPaired {
-            Label("Appairé", systemImage: "checkmark.circle.fill")
-                .font(.caption.weight(.semibold)).foregroundStyle(.green)
-        } else {
-            Label("Non appairé", systemImage: "circle.dashed")
-                .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
         }
     }
 }

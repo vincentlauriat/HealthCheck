@@ -1,61 +1,16 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
+/// La zone de dépôt d'un export Apple Santé : le héros de l'écran Données.
+/// Hébergée par `SourcesView`, qui gère les marges — ici, aucun retrait
+/// extérieur.
 struct ImportView: View {
     @ObservedObject var viewModel: ImportViewModel
     @State private var isTargeted = false
 
     var body: some View {
-        VStack(spacing: 14) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 14)
-                    .fill(isTargeted ? Color.accentColor.opacity(0.08) : Color.clear)
-                RoundedRectangle(cornerRadius: 14)
-                    .strokeBorder(
-                        isTargeted ? Color.accentColor : Color.secondary.opacity(0.35),
-                        style: StrokeStyle(lineWidth: 1.5, dash: [7, 5])
-                    )
-
-                VStack(spacing: 10) {
-                    if viewModel.isImporting {
-                        ProgressView()
-                            .controlSize(.small)
-                        Text("Import en cours… \(viewModel.elementsProcessed.formatted()) éléments")
-                            .font(.callout)
-                            .foregroundStyle(.secondary)
-                            .monospacedDigit()
-                    } else {
-                        Image(systemName: "square.and.arrow.down.on.square")
-                            .font(.system(size: 28))
-                            .foregroundStyle(isTargeted ? Color.accentColor : .secondary)
-                        Text("Glissez votre export Apple Santé (.zip) ici")
-                            .font(.callout)
-                            .foregroundStyle(.secondary)
-                        Button("Choisir un fichier…") {
-                            let panel = NSOpenPanel()
-                            panel.allowedContentTypes = [UTType.zip]
-                            panel.allowsMultipleSelection = false
-                            if panel.runModal() == .OK, let url = panel.url {
-                                Task { await viewModel.importZip(at: url) }
-                            }
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .controlSize(.small)
-                    }
-                }
-                .padding(20)
-            }
-            .frame(maxWidth: .infinity)
-            .frame(minHeight: 130)
-            .animation(.easeInOut(duration: 0.15), value: isTargeted)
-            .onDrop(of: [UTType.zip], isTargeted: $isTargeted) { providers in
-                guard let provider = providers.first else { return false }
-                provider.loadInPlaceFileRepresentation(forTypeIdentifier: UTType.zip.identifier) { url, _, _ in
-                    guard let url else { return }
-                    Task { @MainActor in await viewModel.importZip(at: url) }
-                }
-                return true
-            }
+        VStack(alignment: .leading, spacing: HCSpacing.md) {
+            dropZone
 
             if let summary = viewModel.lastSummary {
                 let seen = summary.recordsSeen + summary.workoutsSeen + summary.sleepRecordsSeen
@@ -65,7 +20,7 @@ struct ImportView: View {
                     systemImage: "checkmark.seal.fill"
                 )
                 .font(.callout)
-                .foregroundStyle(.green)
+                .foregroundStyle(HCColor.good)
 
                 // Sans cette ligne, un import qui ne fait que compléter des
                 // séances déjà connues annonce « 0 nouveaux » et donne à
@@ -84,11 +39,61 @@ struct ImportView: View {
             if let error = viewModel.lastError {
                 Label(error, systemImage: "exclamationmark.triangle.fill")
                     .font(.callout)
-                    .foregroundStyle(.red)
+                    .foregroundStyle(HCColor.alert)
                     .lineLimit(2)
             }
         }
-        .padding(.horizontal, 24)
-        .padding(.vertical, 16)
+    }
+
+    /// Une carte héros teintée de la couleur de l'app, avec un filet
+    /// pointillé intérieur qui prend la teinte dès qu'un fichier la survole.
+    private var dropZone: some View {
+        VStack(spacing: HCSpacing.md) {
+            if viewModel.isImporting {
+                ProgressView()
+                    .controlSize(.small)
+                Text("Import en cours… \(viewModel.elementsProcessed.formatted()) éléments")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+            } else {
+                IconBadge(systemImage: "square.and.arrow.down.on.square",
+                          tint: isTargeted ? HCColor.brand : .secondary, size: 44)
+                Text("Glissez votre export Apple Santé (.zip) ici")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                Button("Choisir un fichier…") {
+                    let panel = NSOpenPanel()
+                    panel.allowedContentTypes = [UTType.zip]
+                    panel.allowsMultipleSelection = false
+                    if panel.runModal() == .OK, let url = panel.url {
+                        Task { await viewModel.importZip(at: url) }
+                    }
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.small)
+            }
+        }
+        .padding(HCSpacing.xl)
+        .frame(maxWidth: .infinity)
+        .frame(minHeight: 170)
+        .hcHeroCard(tint: HCColor.brand, padding: 0)
+        .overlay(
+            RoundedRectangle(cornerRadius: HCRadius.inner, style: .continuous)
+                .inset(by: 6)
+                .strokeBorder(
+                    isTargeted ? HCColor.brand : HCColor.cardStroke,
+                    style: StrokeStyle(lineWidth: 1.5, dash: [7, 5])
+                )
+        )
+        .animation(.easeInOut(duration: 0.15), value: isTargeted)
+        .onDrop(of: [UTType.zip], isTargeted: $isTargeted) { providers in
+            guard let provider = providers.first else { return false }
+            provider.loadInPlaceFileRepresentation(forTypeIdentifier: UTType.zip.identifier) { url, _, _ in
+                guard let url else { return }
+                Task { @MainActor in await viewModel.importZip(at: url) }
+            }
+            return true
+        }
     }
 }

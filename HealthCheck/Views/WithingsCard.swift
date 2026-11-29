@@ -1,61 +1,36 @@
 import SwiftUI
 
-/// Carte de connexion/synchronisation Withings de l'écran Données.
+/// Ligne Withings de l'écran Données : l'état de la connexion et ses
+/// actions. Sans chrome propre — `SourcesView` la place dans une carte
+/// commune avec la ligne iPhone.
 struct WithingsCard: View {
     @ObservedObject var viewModel: WithingsViewModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 10) {
-                Image(systemName: "scalemass.fill")
-                    .font(.title3.weight(.semibold))
-                    .foregroundStyle(.cyan)
-                    .frame(width: 34, height: 34)
-                    .background(.cyan.opacity(0.14), in: RoundedRectangle(cornerRadius: 8))
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Withings").font(.headline)
-                    Text(subtitle).font(.caption).foregroundStyle(.secondary)
-                }
-                Spacer()
-                statusBadge
-            }
+        HStack(alignment: .top, spacing: HCSpacing.md) {
+            IconBadge(systemImage: "scalemass.fill", tint: .cyan, size: 36)
 
-            HStack(spacing: 10) {
-                switch viewModel.status {
-                case .unconfigured:
-                    EmptyView()
-                case .disconnected, .error:
-                    Button("Connecter Withings") { viewModel.connect() }
-                        .buttonStyle(.borderedProminent)
-                case .connecting:
-                    ProgressView().controlSize(.small)
-                    Text("Autorisation dans le navigateur…").font(.caption).foregroundStyle(.secondary)
-                case .connected:
-                    Button("Synchroniser") { viewModel.sync() }
-                        .buttonStyle(.borderedProminent)
-                    Button("Déconnecter") { viewModel.disconnect() }
-                        .buttonStyle(.bordered)
-                case .syncing:
-                    ProgressView().controlSize(.small)
-                    Text("Synchronisation…").font(.caption).foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: HCSpacing.xs) {
+                Text("Withings").font(.headline)
+                Text(subtitle).font(.caption).foregroundStyle(.secondary)
+
+                if case .error(let message) = viewModel.status {
+                    Text(message).font(.caption).foregroundStyle(HCColor.alert)
+                }
+                if let summary = viewModel.lastSyncSummary {
+                    Text(summary).font(.caption).foregroundStyle(.secondary)
+                } else if let last = viewModel.lastSyncDate {
+                    Text("Dernière synchro : \(HCFormat.relative(last))")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
             }
 
-            if case .error(let message) = viewModel.status {
-                Text(message).font(.caption).foregroundStyle(.red)
-            }
-            if let summary = viewModel.lastSyncSummary {
-                Text(summary).font(.caption).foregroundStyle(.secondary)
-            } else if let last = viewModel.lastSyncDate {
-                Text("Dernière synchro : \(last.formatted(.relative(presentation: .named).locale(Locale(identifier: "fr_FR"))))")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
+            Spacer(minLength: HCSpacing.md)
+
+            statusPill
+            actions
         }
-        .padding(16)
-        .background(.background, in: RoundedRectangle(cornerRadius: 14))
-        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(.separator.opacity(0.5)))
-        .shadow(color: .black.opacity(0.06), radius: 5, y: 2)
     }
 
     private var subtitle: String {
@@ -70,18 +45,38 @@ struct WithingsCard: View {
     }
 
     @ViewBuilder
-    private var statusBadge: some View {
+    private var statusPill: some View {
         switch viewModel.status {
         case .connected, .syncing:
-            Label("Connecté", systemImage: "checkmark.circle.fill")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.green)
+            StatusPill(text: "Connecté", state: .good)
         case .unconfigured:
-            Label("Non configuré", systemImage: "exclamationmark.triangle.fill")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.orange)
+            StatusPill(text: "Non configuré", state: .caution, systemImage: "exclamationmark.triangle.fill")
         default:
             EmptyView()
+        }
+    }
+
+    @ViewBuilder
+    private var actions: some View {
+        HStack(spacing: HCSpacing.sm) {
+            switch viewModel.status {
+            case .unconfigured:
+                EmptyView()
+            case .disconnected, .error:
+                Button("Connecter Withings") { viewModel.connect() }
+                    .buttonStyle(.borderedProminent)
+            case .connecting:
+                ProgressView().controlSize(.small)
+                Text("Autorisation dans le navigateur…").font(.caption).foregroundStyle(.secondary)
+            case .connected:
+                Button("Synchroniser") { viewModel.sync() }
+                    .buttonStyle(.borderedProminent)
+                Button("Déconnecter") { viewModel.disconnect() }
+                    .buttonStyle(.bordered)
+            case .syncing:
+                ProgressView().controlSize(.small)
+                Text("Synchronisation…").font(.caption).foregroundStyle(.secondary)
+            }
         }
     }
 }

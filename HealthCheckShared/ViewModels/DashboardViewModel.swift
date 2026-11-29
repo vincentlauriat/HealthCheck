@@ -8,6 +8,10 @@ final class DashboardViewModel: ObservableObject {
     @Published private(set) var readiness: ReadinessScore?
     @Published private(set) var insights: [Insight] = []
     @Published private(set) var dailyAdvice: DailyAdvice?
+    /// Les sept derniers jours, du plus ancien à aujourd'hui, pour les
+    /// sparklines des tuiles de l'accueil.
+    @Published private(set) var recentDays: [DaySummary] = []
+    static let recentDayCount = 7
 
     /// Vrai après le premier chargement — l'accueil ne recalcule pas à chaque
     /// retour de section, seulement via les refresh explicites d'import/synchro.
@@ -34,6 +38,8 @@ final class DashboardViewModel: ObservableObject {
 
     func loadToday() throws {
         today = try PeriodSummaryEngine.today(store: store, resolver: resolver, calendar: calendar, now: now())
+        recentDays = try PeriodSummaryEngine.lastDays(count: Self.recentDayCount, store: store, resolver: resolver,
+                                                      calendar: calendar, now: now())
     }
 
     func loadThisWeek() throws {
