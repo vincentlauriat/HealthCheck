@@ -11,14 +11,14 @@ enum MacClientError: Error, Equatable {
 
 /// Fournit l'adresse actuelle du Mac. L'implémentation Bonjour vit dans la
 /// couche vive (Task 6) ; les tests injectent un endpoint fixe.
-protocol MacEndpointProviding {
+protocol MacEndpointProviding: Sendable {
     func currentEndpoint() async -> (host: String, port: UInt16)?
 }
 
 /// Client HTTP du récepteur Mac. Trois requêtes, sémantique d'erreur alignée
 /// sur le tableau §9 de la spec : toute non-2xx laisse l'appelant décider
 /// (les ancres n'avancent jamais sur un échec).
-final class MacClient {
+final class MacClient: Sendable {
     /// Endpoint résolu, mémorisé pour la durée de vie du client (une seule
     /// instance persiste tant que l'app tourne — `CompanionApp.init` n'en
     /// crée qu'une) et invalidé dès qu'une requête échoue avec

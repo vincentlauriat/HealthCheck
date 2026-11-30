@@ -3,7 +3,7 @@ import Security
 
 /// Jeton Bearer du Mac appairé, dans le trousseau (spec §8 : Keychain côté
 /// iOS, fichier chmod 600 côté Mac).
-final class KeychainTokenStore {
+final class KeychainTokenStore: Sendable {
     private let service: String
 
     init(service: String = "fr.vincentlauriat.healthcheck.companion") {

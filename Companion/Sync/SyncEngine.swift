@@ -10,15 +10,15 @@ struct TypeDelta {
     let newAnchor: HKQueryAnchor
 }
 
-protocol DeltaReading {
+protocol DeltaReading: Sendable {
     func delta(for typeIdentifier: String, since anchor: HKQueryAnchor?) async throws -> TypeDelta
 }
 
-protocol BatchPushing {
+protocol BatchPushing: Sendable {
     func push(batch: ExchangeBatch) async throws -> Int
 }
 
-protocol LocalIngesting {
+protocol LocalIngesting: Sendable {
     func ingest(_ batch: ExchangeBatch) throws -> Int
 }
 
@@ -40,7 +40,7 @@ struct SyncReport: Equatable {
 /// DERNIER batch du delta. Un échec au milieu relivre tout le delta au
 /// prochain passage — l'idempotence du Mac absorbe (spec §3/§9). Un 401
 /// arrête tout : sans jeton valide, insister est inutile.
-final class SyncEngine {
+final class SyncEngine: Sendable {
     static let defaultTypes: [String] = [
         HKQuantityTypeIdentifier.stepCount.rawValue,
         HKQuantityTypeIdentifier.distanceWalkingRunning.rawValue,

@@ -64,7 +64,7 @@ final class CompanionAdvisorViewModel: ObservableObject {
     /// même chose. En l'absence de pesée, `weightDelta30d` et l'alerte restent
     /// `nil` — `InsightsEngine` traite l'absence comme une absence, jamais
     /// comme un zéro.
-    static let defaultCompute: @Sendable (HealthStore, SourcePriorityResolver, Calendar, Date) throws -> CompanionHomeSnapshot = {
+    nonisolated static let defaultCompute: @Sendable (HealthStore, SourcePriorityResolver, Calendar, Date) throws -> CompanionHomeSnapshot = {
         store, resolver, calendar, today in
         let wellness = try WellnessOrchestrator.compute(store: store, resolver: resolver,
                                                         calendar: calendar, today: today)
