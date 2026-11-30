@@ -43,16 +43,33 @@ struct HoverPoint: Equatable {
     let value: Double
 }
 
-/// Lecture au survol : un trait vertical, un point sur la courbe et une
-/// bulle « date · valeur » qui suit la souris. À poser sur un `Chart` dont
-/// l'axe X est une `Date`.
-private struct ChartHoverReadout: ViewModifier {
+/// Choix du point à lire pour une position donnée, commun au survol (macOS)
+/// et au toucher (iOS).
+enum ChartReadout {
+    /// Le point le plus proche de `date` dans le temps ; à égalité, le plus
+    /// ancien. `nil` si la série est vide.
+    static func nearest(to date: Date, in points: [HoverPoint]) -> HoverPoint? {
+        points.min { a, b in
+            let da = abs(a.date.timeIntervalSince(date))
+            let db = abs(b.date.timeIntervalSince(date))
+            return da != db ? da < db : a.date < b.date
+        }
+    }
+}
+
+/// Lecture d'une valeur sur un graphique : un trait vertical, un point sur la
+/// courbe et une bulle « date · valeur ». Au survol sur macOS, au toucher sur
+/// iOS. À poser sur un `Chart` dont l'axe X est une `Date`.
+private struct ChartReadoutModifier: ViewModifier {
     let points: [HoverPoint]
     let tint: Color
     let format: (Double) -> String
     let dateFormat: (Date) -> String
 
-    @State private var hovered: HoverPoint?
+    @State private var selected: HoverPoint?
+#if os(iOS)
+    @State private var selectedDate: Date?
+#endif
 
     func body(content: Content) -> some View {
 #if os(macOS)
@@ -68,40 +85,55 @@ private struct ChartHoverReadout: ViewModifier {
                             case .active(let location):
                                 let x = location.x - plot.origin.x
                                 guard plot.contains(location), let date: Date = proxy.value(atX: x) else {
-                                    hovered = nil
+                                    selected = nil
                                     return
                                 }
-                                hovered = nearest(to: date)
+                                selected = ChartReadout.nearest(to: date, in: points)
                             case .ended:
-                                hovered = nil
+                                selected = nil
                             }
                         }
-                    if let hovered,
-                       let x = proxy.position(forX: hovered.date),
-                       let y = proxy.position(forY: hovered.value) {
-                        let px = plot.origin.x + x
-                        let py = plot.origin.y + y
-                        Path { path in
-                            path.move(to: CGPoint(x: px, y: plot.minY))
-                            path.addLine(to: CGPoint(x: px, y: plot.maxY))
-                        }
-                        .stroke(.secondary.opacity(0.5), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
-                        Circle()
-                            .fill(tint)
-                            .overlay(Circle().strokeBorder(HCColor.cardFill, lineWidth: 2))
-                            .frame(width: 10, height: 10)
-                            .position(x: px, y: py)
-                        readout(for: hovered)
-                            .fixedSize()
-                            .position(x: min(max(px, plot.minX + 60), plot.maxX - 60), y: plot.minY + 14)
-                    }
+                    decoration(proxy: proxy, plot: plot)
                 }
             }
         }
 #else
-        // Le toucher arrive avec la tâche suivante ; d'ici là, pas de lecture.
         content
+            .chartXSelection(value: $selectedDate)
+            .onChange(of: selectedDate) { _, date in
+                selected = date.flatMap { ChartReadout.nearest(to: $0, in: points) }
+            }
+            .chartOverlay { proxy in
+                GeometryReader { geo in
+                    if let anchor = proxy.plotFrame {
+                        decoration(proxy: proxy, plot: geo[anchor])
+                    }
+                }
+            }
 #endif
+    }
+
+    @ViewBuilder
+    private func decoration(proxy: ChartProxy, plot: CGRect) -> some View {
+        if let selected,
+           let x = proxy.position(forX: selected.date),
+           let y = proxy.position(forY: selected.value) {
+            let px = plot.origin.x + x
+            let py = plot.origin.y + y
+            Path { path in
+                path.move(to: CGPoint(x: px, y: plot.minY))
+                path.addLine(to: CGPoint(x: px, y: plot.maxY))
+            }
+            .stroke(.secondary.opacity(0.5), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+            Circle()
+                .fill(tint)
+                .overlay(Circle().strokeBorder(HCColor.cardFill, lineWidth: 2))
+                .frame(width: 10, height: 10)
+                .position(x: px, y: py)
+            readout(for: selected)
+                .fixedSize()
+                .position(x: min(max(px, plot.minX + 60), plot.maxX - 60), y: plot.minY + 14)
+        }
     }
 
     private func readout(for point: HoverPoint) -> some View {
@@ -115,18 +147,21 @@ private struct ChartHoverReadout: ViewModifier {
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(HCColor.cardStroke))
     }
-
-    private func nearest(to date: Date) -> HoverPoint? {
-        points.min { abs($0.date.timeIntervalSince(date)) < abs($1.date.timeIntervalSince(date)) }
-    }
 }
 
 extension View {
-    /// Lecture au survol d'une série datée.
+    /// Lecture d'une valeur d'une série datée : survol sur macOS, toucher sur iOS.
+    func chartReadout(points: [HoverPoint], tint: Color,
+                      dateFormat: @escaping (Date) -> String = HCFormat.shortDate,
+                      format: @escaping (Double) -> String) -> some View {
+        modifier(ChartReadoutModifier(points: points, tint: tint, format: format, dateFormat: dateFormat))
+    }
+
+    /// Alias conservé pour les sites d'appel macOS.
     func chartHoverReadout(points: [HoverPoint], tint: Color,
                            dateFormat: @escaping (Date) -> String = HCFormat.shortDate,
                            format: @escaping (Double) -> String) -> some View {
-        modifier(ChartHoverReadout(points: points, tint: tint, format: format, dateFormat: dateFormat))
+        chartReadout(points: points, tint: tint, dateFormat: dateFormat, format: format)
     }
 }
 
