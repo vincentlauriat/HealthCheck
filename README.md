@@ -245,4 +245,4 @@ Ce projet est distribué sous licence MIT — voir [LICENSE](LICENSE).
 - [x] Companion iOS complet — cinq onglets d'analyse locale (activité, sommeil, entraînement, séances, tendances, corrélations, corps)
 - [x] Score de forme qui refuse de conclure sur trop peu de mesures, affiche ce qui manque et intègre les pas
 - [x] Entraînement lisible — vue d'ensemble, détail de chaque séance, semaines passées ; courses modifiables sur place ; allures cibles pour un temps visé (`PaceEngine`) ; D+ mesuré lu et vérifié
-- [ ] Release v1.3.0 — publier les nouveautés accumulées depuis la v1.2.0
+- [x] Release v1.3.0 — interface Mac redessinée sur un système de design commun, entraînement détaillé, allures cibles, D+ mesuré, compagnon sur grand écran
