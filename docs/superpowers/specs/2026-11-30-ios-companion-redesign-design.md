@@ -12,14 +12,15 @@ two apps show the same numbers through two different visual languages.
 This pass makes the iPhone app read as the same product as the Mac, on two
 kinds of screen:
 
-- **Narrow**: a classic iPhone in portrait, and the outer screen of an
-  iPhone Duo (foldable). One column, tabs.
+- **Narrow**: a classic iPhone or the outer screen of an iPhone Duo
+  (foldable), in portrait. One column, tabs. In landscape these screens are
+  wider than 600 pt and take the wide layouts.
 - **Wide**: the inner screen of an unfolded iPhone Duo (almost square, in
   any orientation), and by the same rule an iPad or a wide split. A real large-screen layout that
   reuses the Mac's arrangements (master–detail, side-by-side hero, chart
   grids), not the phone's cards spread over two columns.
 
-Decided by Vincent: option A (real large-screen layouts on the unfolded
+Approved by Vincent on 2026-11-30. Decided by Vincent: option A (real large-screen layouts on the unfolded
 Duo) and approach 1 (one shared design system).
 
 ## Goals
@@ -63,18 +64,16 @@ Duo) and approach 1 (one shared design system).
 
 ## Constraints
 
-- **Orientation (decided by Vincent).** On the inner screen of the unfolded
-  Duo the app rotates freely — portrait, landscape left and landscape
-  right, "peu importe le sens". Today `project.yml` locks the app to
-  portrait (`UISupportedInterfaceOrientations`); that lock is lifted for
-  the unfolded Duo. On a narrow screen (classic iPhone, folded Duo) the app
-  stays portrait as today (author's call: Vincent only asked for the inner
-  screen). The mechanism is the builder's, as long as it decides on the
-  window's width, never on the device model — e.g. all orientations in
-  `Info.plist`, restricted to portrait by an app delegate's
-  `supportedInterfaceOrientationsFor:` while the window is narrower than
-  600 pt. Rotating must keep the current section, the selected workout and
-  the scroll context, like folding does.
+- **Orientation (decided by Vincent).** The app rotates freely on every
+  screen — classic iPhone, folded Duo and unfolded Duo — in portrait,
+  landscape left and landscape right ("peu importe le sens"). Today
+  `project.yml` locks the app to portrait (`UISupportedInterfaceOrientations`);
+  the lock is replaced by the three orientations. Consequence (author's
+  call): layout still follows measured width only, so a classic iPhone in
+  landscape (~874 pt wide, ~400 pt tall) gets the wide layouts with the
+  sidebar collapsed, exactly like the unfolded Duo in portrait. Rotating
+  must keep the current section, the selected workout and the scroll
+  context, like folding does.
 
 - iOS 17.0 deployment target, macOS 15.0, Swift 5.9 language mode, XcodeGen
   (`xcodegen generate` after adding/moving files; `project.yml` declares
@@ -288,10 +287,10 @@ message, rendered through `EmptyState` / `InlineAlert`. No new error paths.
 - Mac snapshots before/after the design-system move are identical.
 - iOS visual check by simulator screenshots (`xcrun simctl io <device>
   screenshot`) of every screen on **iPhone 18 Pro**, and on **iPhone Duo
-  folded, unfolded portrait and unfolded landscape**, in light and dark
-  appearance, with realistic data. Both landscape directions are checked to
-  rotate (one set of landscape screenshots suffices). The classic iPhone and
-  the folded Duo are checked to stay portrait.
+  folded, unfolded portrait and unfolded landscape**, plus the iPhone 18 Pro
+  and the folded Duo in landscape, in light and dark appearance, with
+  realistic data. Both landscape directions are checked to rotate (one set
+  of landscape screenshots per device suffices).
   Builder's call: how to fold/unfold the Duo simulator, and how to give the
   simulator realistic data (e.g. a DEBUG-only launch option that seeds the
   local store from a fixture database) — neither may ship in Release.
