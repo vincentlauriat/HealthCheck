@@ -4,7 +4,7 @@ import HealthKit
 /// Ancres HKQueryAnchor persistées par type, une par fichier. Le store est
 /// volontairement bête : c'est `SyncEngine` qui décide QUAND sauver (jamais
 /// avant l'ack complet du delta — livraison at-least-once, spec §5/§7).
-struct AnchorStore {
+struct AnchorStore: Sendable {
     /// Ancres du push vers le Mac.
     static let macSubdirectory = "anchors"
     /// Ancres de l'ingestion locale, strictement distinctes : elles avancent

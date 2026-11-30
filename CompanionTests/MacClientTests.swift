@@ -38,7 +38,8 @@ private struct FixedEndpoint: MacEndpointProviding {
     func currentEndpoint() async -> (host: String, port: UInt16)? { endpoint }
 }
 
-private final class CountingEndpointProvider: MacEndpointProviding {
+// `@unchecked`: test double, driven by one test at a time, never concurrently.
+private final class CountingEndpointProvider: MacEndpointProviding, @unchecked Sendable {
     let endpoint: (host: String, port: UInt16)?
     private(set) var callCount = 0
     init(endpoint: (host: String, port: UInt16)?) { self.endpoint = endpoint }

@@ -13,9 +13,9 @@ final class HealthKitReaderLive: DeltaReading {
     }
 
     private let store: HKHealthStore
-    private let now: () -> Date
+    private let now: @Sendable () -> Date
 
-    init(store: HKHealthStore = HKHealthStore(), now: @escaping () -> Date = Date.init) {
+    init(store: HKHealthStore = HKHealthStore(), now: @escaping @Sendable () -> Date = { Date() }) {
         self.store = store
         self.now = now
     }

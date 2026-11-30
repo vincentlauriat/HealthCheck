@@ -4,7 +4,7 @@ import os.log
 /// Ingestion d'un batch compagnon dans le store existant. L'idempotence
 /// vient des clés synthétiques + `INSERT OR IGNORE` : re-livrer un batch
 /// coûte zéro insertion, exactement comme réimporter un zip.
-struct CompanionImporter {
+struct CompanionImporter: Sendable {
     let store: HealthStore
     let routeStore: RouteStore
 

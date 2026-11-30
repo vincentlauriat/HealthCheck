@@ -2,7 +2,8 @@ import XCTest
 import HealthKit
 @testable import HealthCheckCompanion
 
-private final class FakeReader: DeltaReading {
+// `@unchecked`: test double, driven by one test at a time, never concurrently.
+private final class FakeReader: DeltaReading, @unchecked Sendable {
     var deltas: [String: TypeDelta] = [:]
     /// Sert un delta différent selon l'ancre reçue — sans ça, un fake qui
     /// ignore `since:` fait passer les tests de séparation des ancres même
@@ -21,7 +22,8 @@ private final class FakeReader: DeltaReading {
     }
 }
 
-private final class FakePusher: BatchPushing {
+// `@unchecked`: test double, driven by one test at a time, never concurrently.
+private final class FakePusher: BatchPushing, @unchecked Sendable {
     var pushedBatches: [ExchangeBatch] = []
     var results: [Result<Int, Error>] = []
     func push(batch: ExchangeBatch) async throws -> Int {
@@ -34,7 +36,8 @@ private final class FakePusher: BatchPushing {
     }
 }
 
-private final class FakeImporter: LocalIngesting {
+// `@unchecked`: test double, driven by one test at a time, never concurrently.
+private final class FakeImporter: LocalIngesting, @unchecked Sendable {
     var ingestedBatches: [ExchangeBatch] = []
     var shouldThrow = false
     func ingest(_ batch: ExchangeBatch) throws -> Int {

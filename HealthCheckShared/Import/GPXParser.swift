@@ -35,7 +35,7 @@ final class GPXParser: NSObject, XMLParserDelegate {
 /// Dossier persistant des traces GPX, alimenté à chaque import de zip.
 /// Les fichiers sont adressés par leur nom (`route_2026-08-18_1.gpx`),
 /// tel que stocké dans `workout.routeFileName`.
-struct RouteStore {
+struct RouteStore: Sendable {
     let directory: URL
 
     init(directory: URL? = nil) {

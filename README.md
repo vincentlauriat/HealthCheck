@@ -128,7 +128,8 @@ relancer `xcodegen generate`.
 
 ```bash
 xcodebuild test -scheme HealthCheck -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO
-xcodebuild test -scheme HealthCheckCompanion -destination 'platform=iOS Simulator,name=iPhone 17'
+# iOS : remplacer <simulateur> par un nom listé par `xcrun simctl list devices available`
+xcodebuild test -scheme HealthCheckCompanion -destination 'platform=iOS Simulator,name=<simulateur>'
 ```
 
 Côté Mac le drapeau `CODE_SIGNING_ALLOWED=NO` est nécessaire (la
@@ -136,12 +137,12 @@ signature se fait à part dans `Scripts/release.sh`) ; côté iOS il ne
 faut **pas** le passer, sans quoi l'app hôte perd l'accès au trousseau
 et les tests du Keychain échouent.
 
-324 tests côté Mac, tous sur les moteurs purs (scores, zones,
+363 tests côté Mac, tous sur les moteurs purs (scores, zones,
 corrélations, mapping Withings, parsing GPX, dédoublonnage, plan
 d'entraînement/rapprochement des séances/moniteur de charge), le store
 et la synchro compagnon (appairage, routeur HTTP, ingestion
 idempotente). Les moteurs d'analyse sont volontairement découplés de
-SwiftUI pour rester testables au centième près. Côté iOS, 116 tests
+SwiftUI pour rester testables au centième près. Côté iOS, 123 tests
 (mapping HealthKit, ancres, moteur de synchro, client Mac, stockage
 local, view models des écrans, conseils/forme locaux) ; la découverte Bonjour et la livraison en arrière-plan ne
 sont validables que sur appareil (voir
