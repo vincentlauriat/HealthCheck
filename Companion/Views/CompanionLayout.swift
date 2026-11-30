@@ -16,18 +16,6 @@ enum CompanionLayout {
     static let spacing: CGFloat = 18
 }
 
-private struct WideLayoutKey: EnvironmentKey {
-    static let defaultValue = false
-}
-
-extension EnvironmentValues {
-    /// Vrai quand l'écran qui contient la vue a la place de deux colonnes.
-    var isWideLayout: Bool {
-        get { self[WideLayoutKey.self] }
-        set { self[WideLayoutKey.self] = newValue }
-    }
-}
-
 /// Mesure la largeur de la vue et publie `isWideLayout` pour son contenu.
 private struct WideLayoutReader: ViewModifier {
     @State private var isWide = false

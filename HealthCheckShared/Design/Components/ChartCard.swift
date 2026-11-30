@@ -55,6 +55,7 @@ private struct ChartHoverReadout: ViewModifier {
     @State private var hovered: HoverPoint?
 
     func body(content: Content) -> some View {
+#if os(macOS)
         content.chartOverlay { proxy in
             GeometryReader { geo in
                 if let anchor = proxy.plotFrame {
@@ -97,6 +98,10 @@ private struct ChartHoverReadout: ViewModifier {
                 }
             }
         }
+#else
+        // Le toucher arrive avec la tâche suivante ; d'ici là, pas de lecture.
+        content
+#endif
     }
 
     private func readout(for point: HoverPoint) -> some View {
