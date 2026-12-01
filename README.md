@@ -2,7 +2,7 @@
 
 ![Release](https://img.shields.io/github/v/release/vincentlauriat/HealthCheck)
 ![Platform](https://img.shields.io/badge/platform-macOS%2015%2B-blue)
-![Tests](https://img.shields.io/badge/tests-440-brightgreen)
+![Tests](https://img.shields.io/badge/tests-565-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
 Application macOS native (SwiftUI) d'analyse de santé personnelle :
@@ -101,6 +101,21 @@ sommeil, entraînement, séances avec trace GPS, tendances, corrélations
 et corps (poids et masse grasse lus dans Santé, jamais envoyés au Mac). Voir
 [docs/companion-setup.md](docs/companion-setup.md).
 
+L'app iOS reprend le système de design du Mac (« Cockpit » : en-têtes en
+petites capitales, cartes, anneaux, pastilles d'état, mêmes couleurs, avec
+leurs variantes sombres), partagé dans `HealthCheckShared/Design/`. La mise
+en page dépend uniquement de la largeur mesurée de la fenêtre, jamais du
+modèle d'appareil : onglets sous 600 points (iPhone en portrait, Duo
+plié), barre latérale à partir de 600 points (repliée par défaut, visible
+à partir de 900 points, comme sur le Duo déplié en paysage), et chaque
+écran a une version étroite et une version large (colonnes latérales de
+260 points). L'app tourne librement (portrait, paysage gauche et droite) ;
+tourner, plier ou déplier garde la section, la séance choisie et la
+position de défilement. Les graphiques affichent la valeur sous le doigt
+(glissement horizontal). *Vu au simulateur en portrait et sur le Duo plié
+seulement ; paysage, Duo déplié et gestes tactiles restent à vérifier sur
+appareil.*
+
 ## Compiler depuis les sources
 
 Prérequis : Xcode 16+, [XcodeGen](https://github.com/yonaskolb/XcodeGen)
@@ -142,9 +157,11 @@ corrélations, mapping Withings, parsing GPX, dédoublonnage, plan
 d'entraînement/rapprochement des séances/moniteur de charge), le store
 et la synchro compagnon (appairage, routeur HTTP, ingestion
 idempotente). Les moteurs d'analyse sont volontairement découplés de
-SwiftUI pour rester testables au centième près. Côté iOS, 123 tests
+SwiftUI pour rester testables au centième près. Côté iOS, 202 tests
 (mapping HealthKit, ancres, moteur de synchro, client Mac, stockage
-local, view models des écrans, conseils/forme locaux) ; la découverte Bonjour et la livraison en arrière-plan ne
+local, view models des écrans, conseils/forme locaux, règles de mise en
+page, navigation et mémoire de défilement lors d'une rotation ou d'un
+pli, lecture tactile des graphiques) ; la découverte Bonjour et la livraison en arrière-plan ne
 sont validables que sur appareil (voir
 [docs/companion-setup.md](docs/companion-setup.md)).
 
@@ -181,15 +198,15 @@ HealthCheck/
 │   ├── Analysis/        # Moteurs purs : scores, zones FC, corrélations, Sankey…
 │   ├── ViewModels/      # Un par section, @MainActor, chargement unique
 │   ├── Views/           # SwiftUI + Swift Charts + Sankey maison
-│   │   ├── Design/      # Système de design : thème, composants (tuiles, anneaux, cartes de graphique)
 │   │   ├── Training/    # Écran Entraînement découpé (héros, saison, vue d'ensemble, semaines, formulaire)
 │   │   ├── Workouts/    # Séances en maître-détail (liste, détail, vue d'ensemble, carte)
 │   │   └── Body/        # Corps (héros, graphiques, objectif)
 │   └── Debug/           # SnapshotRunner : captures des écrans avec la base locale (builds Debug)
-├── HealthCheckShared/    # DTO d'échange + protocole compagnon, partagés Mac/iOS
+├── HealthCheckShared/    # Partagé Mac/iOS : DTO d'échange, protocole compagnon, moteurs, store, view models
+│   └── Design/          # Système de design commun : thème, composants (tuiles, anneaux, cartes de graphique)
 ├── HealthCheckTests/    # 363 tests (moteurs + store + mapping + synchro compagnon + entraînement)
 ├── Companion/            # App iOS (HealthKit, synchro, appairage, UI)
-├── CompanionTests/       # 116 tests (mapping HealthKit, ancres, synchro, stockage local, view models, conseils/forme locaux)
+├── CompanionTests/       # 202 tests (mapping HealthKit, ancres, synchro, stockage local, view models, mise en page, navigation)
 ├── Scripts/release.sh   # Release signée + notarisée
 ├── docs/                # Guides + specs de conception
 └── project.yml          # Source de vérité XcodeGen (le .xcodeproj est généré)
@@ -247,3 +264,4 @@ Ce projet est distribué sous licence MIT — voir [LICENSE](LICENSE).
 - [x] Score de forme qui refuse de conclure sur trop peu de mesures, affiche ce qui manque et intègre les pas
 - [x] Entraînement lisible — vue d'ensemble, détail de chaque séance, semaines passées ; courses modifiables sur place ; allures cibles pour un temps visé (`PaceEngine`) ; D+ mesuré lu et vérifié
 - [x] Release v1.3.0 — interface Mac redessinée sur un système de design commun, entraînement détaillé, allures cibles, D+ mesuré, compagnon sur grand écran
+- [x] Compagnon iOS sur le système de design du Mac — mise en page selon la largeur, rotation libre, iPhone Duo plié/déplié, lecture tactile des graphiques (validation sur appareil restante)

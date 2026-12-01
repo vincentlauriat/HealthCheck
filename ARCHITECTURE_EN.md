@@ -618,6 +618,63 @@ to the Mac receiver above — HealthKit on the phone, no manual export.
   plan safe, its tests covering the view model rather than the screen that
   renders it.
 
+### Redesign on the shared design system (2026-11-30)
+
+- **Shared design system.** `Theme.swift` and the components (`ScoreRing`,
+  `StatTile`, `ChartCard`, `PhaseBar`, `StatusPill`, `SectionHeader`,
+  `InlineAlert`…) moved from `HealthCheck/Views/Design/` to
+  `HealthCheckShared/Design/` and compile for both targets. Platform code is
+  behind `#if os(macOS)`; the Mac branches are textually unchanged and the
+  16 Mac development snapshots (`HC_SNAPSHOT_DIR`) were byte-identical before
+  and after on the same database. On iOS the state colours resolve to
+  light/dark variants, the screen background is `systemGroupedBackground`
+  and side columns are 260 pt (the Mac keeps 300 pt). Also shared:
+  `SleepPhaseStyle` (phase colours and "7 h 42"; the deep-sleep colour has an
+  iOS-only dark variant), `WorkoutFormat` and `WorkoutWeekSection.grouping`
+  (the Mac passes `Date.now`/`Calendar.current`, the iPhone its view model's
+  clock), and `HCState(syncAge:)` (good < 36 h, caution < 4 days, else
+  alert) used by the Mac sidebar footer and the iPhone sync status.
+- **Width-driven shell.** `CompanionRootView` measures the window width once
+  (`onGeometryChange`) and asks `CompanionLayout.shell(width:)`: tabs below
+  600 pt; a `NavigationSplitView` from 600 pt, sidebar collapsed
+  (`.detailOnly`) below 900 pt and visible from 900 pt. Never the device
+  model, never the size class. Screens pick narrow or wide content from
+  `CompanionLayout.isWide(width:)` (≥ 600 pt) of their own measured width.
+  Arithmetic to keep in mind: at exactly 900 pt the detail beside a ~320 pt
+  sidebar is ~580 pt, so it uses the narrow layouts until ~920 pt (the Duo
+  in landscape, 951 pt, gives ~630 pt, wide); inside Séances on the iPhone
+  in landscape the detail pane beside the 260 pt list is below 600 pt.
+- **Rotation and fold.** Portrait and both landscapes are supported. The
+  current section (`@SceneStorage`), the selected workout and a per-screen
+  scroll anchor (`scrollMemory`, one `CompanionScrollAnchor` enum per
+  screen, mapped between narrow and wide blocks) survive the rebuild. The
+  tab stacks of Accueil (Tendances, Corrélations) and Entraînement (Séances,
+  a workout) are derived from that scene state by pure functions in
+  `CompanionNavigation`, which ignore writes from a stack built for a tab
+  that is not open.
+- **Screens.** Every screen opens with `CompanionScreenHeader` (date eyebrow,
+  refreshed every minute by a `TimelineView`, plus the screen's verdict).
+  Charts show a touch readout (`chartReadout`): a horizontal drag scrubs,
+  a vertical drag is meant to scroll the screen. Réglages uses the same
+  chrome: section eyebrows, a `StatusPill` for the pairing state and for the
+  last sync's freshness, `InlineAlert` for errors; texts unchanged.
+- **DEBUG-only fixture hooks** (none compile in Release), read at launch and
+  passed as `SIMCTL_CHILD_<name>` to `xcrun simctl launch`:
+  `HC_FIXTURE_DB` (SQLite file copied over the local store once, guarded by
+  an `HC_FIXTURE_DONE` marker; refuses an unreadable source before deleting
+  anything), `HC_FIXTURE_ROUTES` (GPX folder copied over `routes/`),
+  `HC_FIXTURE_SECTION` (a `CompanionSection` raw value applied before the
+  first navigation render, like a restored scene) and
+  `HC_FIXTURE_WORKOUT=route` (selects the most recent workout with a GPS
+  route). With a 1.7 GB fixture the app shows Accueil for ~25–35 s before
+  the section applies; wait ~40 s before a capture.
+- **Not yet seen on screen.** `simctl` can neither rotate nor fold, and
+  Simulator.app is not installed on the build machine: landscape, the
+  unfolded Duo, the sidebar shell and every touch gesture (vertical drag
+  starting on a chart, readout, scroll restore after a rotation or fold, tab
+  switching) are covered by unit tests and forced-width renders only, and
+  remain to be checked on a device.
+
 ## UI structure
 
 `NavigationSplitView` with 9 sections (Accueil, Sommeil, Effort,
@@ -651,7 +708,7 @@ call sites.
 
 ## Testing
 
-Mac: 169 XCTest cases, engine-first: score formulas checked to 0.01,
+Mac: 363 XCTest cases, engine-first: score formulas checked to 0.01,
 resolver semantics, dedup idempotence through a real `:memory:` store,
 Withings mapping against fixture JSON, OAuth callback parsing, GPX
 parsing, path-traversal refusal, delta anchoring on last weigh-in,
@@ -663,7 +720,7 @@ history-window coverage). UI is verified visually (Swift Charts is
 invisible to accessibility tooling); training screen views stay thin
 and untested like every other screen, only the view model is covered.
 
-iOS (`HealthCheckCompanion`): 64 XCTest cases — HealthKit mapping
+iOS (`HealthCheckCompanion`): 202 XCTest cases — among them layout thresholds, scene-state navigation and scroll-anchor mapping for rotation/fold, chart readout, shared formats; HealthKit mapping
 against pinned units, anchor/keychain persistence, sync engine
 batching and ack-gated anchor advance, Mac client HTTP stub (endpoint
 caching/invalidation/retry, authenticated request without a token),

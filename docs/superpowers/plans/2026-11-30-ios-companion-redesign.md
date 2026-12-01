@@ -126,8 +126,8 @@
 **Interfaces:**
 - Consumes: shared `ActivityViewModel`, `SleepViewModel` (unchanged), Task 1–3 components, `chartReadout`.
 
-- [ ] **Step 1: Rewrite Activité** — hero `ScoreRing(.medium)` + `ZoneBars` + kcal / exercise line; 14-day `ChartCard` coloured by intensity with `chartReadout`; wide: hero and chart side by side (`AdaptiveColumns`). Verdict in `CompanionScreenHeader` = the day's score label.
-- [ ] **Step 2: Rewrite Sommeil** — eyebrow = night date; hero `ScoreRing(.medium)` + `PhaseBar` + four small stats (durée, profond, paradoxal, réveils); 14-night stacked `ChartCard` with readout; averages as `StatTile`s; wide: hero beside averages, chart full width.
+- [ ] **Step 1: Rewrite Activité** — hero `ScoreRing(.medium)` + `ZoneBars` + kcal / exercise line; 14-day `ChartCard` coloured by intensity with `chartReadout`; wide: hero and chart side by side (an `HStack`; `AdaptiveColumns` was later removed). Verdict in `CompanionScreenHeader` = the day's score label.
+- [ ] **Step 2: Rewrite Sommeil** — eyebrow = night date; hero `ScoreRing(.medium)` + `PhaseBar` + four small stats (durée, profond, REM, réveils — "REM" kept, as on the Mac); 14-night stacked `ChartCard` with readout; averages as `StatTile`s; wide: hero beside averages, chart full width.
 - [ ] **Step 3: Build, run iOS tests, screenshot** both screens in the five device states, light/dark, real and empty fixture. Expected: existing empty-state messages unchanged.
 - [ ] **Step 4: Commit** — `feat(companion): Activity and Sleep on the shared design system`
 

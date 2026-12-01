@@ -140,8 +140,9 @@ macOS-specific today and change:
 - **`HCLayout`** — `windowMinWidth/Height` stay macOS-only. `hcScreen()`
   keeps its centred, width-capped content (1 180 pt); on iOS its padding is
   `HCSpacing.lg` on narrow screens and `HCSpacing.xl` on wide ones.
-- **`CompanionLayout`** (wide ≥ 600 pt, `AdaptiveColumns`, `WideOrNarrow`,
-  `measuringWideLayout()`) stays the single layout rule on iOS; it can stay
+- **`CompanionLayout`** (wide ≥ 600 pt, `WideOrNarrow`,
+  `measuringWideLayout()`; `AdaptiveColumns` was removed once no screen used
+  it) stays the single layout rule on iOS; it can stay
   in `Companion/Views/` (iOS-only).
 
 **Verification of the move**: the Mac's 16 development snapshots
@@ -165,9 +166,17 @@ they are designed for. Hence (author's call, from the intent above):
   (`columnVisibility = .detailOnly`), opened by the toolbar button and
   closed again on selection, so the detail column gets the full width.
   At ≥ 900 pt (the unfolded Duo in landscape, ~951 pt; iPad) the sidebar
-  stays visible and the detail column (~630 pt) is still wide (author's
-  call: 900 is the smallest value that keeps detail ≥ 600 pt beside a
-  ~320 pt sidebar on the Duo in landscape).
+  stays visible and, on the Duo, the detail column (~630 pt) is still wide.
+  *Correction (Task 8):* 900 is not the smallest width that keeps the
+  detail ≥ 600 pt. At exactly 900 pt the detail beside a ~320 pt sidebar is
+  ~580 pt, so windows between 900 and ~920 pt get the narrow screen
+  layouts in the detail. No iPhone has such a width today (the Duo is
+  951 pt, the iPhone 18 Pro in landscape 874 pt with the sidebar
+  collapsed); the threshold was kept.
+  Related: inside Séances on a wide window the detail pane sits beside the
+  260 pt list, so on the iPhone in landscape (874 pt minus the landscape
+  safe-area insets) the workout detail pane is below 600 pt and uses its
+  narrow layout.
 - iOS side columns (Home "Aujourd'hui", Séances list) are 260 pt instead of
   the Mac's 300 pt, so that hero + side column fit in ~620 pt of content.
 - Séances on wide screens is an in-screen master–detail (HStack), not a
@@ -232,7 +241,7 @@ side.
 
 ### Sommeil (`CompanionSleepView`)
 Eyebrow with the night's date; hero: medium ring + `PhaseBar` of the last
-night + four small stats (durée, profond, paradoxal, réveils). History:
+night + four small stats (durée, profond, REM, réveils — "REM" kept, as on the Mac, rather than "paradoxal"). History:
 14-night stacked chart with touch readout; averages as tiles. Wide: hero
 beside the averages, chart full width.
 
@@ -247,7 +256,7 @@ the iPhone (it is created on the Mac).
 ### Séances (`CompanionWorkoutsView`)
 Narrow: this-week tiles, 12-week volume chart, list grouped by week; tapping
 a workout pushes its detail (map if a route exists, stat grid). Wide:
-master–detail like the Mac — list on the left (300 pt), detail on the right;
+master–detail like the Mac — list on the left (260 pt on iOS, the Mac keeps 300 pt), detail on the right;
 with nothing selected the right side shows the overview (tiles + volume
 chart). Selection survives a fold/unfold (folded, the selected workout is
 shown pushed).
@@ -294,6 +303,17 @@ message, rendered through `EmptyState` / `InlineAlert`. No new error paths.
   Builder's call: how to fold/unfold the Duo simulator, and how to give the
   simulator realistic data (e.g. a DEBUG-only launch option that seeds the
   local store from a fixture database) — neither may ship in Release.
+  *As built:* DEBUG-only environment hooks, read at launch (pass them with
+  `SIMCTL_CHILD_` in front to `xcrun simctl launch`):
+  `HC_FIXTURE_DB` (a SQLite file copied over the local store once, guarded
+  by an `HC_FIXTURE_DONE` marker), `HC_FIXTURE_ROUTES` (a GPX folder copied
+  over `routes/`), `HC_FIXTURE_SECTION` (a `CompanionSection` raw value
+  opened before the first navigation render) and `HC_FIXTURE_WORKOUT=route`
+  (selects the most recent workout with a GPS route). With the 1.7 GB
+  fixture the app shows Accueil for about 25–35 s before the section
+  applies; captures wait ~40 s. No fold or rotation command exists in
+  `simctl`, and Simulator.app is not installed here, so only portrait and
+  the folded Duo could be captured.
 - The existing `CompanionSectionTests` (fold/unfold section mapping) stay
   green.
 
