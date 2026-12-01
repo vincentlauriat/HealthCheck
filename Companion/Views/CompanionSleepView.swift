@@ -43,8 +43,13 @@ struct SleepContent: View {
     @Environment(\.isWideLayout) private var isWide
 
     /// Les trois phases gardent leurs teintes du Mac (`SleepView`) : ce sont
-    /// des identités de métrique, pas des jugements.
-    static let deepColor = Color(red: 0.22, green: 0.20, blue: 0.65)
+    /// des identités de métrique, pas des jugements. Le profond a en plus une
+    /// variante sombre : l'indigo du Mac disparaît sur un fond noir.
+    static let deepColor = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0.45, green: 0.43, blue: 0.95, alpha: 1)
+            : UIColor(red: 0.22, green: 0.20, blue: 0.65, alpha: 1)
+    })
     static let remColor = Color.purple
     static let coreColor = Color(red: 0.45, green: 0.62, blue: 0.95)
 
@@ -57,7 +62,7 @@ struct SleepContent: View {
     var body: some View {
         VStack(alignment: .leading, spacing: HCSpacing.xl) {
             CompanionScreenHeader(section: .sleep, verdict: headline, tint: headlineTint,
-                                  eyebrow: viewModel.lastNight.map { "Dernière nuit · \(HCFormat.longDate($0.night))" })
+                                  eyebrow: viewModel.lastNight.map { HCFormat.longDate($0.night) })
                 .id(SleepBlock.header)
 
             if isWide {

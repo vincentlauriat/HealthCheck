@@ -73,14 +73,14 @@ struct ActivityContent: View {
         .scrollTargetLayout()
     }
 
+    /// L'en-tête « Effort du jour » vit dans la carte, comme celui des
+    /// quatorze jours dans la sienne : en large, les deux cartes partent de
+    /// la même hauteur.
     private var todaySection: some View {
-        VStack(alignment: .leading, spacing: HCSpacing.md) {
-            SectionHeader("Effort du jour",
-                          subtitle: viewModel.maxHeartRate.map { "Zones basées sur votre FC max observée : \(Int($0)) bpm" })
-            ActivityHeroCard(strain: viewModel.today,
-                             activeEnergy: viewModel.todayActiveEnergy,
-                             exerciseMinutes: viewModel.todayExerciseMinutes)
-        }
+        ActivityHeroCard(strain: viewModel.today,
+                         activeEnergy: viewModel.todayActiveEnergy,
+                         exerciseMinutes: viewModel.todayExerciseMinutes,
+                         maxHeartRateNote: viewModel.maxHeartRate.map { "Zones basées sur votre FC max observée : \(Int($0)) bpm" })
     }
 
     @ViewBuilder
@@ -111,7 +111,7 @@ struct ActivityContent: View {
     }
 }
 
-/// La carte héros de l'effort sur iPhone : l'anneau, son libellé, les
+/// La carte héros de l'effort sur iPhone : son en-tête, l'anneau, son libellé, les
 /// calories et minutes d'exercice, puis les minutes par zone sur toute la
 /// largeur. Pas la rangée du Mac (zones à côté de l'anneau) : même à 951
 /// points, la colonne d'une moitié d'écran n'y suffit pas.
@@ -119,14 +119,18 @@ private struct ActivityHeroCard: View {
     let strain: DayStrain?
     let activeEnergy: Double?
     let exerciseMinutes: Double?
+    let maxHeartRateNote: String?
 
     private var score: Double { strain?.score ?? 0 }
     private var tint: Color { ActivityContent.severityColor(score) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: HCSpacing.lg) {
+            SectionHeader("Effort du jour", subtitle: maxHeartRateNote)
             HStack(alignment: .center, spacing: HCSpacing.lg) {
-                ScoreRing(score: score, size: .medium)
+                // La teinte de l'intensité, comme la carte : l'anneau par
+                // défaut jugerait un effort faible comme une mauvaise note.
+                ScoreRing(score: score, size: .medium, tint: tint)
                 VStack(alignment: .leading, spacing: HCSpacing.sm) {
                     label
                     if let activeEnergy, let exerciseMinutes {

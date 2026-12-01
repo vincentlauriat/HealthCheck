@@ -34,11 +34,15 @@ struct ScoreRing: View {
     var size: Size = .medium
     /// Petit texte sous la valeur ; `nil` pour l'anneau `.small`.
     var caption: String? = "/ 100"
+    /// Teinte imposée, quand un score élevé n'est pas une bonne nouvelle
+    /// (l'effort : élevé veut dire intense). `nil` : l'état que le score
+    /// mérite (70 / 50).
+    var tint: Color? = nil
 
     @State private var animatedProgress: Double = 0
     @Environment(\.hcStaticRender) private var isStatic
 
-    private var tint: Color { HCState(score: score).color }
+    private var ringTint: Color { tint ?? HCState(score: score).color }
     private var progress: Double { isStatic ? score / 100 : animatedProgress }
 
     var body: some View {
@@ -48,7 +52,7 @@ struct ScoreRing: View {
             Circle()
                 .trim(from: 0, to: progress)
                 .stroke(
-                    AngularGradient(colors: [tint.opacity(0.55), tint], center: .center,
+                    AngularGradient(colors: [ringTint.opacity(0.55), ringTint], center: .center,
                                     startAngle: .degrees(0), endAngle: .degrees(360 * max(progress, 0.01))),
                     style: StrokeStyle(lineWidth: size.lineWidth, lineCap: .round)
                 )
