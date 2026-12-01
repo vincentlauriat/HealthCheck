@@ -69,6 +69,12 @@ enum CompanionSceneStorage {
     static let section = "companion.section"
     /// Date de début de la séance choisie, en `timeIntervalSinceReferenceDate`.
     static let selectedWorkout = "companion.workout"
+
+    /// Bloc en tête de l'écran de cette section (`scrollMemory`), une clé
+    /// par écran : deux écrans n'ont pas les mêmes blocs.
+    static func scroll(_ section: CompanionSection) -> String {
+        "companion.scroll.\(section.rawValue)"
+    }
 }
 
 /// Racine de l'app : des onglets sur un écran étroit (iPhone en portrait,

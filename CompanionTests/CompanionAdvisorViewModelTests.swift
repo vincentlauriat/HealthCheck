@@ -275,7 +275,8 @@ final class CompanionAdvisorViewModelTests: XCTestCase {
                 vo2Trend: nil,
                 loadAssessment: LoadAssessment(acuteKm: 0, chronicWeeklyKm: 0, acwr: nil, alerts: []),
                 vo2MaxAlert: nil, hrDaily: [], sleepNights: []),
-            today: empty, thisWeek: empty, lastWeek: nil, insights: [], weightAlert: nil)
+            today: empty, thisWeek: empty, lastWeek: nil, insights: [], weightAlert: nil,
+            recentDays: [DaySummary(day: Date(timeIntervalSinceReferenceDate: 0), summary: empty)])
     }
 
     /// `hasLoaded` ne doit pas passer à `true` avant la fin du calcul : la vue
@@ -364,5 +365,81 @@ final class CompanionAdvisorViewModelTests: XCTestCase {
         XCTAssertEqual(viewModel.today?.steps, 7200)
         XCTAssertEqual(viewModel.today?.activeEnergyKcal, 350)
         XCTAssertNotNil(viewModel.thisWeek)
+    }
+
+    // MARK: - Sept derniers jours (sparklines)
+
+    private var parisCalendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/Paris")!
+        return calendar
+    }
+
+    private func paris(_ day: Int, _ hour: Int) -> Date {
+        parisCalendar.date(from: DateComponents(year: 2026, month: 11, day: day, hour: hour))!
+    }
+
+    /// Les sparklines de l'accueil lisent sept jours, du plus ancien à
+    /// aujourd'hui — les mêmes que sur le Mac.
+    func test_refresh_publishesSevenRecentDaysOldestFirst() async throws {
+        let store = try HealthStore(path: ":memory:")
+        try store.insertRecords([
+            record(type: "HKQuantityTypeIdentifierStepCount", sourceName: "Watch", value: 1000, start: paris(24, 12)),
+            record(type: "HKQuantityTypeIdentifierStepCount", sourceName: "Watch", value: 2000, start: paris(30, 12))
+        ])
+        let now = paris(30, 23)
+
+        let viewModel = CompanionAdvisorViewModel(
+            store: store, resolver: SourcePriorityResolver(priority: ["Watch", "iPhone"]),
+            calendar: parisCalendar, now: { now })
+        await viewModel.refresh()
+
+        let days = viewModel.recentDays
+        XCTAssertEqual(days.count, 7)
+        XCTAssertEqual(days.first?.day, parisCalendar.startOfDay(for: paris(24, 12)))
+        XCTAssertEqual(days.last?.day, parisCalendar.startOfDay(for: paris(30, 12)))
+        XCTAssertEqual(days.map(\.summary.steps), [1000, 0, 0, 0, 0, 0, 2000])
+    }
+
+    /// Base vide : sept jours à zéro, pas une liste vide — les tuiles savent
+    /// alors qu'il n'y a rien à tracer, plutôt que de croire à une panne.
+    func test_recentDays_emptyStoreGivesSevenZeroDays() async throws {
+        let store = try HealthStore(path: ":memory:")
+        let now = paris(30, 23)
+
+        let viewModel = CompanionAdvisorViewModel(
+            store: store, resolver: SourcePriorityResolver(priority: ["Watch", "iPhone"]),
+            calendar: parisCalendar, now: { now })
+        await viewModel.refresh()
+
+        XCTAssertEqual(viewModel.recentDays.count, 7)
+        XCTAssertTrue(viewModel.recentDays.allSatisfy { $0.summary.steps == 0 && $0.summary.distanceKm == 0 })
+    }
+
+    /// Un store devenu illisible efface les sparklines comme le reste : pas
+    /// de courbe d'hier à côté d'un écran « indisponible ».
+    func test_refresh_failureClearsRecentDays() async throws {
+        let store = try HealthStore(path: ":memory:")
+        let snapshot = wellness(readiness: 70)
+        let callCount = NSLock()
+        nonisolated(unsafe) var calls = 0
+        let viewModel = CompanionAdvisorViewModel(
+            store: store, resolver: SourcePriorityResolver(priority: ["Watch"]),
+            compute: { _, _, _, _ in
+                callCount.lock()
+                calls += 1
+                let isFirst = calls == 1
+                callCount.unlock()
+                // Le premier calcul réussit, le second trouve le store fermé.
+                guard isFirst else { throw HealthStoreError.unavailable }
+                return snapshot
+            })
+        await viewModel.refresh()
+        XCTAssertEqual(viewModel.recentDays.count, 1)
+
+        await viewModel.refresh()
+
+        XCTAssertTrue(viewModel.storeUnavailable)
+        XCTAssertTrue(viewModel.recentDays.isEmpty)
     }
 }

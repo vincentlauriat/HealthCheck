@@ -11,7 +11,8 @@ final class DashboardViewModel: ObservableObject {
     /// Les sept derniers jours, du plus ancien à aujourd'hui, pour les
     /// sparklines des tuiles de l'accueil.
     @Published private(set) var recentDays: [DaySummary] = []
-    static let recentDayCount = 7
+    /// Hors `MainActor` : l'accueil de l'iPhone le lit depuis sa passe détachée.
+    nonisolated static let recentDayCount = 7
 
     /// Vrai après le premier chargement — l'accueil ne recalcule pas à chaque
     /// retour de section, seulement via les refresh explicites d'import/synchro.

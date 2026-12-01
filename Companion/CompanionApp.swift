@@ -87,6 +87,16 @@ struct CompanionApp: App {
                 .environment(\.locale, Locale(identifier: "fr_FR"))
                 .task {
                     guard reader.isAvailable else { return }
+#if DEBUG
+                    // Captures au simulateur (`HC_FIXTURE_DB`, cf. `LocalStore`) :
+                    // la feuille d'autorisation Santé masquerait l'écran et
+                    // `simctl` ne sait pas la fermer ; la base de capture n'a
+                    // de toute façon rien à recevoir de HealthKit.
+                    guard ProcessInfo.processInfo.environment["HC_FIXTURE_DB"] == nil else {
+                        await advisorViewModel.refresh()
+                        return
+                    }
+#endif
                     try? await reader.requestAuthorization()
                     // Avant toute chose : remplir la base de l'iPhone. Sans
                     // ceci, rien n'alimentait l'écran Conseils à l'ouverture —
