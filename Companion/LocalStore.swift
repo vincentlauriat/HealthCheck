@@ -46,9 +46,18 @@ extension LocalStore {
 
         let source = URL(fileURLWithPath: database)
         // Une variable mal orthographiée ne doit pas coûter la base locale :
-        // on ne supprime rien tant que la source n'est pas lisible.
+        // on ne supprime rien tant que les sources ne sont pas lisibles —
+        // les traces comprises, vérifiées avant d'avoir touché à la base.
         guard fileManager.isReadableFile(atPath: source.path) else {
             throw CocoaError(.fileReadNoSuchFile, userInfo: [NSFilePathErrorKey: database])
+        }
+        let routesSource = environment["HC_FIXTURE_ROUTES"]
+        if let routesSource {
+            var isDirectory: ObjCBool = false
+            guard fileManager.fileExists(atPath: routesSource, isDirectory: &isDirectory), isDirectory.boolValue,
+                  fileManager.isReadableFile(atPath: routesSource) else {
+                throw CocoaError(.fileReadNoSuchFile, userInfo: [NSFilePathErrorKey: routesSource])
+            }
         }
         let store = base.appendingPathComponent("health.sqlite")
         // Le journal WAL et la mémoire partagée de l'ancienne base ne doivent
@@ -59,7 +68,7 @@ extension LocalStore {
         }
         try fileManager.copyItem(at: source, to: store)
 
-        if let routes = environment["HC_FIXTURE_ROUTES"] {
+        if let routes = routesSource {
             let destination = base.appendingPathComponent("routes", isDirectory: true)
             if fileManager.fileExists(atPath: destination.path) { try fileManager.removeItem(at: destination) }
             try fileManager.copyItem(at: URL(fileURLWithPath: routes, isDirectory: true), to: destination)

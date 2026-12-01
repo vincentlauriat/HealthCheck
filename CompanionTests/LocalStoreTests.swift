@@ -54,6 +54,7 @@ final class LocalStoreTests: XCTestCase {
 
     // MARK: - Données de capture (DEBUG)
 
+#if DEBUG
     private func write(_ text: String, to url: URL) throws {
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try Data(text.utf8).write(to: url)
@@ -111,4 +112,24 @@ final class LocalStoreTests: XCTestCase {
         XCTAssertEqual(try read(base.appendingPathComponent("health.sqlite")), "locale")
         XCTAssertFalse(FileManager.default.fileExists(atPath: base.appendingPathComponent("HC_FIXTURE_DONE").path))
     }
+
+    /// Des traces introuvables ne suppriment rien non plus : ni la base, ni
+    /// les traces locales.
+    func test_seedFixture_missingRoutesSource_keepsDatabaseAndRoutes() throws {
+        let base = tempDir.appendingPathComponent("base", isDirectory: true)
+        let fixture = tempDir.appendingPathComponent("fixture.sqlite")
+        try write("locale", to: base.appendingPathComponent("health.sqlite"))
+        try write("trace locale", to: base.appendingPathComponent("routes/old.gpx"))
+        try write("capture", to: fixture)
+
+        XCTAssertThrowsError(try LocalStore.seedFixtureIfRequested(into: base, environment: [
+            "HC_FIXTURE_DB": fixture.path,
+            "HC_FIXTURE_ROUTES": tempDir.appendingPathComponent("absentes").path
+        ]))
+
+        XCTAssertEqual(try read(base.appendingPathComponent("health.sqlite")), "locale")
+        XCTAssertEqual(try read(base.appendingPathComponent("routes/old.gpx")), "trace locale")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: base.appendingPathComponent("HC_FIXTURE_DONE").path))
+    }
+#endif
 }
