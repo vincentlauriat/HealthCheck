@@ -2,7 +2,7 @@
 
 ![Release](https://img.shields.io/github/v/release/vincentlauriat/HealthCheck)
 ![Platform](https://img.shields.io/badge/platform-macOS%2015%2B-blue)
-![Tests](https://img.shields.io/badge/tests-565-brightgreen)
+![Tests](https://img.shields.io/badge/tests-568-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
 Application macOS native (SwiftUI) d'analyse de santé personnelle :
@@ -113,8 +113,11 @@ plié), barre latérale à partir de 600 points (repliée par défaut, visible
 tourner, plier ou déplier garde la section, la séance choisie et la
 position de défilement. Les graphiques affichent la valeur sous le doigt
 (glissement horizontal). *Vu au simulateur en portrait et sur le Duo plié
-seulement ; paysage, Duo déplié et gestes tactiles restent à vérifier sur
-appareil.*
+seulement ; restent à vérifier sur appareil : le paysage, le Duo déplié,
+les gestes tactiles, la séance choisie conservée dans la barre latérale
+avec un détail étroit (changement de section, barre ouverte puis fermée,
+pli), et sa restauration au lancement à froid avant la fin du chargement
+des séances.*
 
 ## Compiler depuis les sources
 
@@ -157,7 +160,7 @@ corrélations, mapping Withings, parsing GPX, dédoublonnage, plan
 d'entraînement/rapprochement des séances/moniteur de charge), le store
 et la synchro compagnon (appairage, routeur HTTP, ingestion
 idempotente). Les moteurs d'analyse sont volontairement découplés de
-SwiftUI pour rester testables au centième près. Côté iOS, 202 tests
+SwiftUI pour rester testables au centième près. Côté iOS, 205 tests
 (mapping HealthKit, ancres, moteur de synchro, client Mac, stockage
 local, view models des écrans, conseils/forme locaux, règles de mise en
 page, navigation et mémoire de défilement lors d'une rotation ou d'un
@@ -206,7 +209,7 @@ HealthCheck/
 │   └── Design/          # Système de design commun : thème, composants (tuiles, anneaux, cartes de graphique)
 ├── HealthCheckTests/    # 363 tests (moteurs + store + mapping + synchro compagnon + entraînement)
 ├── Companion/            # App iOS (HealthKit, synchro, appairage, UI)
-├── CompanionTests/       # 202 tests (mapping HealthKit, ancres, synchro, stockage local, view models, mise en page, navigation)
+├── CompanionTests/       # 205 tests (mapping HealthKit, ancres, synchro, stockage local, view models, mise en page, navigation)
 ├── Scripts/release.sh   # Release signée + notarisée
 ├── docs/                # Guides + specs de conception
 └── project.yml          # Source de vérité XcodeGen (le .xcodeproj est généré)

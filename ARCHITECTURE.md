@@ -459,18 +459,22 @@ manuel.
   n'est pas un nettoyage optionnel : sans elle, le premier import
   d'export zip après le changement de clé ne reconnaîtrait plus aucune
   ligne existante et redoublerait la base entière.
-- **Répartition simulateur/appareil des tests** : les 64 cas XCTest du
+- **Répartition simulateur/appareil des tests** : les 205 cas XCTest du
   compagnon (mapper, persistance, moteur de synchro, stub client Mac,
   formatage d'endpoint Bonjour, fusion des réveils concurrents,
-  protocole partagé, view model, view model de conseils/forme) tournent entièrement sur le
-  simulateur iPhone 17. La vraie découverte Bonjour sur le réseau
+  protocole partagé, view model, view model de conseils/forme, règles de
+  mise en page et de navigation) tournent entièrement sur un simulateur
+  iPhone. La vraie découverte Bonjour sur le réseau
   local et le timing de réveil en arrière-plan ne peuvent pas s'y
   exercer (pas de pairs sur le réseau local, pas de vrai réveil
   arrière-plan) et sont validés manuellement sur un iPhone physique —
   voir [docs/companion-setup.md](docs/companion-setup.md) et la liste
   de validation sur appareil qu'il documente.
-- **Interface** : `CompanionRootView` est un `TabView` à cinq onglets
-  (2026-09-02, SP1 du portage des écrans d'analyse) — Accueil, Activité,
+- **Interface** : `CompanionRootView` était un `TabView` à cinq onglets
+  (2026-09-02, SP1 du portage des écrans d'analyse) ; depuis la refonte du
+  2026-11-30, la coquille dépend de la largeur (onglets ou barre latérale),
+  voir « Refonte sur le système de design partagé » plus bas. Les cinq
+  onglets : Accueil, Activité,
   Sommeil, Entraînement, Corps. Activité et Sommeil affichent les mêmes
   indicateurs que le Mac (effort du jour par zone de FC et histogramme 14
   jours ; dernière nuit par phases, 14 nuits et moyennes), calculés par
@@ -665,7 +669,9 @@ manuel.
   `SectionHeader`, `InlineAlert`…) sont passés de `HealthCheck/Views/Design/`
   à `HealthCheckShared/Design/` et compilent pour les deux cibles. Le code
   propre à une plateforme est sous `#if os(macOS)` ; les branches Mac sont
-  textuellement inchangées et les 16 captures de développement du Mac
+  inchangées dans leur comportement (quelques aides partagées ont été
+  remaniées, par exemple le départage du point le plus proche de la lecture
+  et l'alias `chartHoverReadout`) et les 16 captures de développement du Mac
   (`HC_SNAPSHOT_DIR`) sont identiques à l'octet avant et après, sur la même
   base. Sur iOS, les couleurs d'état ont des variantes claire et sombre, le
   fond d'écran est `systemGroupedBackground` et les colonnes latérales font
@@ -773,7 +779,7 @@ l'outillage d'accessibilité) ; les vues de l'écran Entraînement restent
 minces et non testées comme tous les autres écrans, seul le view model
 est couvert.
 
-iOS (`HealthCheckCompanion`) : 202 cas XCTest — dont seuils de mise en page, navigation déduite de l'état de scène et correspondance des ancres de défilement lors d'une rotation ou d'un pli, lecture tactile des graphiques, formats partagés ; mapping HealthKit avec
+iOS (`HealthCheckCompanion`) : 205 cas XCTest — dont seuils de mise en page, navigation déduite de l'état de scène et correspondance des ancres de défilement lors d'une rotation ou d'un pli, lecture tactile des graphiques, formats partagés ; mapping HealthKit avec
 unités épinglées, persistance des ancres/du trousseau, découpage en
 batchs et avancement des ancres conditionné à l'ack du moteur de
 synchro, stub HTTP du client Mac (mémorisation/invalidation/rattrapage
