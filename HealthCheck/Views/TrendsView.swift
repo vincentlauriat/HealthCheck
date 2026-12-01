@@ -171,7 +171,7 @@ struct TrendChartCard: View {
         }
         .chartYScale(domain: .automatic(includesZero: false))
         .chartHoverReadout(points: points.map { HoverPoint(date: $0.date, value: $0.value) },
-                           tint: style.tint) { value in
+                           tint: style.tint, accessibilityTitle: style.title) { value in
             style.unit.isEmpty ? format(value) : "\(format(value)) \(style.unit)"
         }
     }

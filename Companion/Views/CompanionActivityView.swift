@@ -94,7 +94,7 @@ struct ActivityContent: View {
                 }
                 .chartYScale(domain: 0...100)
                 .chartReadout(points: viewModel.history.map { HoverPoint(date: $0.day, value: $0.score) },
-                              tint: HCColor.brand) { "Score \(Int($0.rounded()))" }
+                              tint: HCColor.brand, accessibilityTitle: "Effort des derniers jours") { "Score \(Int($0.rounded()))" }
             }
         }
     }
@@ -135,7 +135,7 @@ private struct ActivityHeroCard: View {
             layout {
                 // La teinte de l'intensité, comme la carte : l'anneau par
                 // défaut jugerait un effort faible comme une mauvaise note.
-                ScoreRing(score: score, size: .medium, tint: tint)
+                ScoreRing(score: score, label: "Effort du jour", size: .medium, tint: tint)
                 VStack(alignment: .leading, spacing: HCSpacing.sm) {
                     label
                     if let activeEnergy, let exerciseMinutes {

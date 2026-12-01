@@ -262,7 +262,8 @@ private struct TrendSeriesCard: View {
             }
         }
         .chartYScale(domain: .automatic(includesZero: false))
-        .chartReadout(points: points.map { HoverPoint(date: $0.date, value: $0.value) }, tint: style.tint) { value in
+        .chartReadout(points: points.map { HoverPoint(date: $0.date, value: $0.value) }, tint: style.tint,
+                      accessibilityTitle: style.title) { value in
             style.unit.isEmpty ? format(value) : "\(format(value)) \(style.unit)"
         }
     }

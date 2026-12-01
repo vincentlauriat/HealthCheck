@@ -98,9 +98,9 @@ struct HomeReadinessCard: View {
     @ViewBuilder
     private var ring: some View {
         if readiness.isConclusive {
-            ScoreRing(score: readiness.value, size: .medium)
+            ScoreRing(score: readiness.value, label: "Forme du jour", size: .medium)
         } else {
-            ProgressRing(fraction: readiness.measuredWeight, size: .medium)
+            ProgressRing(fraction: readiness.measuredWeight, label: "Forme du jour", size: .medium)
         }
     }
 

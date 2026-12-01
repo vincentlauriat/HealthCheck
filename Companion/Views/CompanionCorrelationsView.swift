@@ -142,6 +142,12 @@ private struct CorrelationCardView: View {
                 .chartXScale(domain: .automatic(includesZero: false))
                 .chartYScale(domain: .automatic(includesZero: false))
                 .frame(height: 170)
+                // Un seul élément pour VoiceOver : la force du lien est lue
+                // juste au-dessus (r), les points un à un n'apprendraient
+                // rien de plus et ralentissaient tout l'écran.
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(ChartSummary.scatterLabel(pointCount: result.points.count,
+                                                              xLabel: card.xLabel, yLabel: card.yLabel))
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

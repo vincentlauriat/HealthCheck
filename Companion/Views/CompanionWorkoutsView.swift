@@ -213,6 +213,7 @@ private struct WorkoutsOverviewContent: View {
                               HoverPoint(date: $0.weekStart.addingTimeInterval(Self.halfWeek), value: $0.totalMinutes)
                           },
                           tint: HCColor.brand,
+                          accessibilityTitle: "Volume hebdomadaire",
                           dateFormat: { "Sem. du " + HCFormat.shortDate($0.addingTimeInterval(-Self.halfWeek)) },
                           format: { "\(Int($0.rounded())) min" })
         }
@@ -252,6 +253,7 @@ private struct WorkoutsList: View {
             ForEach(weeks) { week in
                 VStack(alignment: .leading, spacing: HCSpacing.sm) {
                     Text(week.title).hcEyebrow()
+                        .accessibilityAddTraits(.isHeader)
                         .padding(.horizontal, HCSpacing.md)
                     VStack(spacing: 0) {
                         ForEach(Array(week.workouts.enumerated()), id: \.element.startDate) { index, workout in

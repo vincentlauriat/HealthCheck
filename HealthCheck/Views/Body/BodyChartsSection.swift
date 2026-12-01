@@ -100,7 +100,7 @@ struct BodyChartsSection: View {
             }
             .chartYScale(domain: .automatic(includesZero: false))
             .chartHoverReadout(points: composedPoints.map { HoverPoint(date: $0.day, value: $0.lean + $0.fat) },
-                               tint: BodyView.fatColor) { value in
+                               tint: BodyView.fatColor, accessibilityTitle: "Composition corporelle") { value in
                 value.formatted(.number.precision(.fractionLength(1))) + " kg"
             }
         }
@@ -134,7 +134,7 @@ struct BodyChartsSection: View {
                     .lineStyle(StrokeStyle(lineWidth: 2))
             }
             .chartYScale(domain: .automatic(includesZero: false))
-            .chartHoverReadout(points: points, tint: BodyView.fatColor) { value in
+            .chartHoverReadout(points: points, tint: BodyView.fatColor, accessibilityTitle: "Masse grasse") { value in
                 value.formatted(.number.precision(.fractionLength(1))) + " %"
             }
         }

@@ -15,7 +15,7 @@ struct ReadinessCard: View {
         HStack(alignment: .top, spacing: HCSpacing.xl) {
             VStack(spacing: HCSpacing.md) {
                 if readiness.isConclusive {
-                    ScoreRing(score: readiness.value, size: .large)
+                    ScoreRing(score: readiness.value, label: "Forme du jour", size: .large)
                     Text(readiness.label)
                         .font(.headline)
                         .foregroundStyle(tint)
@@ -24,7 +24,7 @@ struct ReadinessCard: View {
                     // se lirait comme un verdict alors que la majorité du
                     // panier n'a pas été mesurée. L'anneau montre le chemin
                     // parcouru, la colonne de droite ce qui débloque le reste.
-                    ProgressRing(fraction: readiness.measuredWeight)
+                    ProgressRing(fraction: readiness.measuredWeight, label: "Forme du jour")
                     Text("Score en préparation")
                         .font(.headline)
                     Text("Il s'affiche à partir de \(HealthScoreEngine.minimumMeasuredWeight.formatted(.percent.precision(.fractionLength(0)))) de données réunies.")

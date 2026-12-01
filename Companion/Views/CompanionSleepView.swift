@@ -131,7 +131,8 @@ struct SleepContent: View {
                 // La lecture donne le total dormi, pas la phase sous le doigt :
                 // c'est la question qu'on se pose devant ce graphique.
                 .chartReadout(points: viewModel.nights.map { HoverPoint(date: $0.night, value: $0.asleepHours) },
-                              tint: MetricStyle.sleep.tint, format: SleepPhaseStyle.formatHours)
+                              tint: MetricStyle.sleep.tint, accessibilityTitle: "Durée de sommeil",
+                              format: SleepPhaseStyle.formatHours)
             }
         }
     }
@@ -216,7 +217,7 @@ private struct SleepHeroCard: View {
 
     private var ring: some View {
         VStack(spacing: HCSpacing.sm) {
-            ScoreRing(score: night.score, size: .medium)
+            ScoreRing(score: night.score, label: "Score de sommeil", size: .medium)
             Text("Score de sommeil")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(tint)

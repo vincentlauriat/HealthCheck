@@ -28,6 +28,9 @@ struct ChartCard<Content: View, Trailing: View>: View {
             SectionHeader(title, subtitle: subtitle, trailing: trailing)
             content()
                 .frame(height: height)
+                // Le graphique porte le nom de sa carte : VoiceOver annonce
+                // « Volume hebdomadaire » avant d'en parcourir les barres.
+                .accessibilityLabel(title)
         }
         .hcCard()
     }
@@ -226,17 +229,27 @@ private struct ChartReadoutModifier: ViewModifier {
 
 extension View {
     /// Lecture d'une valeur d'une série datée : survol sur macOS, toucher sur iOS.
+    ///
+    /// Pour VoiceOver, la même série devient un graphique audio
+    /// (`accessibilityChartDescriptor`) dont le résumé — période, minimum,
+    /// maximum, dernière valeur, sens — vient de `ChartSummary`. Les marques
+    /// restent explorables une à une.
     func chartReadout(points: [HoverPoint], tint: Color,
+                      accessibilityTitle: String = "Graphique",
                       dateFormat: @escaping (Date) -> String = HCFormat.shortDate,
                       format: @escaping (Double) -> String) -> some View {
         modifier(ChartReadoutModifier(points: points, tint: tint, format: format, dateFormat: dateFormat))
+            .accessibilityChartDescriptor(SeriesChartDescriptor(title: accessibilityTitle, points: points,
+                                                                format: format, dateFormat: dateFormat))
     }
 
     /// Alias conservé pour les sites d'appel macOS.
     func chartHoverReadout(points: [HoverPoint], tint: Color,
+                           accessibilityTitle: String = "Graphique",
                            dateFormat: @escaping (Date) -> String = HCFormat.shortDate,
                            format: @escaping (Double) -> String) -> some View {
-        chartReadout(points: points, tint: tint, dateFormat: dateFormat, format: format)
+        chartReadout(points: points, tint: tint, accessibilityTitle: accessibilityTitle,
+                     dateFormat: dateFormat, format: format)
     }
 }
 

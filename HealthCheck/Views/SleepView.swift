@@ -92,7 +92,8 @@ struct SleepView: View {
                     }
             }
             .chartForegroundStyleScale(SleepPhaseStyle.phaseColors)
-            .chartHoverReadout(points: hoverPoints, tint: MetricStyle.sleep.tint, format: SleepPhaseStyle.formatHours)
+            .chartHoverReadout(points: hoverPoints, tint: MetricStyle.sleep.tint,
+                               accessibilityTitle: "Durée de sommeil", format: SleepPhaseStyle.formatHours)
         }
     }
 
@@ -160,7 +161,7 @@ private struct LastNightCard: View {
     var body: some View {
         HStack(alignment: .center, spacing: HCSpacing.xl) {
             VStack(spacing: HCSpacing.sm) {
-                ScoreRing(score: night.score, size: .medium)
+                ScoreRing(score: night.score, label: "Score de sommeil", size: .medium)
                 Text("Score de sommeil")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(tint)

@@ -326,7 +326,7 @@ struct BodyContent: View {
                     }
                     .chartYScale(domain: .automatic(includesZero: false))
                     .chartReadout(points: viewModel.snapshots.map { HoverPoint(date: $0.day, value: $0.weight) },
-                                  tint: MetricStyle.weight.tint) { Self.kg($0) }
+                                  tint: MetricStyle.weight.tint, accessibilityTitle: "Poids") { Self.kg($0) }
                 }
             }
         }

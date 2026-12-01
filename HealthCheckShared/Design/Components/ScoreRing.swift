@@ -37,6 +37,10 @@ struct ScoreRing: View {
     }
 
     let score: Double
+    /// Le nom du score, dit par VoiceOver avant la valeur (« Score de
+    /// sommeil : 60 sur 100 »). Sans défaut : un anneau anonyme ne dit pas
+    /// ce qu'il mesure.
+    let label: String
     var size: Size = .medium
     /// Petit texte sous la valeur ; `nil` pour l'anneau `.small`.
     var caption: String? = "/ 100"
@@ -85,7 +89,7 @@ struct ScoreRing: View {
         }
         .frame(width: size.diameter * scale, height: size.diameter * scale)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Score \(Int(score.rounded())) sur 100")
+        .accessibilityLabel(Self.accessibilityText(label: label, score: score))
         .onAppear {
             withAnimation(.easeOut(duration: 0.8)) { animatedProgress = score / 100 }
         }
@@ -104,6 +108,8 @@ struct ScoreRing: View {
 /// progression, là où « Score indisponible » annonçait une panne.
 struct ProgressRing: View {
     let fraction: Double
+    /// Le nom du score en préparation (« Forme du jour »).
+    let label: String
     var size: ScoreRing.Size = .large
     var caption = "réunis"
 
@@ -138,7 +144,7 @@ struct ProgressRing: View {
         }
         .frame(width: size.diameter * scale, height: size.diameter * scale)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(fraction.formatted(.percent.precision(.fractionLength(0)))) des données du score réunies")
+        .accessibilityLabel(Self.accessibilityText(label: label, fraction: fraction))
         .onAppear {
             withAnimation(.easeOut(duration: 0.8)) { animatedProgress = fraction }
         }
@@ -169,12 +175,26 @@ struct ScoreBar: View {
     }
 }
 
+extension ScoreRing {
+    /// « Score de sommeil : 60 sur 100 ».
+    static func accessibilityText(label: String, score: Double) -> String {
+        "\(label) : \(Int(score.rounded())) sur 100"
+    }
+}
+
+extension ProgressRing {
+    /// « Forme du jour : score en préparation, 35 % des données réunies ».
+    static func accessibilityText(label: String, fraction: Double) -> String {
+        "\(label) : score en préparation, \(Int((fraction * 100).rounded())) % des données réunies"
+    }
+}
+
 #Preview("Anneaux") {
     HStack(spacing: 24) {
-        ScoreRing(score: 82, size: .large)
-        ScoreRing(score: 61, size: .medium)
-        ScoreRing(score: 38, size: .small, caption: nil)
-        ProgressRing(fraction: 0.35)
+        ScoreRing(score: 82, label: "Forme du jour", size: .large)
+        ScoreRing(score: 61, label: "Score de sommeil", size: .medium)
+        ScoreRing(score: 38, label: "Effort du jour", size: .small, caption: nil)
+        ProgressRing(fraction: 0.35, label: "Forme du jour")
     }
     .padding()
 }

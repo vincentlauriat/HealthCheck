@@ -23,7 +23,10 @@ struct SectionHeader<Trailing: View>: View {
             : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: HCSpacing.md))
         layout {
             VStack(alignment: .leading, spacing: 3) {
+                // Un titre de section : le rotor de VoiceOver passe de l'un à
+                // l'autre avec « En-têtes ».
                 Text(title).hcEyebrow()
+                    .accessibilityAddTraits(.isHeader)
                 if let subtitle {
                     Text(subtitle)
                         .font(.callout)
@@ -64,6 +67,7 @@ struct ScreenHeader: View {
                 Text(title)
                     .font(HCType.headline)
                     .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
             }
             .fixedSize(horizontal: false, vertical: true)
         }
