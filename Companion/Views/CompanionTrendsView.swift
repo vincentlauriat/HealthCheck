@@ -78,20 +78,21 @@ struct TrendsContent: View {
                 // Chaque rangée est un enfant direct de la pile : c'est elle
                 // que `scrollMemory` suit et retrouve.
                 row {
-                    card(.restingHeartRate, viewModel.restingHeartRate, precision: 0)
-                    card(.weight, viewModel.weight)
+                    card(.restingHeartRate, viewModel.restingHeartRate, precision: 0, block: .restingHeartRate)
+                    card(.weight, viewModel.weight, block: .weight)
                 }
                     .id(TrendsBlock.restingHeartRate)
                 row {
-                    card(.vo2Max, viewModel.vo2Max)
-                    card(.sleep, viewModel.sleepHours)
+                    card(.vo2Max, viewModel.vo2Max, block: .vo2Max)
+                    card(.sleep, viewModel.sleepHours, block: .sleep)
                 }
                     .id(TrendsBlock.vo2Max)
             } else {
-                card(.restingHeartRate, viewModel.restingHeartRate, precision: 0).id(TrendsBlock.restingHeartRate)
-                card(.weight, viewModel.weight).id(TrendsBlock.weight)
-                card(.vo2Max, viewModel.vo2Max).id(TrendsBlock.vo2Max)
-                card(.sleep, viewModel.sleepHours).id(TrendsBlock.sleep)
+                card(.restingHeartRate, viewModel.restingHeartRate, precision: 0, block: .restingHeartRate)
+                    .id(TrendsBlock.restingHeartRate)
+                card(.weight, viewModel.weight, block: .weight).id(TrendsBlock.weight)
+                card(.vo2Max, viewModel.vo2Max, block: .vo2Max).id(TrendsBlock.vo2Max)
+                card(.sleep, viewModel.sleepHours, block: .sleep).id(TrendsBlock.sleep)
             }
         }
         .scrollTargetLayout()
@@ -178,9 +179,11 @@ struct TrendsContent: View {
             .fixedSize(horizontal: false, vertical: true)
     }
 
-    private func card(_ style: MetricStyle, _ points: [TrendPoint], precision: Int = 1) -> some View {
+    private func card(_ style: MetricStyle, _ points: [TrendPoint], precision: Int = 1,
+                      block: TrendsBlock) -> some View {
         // En large, les deux cartes d'une rangée ont la même hauteur.
-        TrendSeriesCard(style: style, points: points, precision: precision, fillsHeight: isWide)
+        TrendSeriesCard(style: style, points: points, precision: precision, fillsHeight: isWide,
+                        chartIdentifier: "trends.chart.\(block.rawValue)")
             .frame(minWidth: 0, maxWidth: .infinity)
     }
 }
@@ -192,6 +195,8 @@ private struct TrendSeriesCard: View {
     let points: [TrendPoint]
     let precision: Int
     var fillsHeight = false
+    /// Tests d'interface seulement : sans effet sur VoiceOver.
+    var chartIdentifier = ""
 
     private func format(_ value: Double) -> String {
         value.formatted(.number.precision(.fractionLength(0...precision)))
@@ -229,6 +234,7 @@ private struct TrendSeriesCard: View {
                     .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
             } else {
                 chart.frame(height: 170)
+                    .accessibilityIdentifier(chartIdentifier)
                 SeriesStatsStrip(values: points.map(\.value), unit: style.unit, precision: precision)
             }
         }

@@ -248,6 +248,9 @@ struct CompanionRootView: View {
                 }
         }
         .environment(\.companionSyncStatus, syncStatus)
+#if DEBUG
+        .overlay(alignment: .topLeading) { ChartReadoutProbeView() }
+#endif
         .onChange(of: sectionRawValue, initial: true) { _, _ in
             rememberedSections = CompanionNavigation.remembering(section, in: rememberedSections)
         }
@@ -266,13 +269,18 @@ struct CompanionRootView: View {
     /// Captures au simulateur : `simctl` ne sait ni toucher un onglet ni
     /// choisir une séance. `SIMCTL_CHILD_HC_FIXTURE_SECTION=sleep` ouvre la
     /// section voulue, `SIMCTL_CHILD_HC_FIXTURE_WORKOUT=route` choisit la
-    /// séance la plus récente qui a une trace GPS. Appliqué avant le premier
+    /// séance la plus récente qui a une trace GPS, `=none` n'en choisit
+    /// aucune (tests d'interface : la scène gardée par un test précédent ne
+    /// décide pas de l'écran de départ). Appliqué avant le premier
     /// rendu de la navigation, comme une scène restaurée après un pli. Rien
     /// de cela en Release.
     private func applyFixtureLaunchOptions() {
         let environment = ProcessInfo.processInfo.environment
         if let raw = environment["HC_FIXTURE_SECTION"] {
             sectionRawValue = raw
+        }
+        if environment["HC_FIXTURE_WORKOUT"] == "none" {
+            selectedWorkoutTime = nil
         }
         if environment["HC_FIXTURE_WORKOUT"] == "route" {
             if !workoutsViewModel.hasLoaded { try? workoutsViewModel.load() }

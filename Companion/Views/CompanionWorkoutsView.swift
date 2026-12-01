@@ -259,6 +259,7 @@ private struct WorkoutsList: View {
                                 CompanionWorkoutRow(workout: workout, isSelected: workout.startDate == selection)
                             }
                             .buttonStyle(.plain)
+                            .accessibilityIdentifier("workout.row")
                             if index < week.workouts.count - 1 {
                                 Divider().padding(.leading, 50)
                             }

@@ -17,6 +17,8 @@ struct WorkoutDetailView: View {
         // Le volet de détail est étroit même sur un écran large (la liste
         // en prend 260 points) : une seule colonne, marges d'écran étroit.
         .environment(\.isWideLayout, false)
+        // Tests d'interface : la séance montrée, retrouvée par son début.
+        .accessibilityIdentifier("workout.detail.\(Int(workout.startDate.timeIntervalSinceReferenceDate))")
     }
 }
 
