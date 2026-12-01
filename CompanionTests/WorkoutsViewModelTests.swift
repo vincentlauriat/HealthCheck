@@ -173,7 +173,7 @@ final class WorkoutsViewModelTests: XCTestCase {
         let now = date(11, 30, 20)
         let workouts = [date(11, 30, 7), date(11, 28, 9), date(11, 24, 18), date(11, 12, 8)].map(item)
 
-        let weeks = CompanionWorkoutWeek.grouping(workouts, now: now, calendar: calendar)
+        let weeks = WorkoutWeekSection.grouping(workouts, now: now, calendar: calendar)
 
         XCTAssertEqual(weeks.map(\.title), ["Cette semaine", "Semaine dernière",
                                              "Semaine du \(HCFormat.shortDate(date(11, 9, 0)))"])

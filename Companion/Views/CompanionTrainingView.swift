@@ -202,7 +202,7 @@ struct TrainingContent: View {
                     VStack(alignment: .leading, spacing: HCSpacing.xs) { goalFacts(goal) }
                 }
                 if let week = currentWeek {
-                    StatText("\(week.role) · \(WorkoutText.distance(week.targetKm))", systemImage: "calendar")
+                    StatText("\(week.role) · \(WorkoutFormat.distance(week.targetKm))", systemImage: "calendar")
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -212,7 +212,7 @@ struct TrainingContent: View {
 
     @ViewBuilder
     private func goalFacts(_ goal: TrainingGoalSummary) -> some View {
-        StatText(WorkoutText.distance(goal.distanceKm), systemImage: "figure.run")
+        StatText(WorkoutFormat.distance(goal.distanceKm), systemImage: "figure.run")
         StatText("D+ \(Int(goal.elevationGainM.rounded())) m", systemImage: "mountain.2.fill")
     }
 
@@ -264,7 +264,7 @@ struct TrainingContent: View {
     private func weekCard(_ week: TrainingWeekSummary) -> some View {
         VStack(alignment: .leading, spacing: HCSpacing.md) {
             SectionHeader("Cette semaine",
-                          subtitle: "\(week.role) · \(WorkoutText.distance(week.targetKm))")
+                          subtitle: "\(week.role) · \(WorkoutFormat.distance(week.targetKm))")
             sessionList(week)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .hcCard(padding: HCSpacing.md)
@@ -284,7 +284,7 @@ struct TrainingContent: View {
                             Text(week.monday.formatted(.dateTime.day().month(.wide).locale(HCFormat.locale)))
                                 .font(.callout.weight(.semibold))
                                 .foregroundStyle(.primary)
-                            Text("\(week.role) · \(WorkoutText.distance(week.targetKm)) · \(week.sessions.count) séance(s)")
+                            Text("\(week.role) · \(WorkoutFormat.distance(week.targetKm)) · \(week.sessions.count) séance(s)")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                                 .monospacedDigit()

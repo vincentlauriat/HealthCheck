@@ -45,13 +45,13 @@ struct WorkoutDetailContent: View {
                 LazyVGrid(columns: columns, alignment: .leading, spacing: HCSpacing.md) {
                     if let minutes = workout.minutes {
                         StatTile(style: MetricStyle(title: "Durée", unit: "", systemImage: "clock.fill", tint: .blue),
-                                 value: WorkoutText.duration(minutes))
+                                 value: WorkoutFormat.duration(minutes))
                     }
                     if let distance = workout.distanceKm, distance > 0 {
                         StatTile(style: .distance,
                                  value: distance.formatted(.number.precision(.fractionLength(1))))
                     }
-                    if let pace = WorkoutText.pace(workout) {
+                    if let pace = WorkoutFormat.pace(workout) {
                         StatTile(style: MetricStyle(title: "Allure", unit: "/km", systemImage: "speedometer", tint: .teal),
                                  value: PaceEngine.paceText(minutesPerKm: pace))
                     }
@@ -70,13 +70,13 @@ struct WorkoutDetailContent: View {
 
     /// « Samedi 29 novembre · 09:12 »
     private var eyebrow: String {
-        HCFormat.capitalized(HCFormat.longDate(workout.startDate)) + " · " + WorkoutText.hour(workout.startDate)
+        HCFormat.capitalized(HCFormat.longDate(workout.startDate)) + " · " + WorkoutFormat.hour(workout.startDate)
     }
 
     /// « Course · 12,4 km en 1 h 02. » — et moins quand l'export en dit moins.
     private var headline: String {
-        let distance = workout.distanceKm.flatMap { $0 > 0 ? WorkoutText.distance($0) : nil }
-        let duration = workout.minutes.map(WorkoutText.duration)
+        let distance = workout.distanceKm.flatMap { $0 > 0 ? WorkoutFormat.distance($0) : nil }
+        let duration = workout.minutes.map(WorkoutFormat.duration)
         switch (distance, duration) {
         case let (distance?, duration?): return "\(workout.label) · \(distance) en \(duration)."
         case let (distance?, nil): return "\(workout.label) · \(distance)."
@@ -137,72 +137,9 @@ struct CompanionWorkoutRow: View {
     @ViewBuilder
     private var trailingStat: some View {
         if let distance = workout.distanceKm, distance > 0 {
-            StatText(WorkoutText.distance(distance), systemImage: "location")
+            StatText(WorkoutFormat.distance(distance), systemImage: "location")
         } else if let minutes = workout.minutes {
-            StatText(WorkoutText.duration(minutes), systemImage: "clock")
+            StatText(WorkoutFormat.duration(minutes), systemImage: "clock")
         }
-    }
-}
-
-/// Une semaine de la liste des séances.
-struct CompanionWorkoutWeek: Identifiable, Equatable {
-    let weekStart: Date
-    let title: String
-    let workouts: [WorkoutItem]
-
-    var id: Date { weekStart }
-
-    /// Les séances, déjà triées de la plus récente à la plus ancienne,
-    /// groupées par semaine sans retrier — comme la liste du Mac
-    /// (`WorkoutsView.sections`), avec `now` et `calendar` en paramètres.
-    static func grouping(_ workouts: [WorkoutItem], now: Date, calendar: Calendar) -> [CompanionWorkoutWeek] {
-        let thisWeek = calendar.dateInterval(of: .weekOfYear, for: now)?.start
-        let lastWeek = thisWeek.flatMap { calendar.date(byAdding: .weekOfYear, value: -1, to: $0) }
-
-        var ordered: [Date] = []
-        var byWeek: [Date: [WorkoutItem]] = [:]
-        for workout in workouts {
-            let weekStart = calendar.dateInterval(of: .weekOfYear, for: workout.startDate)?.start ?? workout.startDate
-            if byWeek[weekStart] == nil { ordered.append(weekStart) }
-            byWeek[weekStart, default: []].append(workout)
-        }
-
-        return ordered.map { weekStart in
-            let title: String
-            if weekStart == thisWeek {
-                title = "Cette semaine"
-            } else if weekStart == lastWeek {
-                title = "Semaine dernière"
-            } else {
-                title = "Semaine du \(HCFormat.shortDate(weekStart))"
-            }
-            return CompanionWorkoutWeek(weekStart: weekStart, title: title, workouts: byWeek[weekStart] ?? [])
-        }
-    }
-}
-
-/// Formats des séances, comme `WorkoutFormat` sur le Mac.
-enum WorkoutText {
-    /// « 12,4 km »
-    static func distance(_ km: Double) -> String {
-        km.formatted(.number.precision(.fractionLength(1))) + " km"
-    }
-
-    /// « 1 h 02 », « 45 min »
-    static func duration(_ minutes: Double) -> String {
-        PaceEngine.durationText(minutes: minutes)
-    }
-
-    /// « 18:30 »
-    static func hour(_ date: Date) -> String {
-        date.formatted(.dateTime.hour().minute().locale(HCFormat.locale))
-    }
-
-    /// Minutes par kilomètre. En dessous de 500 m l'allure dit surtout
-    /// l'imprécision du GPS : on ne l'affiche pas.
-    static func pace(_ workout: WorkoutItem) -> Double? {
-        guard let distance = workout.distanceKm, distance >= 0.5,
-              let minutes = workout.minutes, minutes > 0 else { return nil }
-        return minutes / distance
     }
 }

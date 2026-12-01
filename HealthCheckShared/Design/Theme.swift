@@ -74,6 +74,13 @@ enum HCState {
         self = severity == .warning ? .caution : .neutral
     }
 
+    /// Fraîcheur d'une synchronisation, mêmes seuils sur le Mac (pied de la
+    /// barre latérale) et sur l'iPhone (envoi au Mac) : bon sous 36 h,
+    /// vigilance sous 4 jours, alerte au-delà.
+    init(syncAge age: TimeInterval) {
+        self = age < 36 * 3600 ? .good : (age < 4 * 86_400 ? .caution : .alert)
+    }
+
     var color: Color {
         switch self {
         case .good: return HCColor.good

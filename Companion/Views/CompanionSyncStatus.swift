@@ -18,8 +18,9 @@ enum CompanionSyncStatus: Equatable {
         }
     }
 
-    /// Mêmes seuils que la fraîcheur affichée par le Mac : bon sous 36 h,
-    /// vigilance sous 4 jours, alerte au-delà.
+    /// Mêmes seuils que la fraîcheur affichée par le Mac
+    /// (`HCState(syncAge:)`) : bon sous 36 h, vigilance sous 4 jours, alerte
+    /// au-delà.
     func state(relativeTo now: Date) -> HCState {
         switch self {
         case .unpaired:
@@ -27,8 +28,7 @@ enum CompanionSyncStatus: Equatable {
         case .paired(nil):
             return .caution
         case .paired(let date?):
-            let age = now.timeIntervalSince(date)
-            return age < 36 * 3600 ? .good : (age < 4 * 86_400 ? .caution : .alert)
+            return HCState(syncAge: now.timeIntervalSince(date))
         }
     }
 

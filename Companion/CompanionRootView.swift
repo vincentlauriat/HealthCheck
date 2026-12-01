@@ -152,7 +152,13 @@ enum CompanionNavigation {
     }
 
     /// L'état de scène après un retour arrière (ou une poussée) dans la pile.
-    static func state(after path: [CompanionRoute]) -> (section: CompanionSection, workout: Double?) {
+    /// Comme pour l'Accueil (`homeSection(after:current:)`), une écriture de
+    /// la pile pendant qu'un autre onglet est ouvert (la pile vide d'un
+    /// onglet construit en arrière-plan) ne change ni la section ni la
+    /// séance choisie.
+    static func state(after path: [CompanionRoute], current: CompanionSection,
+                      workout: Double?) -> (section: CompanionSection, workout: Double?) {
+        guard current.tab == .training else { return (current, workout) }
         guard path.first == .workouts else { return (.training, nil) }
         if path.count > 1, case .workout(let time) = path[1] {
             return (.workouts, time)
@@ -336,7 +342,8 @@ struct CompanionRootView: View {
                     section: section, workout: workout?.startDate.timeIntervalSinceReferenceDate)
             },
             set: { path in
-                let state = CompanionNavigation.state(after: path)
+                let state = CompanionNavigation.state(after: path, current: section,
+                                                      workout: selectedWorkoutTime)
                 sectionRawValue = state.section.rawValue
                 selectedWorkoutTime = state.workout
             }

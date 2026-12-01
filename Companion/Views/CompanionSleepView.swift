@@ -42,23 +42,6 @@ struct SleepContent: View {
 
     @Environment(\.isWideLayout) private var isWide
 
-    /// Les trois phases gardent leurs teintes du Mac (`SleepView`) : ce sont
-    /// des identités de métrique, pas des jugements. Le profond a en plus une
-    /// variante sombre : l'indigo du Mac disparaît sur un fond noir.
-    static let deepColor = Color(uiColor: UIColor { traits in
-        traits.userInterfaceStyle == .dark
-            ? UIColor(red: 0.45, green: 0.43, blue: 0.95, alpha: 1)
-            : UIColor(red: 0.22, green: 0.20, blue: 0.65, alpha: 1)
-    })
-    static let remColor = Color.purple
-    static let coreColor = Color(red: 0.45, green: 0.62, blue: 0.95)
-
-    private static let phaseColors: KeyValuePairs<String, Color> = [
-        "Profond": deepColor,
-        "REM": remColor,
-        "Léger": coreColor
-    ]
-
     var body: some View {
         VStack(alignment: .leading, spacing: HCSpacing.xl) {
             CompanionScreenHeader(section: .sleep, verdict: headline, tint: headlineTint,
@@ -98,7 +81,7 @@ struct SleepContent: View {
         case .caution: verdict = "Nuit moyenne"
         case .alert, .neutral: verdict = "Nuit courte ou agitée"
         }
-        return "\(verdict) : \(Self.formatHours(night.asleepHours)) de sommeil, score \(Int(night.score.rounded()))."
+        return "\(verdict) : \(SleepPhaseStyle.formatHours(night.asleepHours)) de sommeil, score \(Int(night.score.rounded()))."
     }
 
     private var headlineTint: Color? {
@@ -144,11 +127,11 @@ struct SleepContent: View {
                             Text("Cible 8 h").font(.caption2).foregroundStyle(.secondary)
                         }
                 }
-                .chartForegroundStyleScale(Self.phaseColors)
+                .chartForegroundStyleScale(SleepPhaseStyle.phaseColors)
                 // La lecture donne le total dormi, pas la phase sous le doigt :
                 // c'est la question qu'on se pose devant ce graphique.
                 .chartReadout(points: viewModel.nights.map { HoverPoint(date: $0.night, value: $0.asleepHours) },
-                              tint: MetricStyle.sleep.tint, format: Self.formatHours)
+                              tint: MetricStyle.sleep.tint, format: SleepPhaseStyle.formatHours)
             }
         }
     }
@@ -175,28 +158,23 @@ struct SleepContent: View {
         var tiles: [(style: MetricStyle, value: String)] = []
         if let hours = viewModel.averageHours {
             tiles.append((MetricStyle(title: "Durée", unit: "", systemImage: MetricStyle.sleep.systemImage,
-                                      tint: MetricStyle.sleep.tint), Self.formatHours(hours)))
+                                      tint: MetricStyle.sleep.tint), SleepPhaseStyle.formatHours(hours)))
         }
         if let score = viewModel.averageScore {
             tiles.append((MetricStyle(title: "Score moyen", unit: "/100", systemImage: "gauge.with.needle", tint: .indigo),
                           score.formatted(.number.precision(.fractionLength(0)))))
         }
         if let deep = viewModel.averageDeepShare {
-            tiles.append((MetricStyle(title: "Sommeil profond", unit: "", systemImage: "moon.fill", tint: Self.deepColor),
+            tiles.append((MetricStyle(title: "Sommeil profond", unit: "", systemImage: "moon.fill", tint: SleepPhaseStyle.deepColor),
                           deep.formatted(.percent.precision(.fractionLength(0)))))
         }
         if let rem = viewModel.averageRemShare {
-            tiles.append((MetricStyle(title: "Sommeil REM", unit: "", systemImage: "sparkles", tint: Self.remColor),
+            tiles.append((MetricStyle(title: "Sommeil REM", unit: "", systemImage: "sparkles", tint: SleepPhaseStyle.remColor),
                           rem.formatted(.percent.precision(.fractionLength(0)))))
         }
         return tiles
     }
 
-    /// « 7 h 42 »
-    static func formatHours(_ hours: Double) -> String {
-        let totalMinutes = Int((hours * 60).rounded())
-        return "\(totalMinutes / 60) h \(String(format: "%02d", totalMinutes % 60))"
-    }
 }
 
 /// La carte héros du sommeil sur iPhone : l'anneau et quatre faits, puis la
@@ -209,12 +187,12 @@ private struct SleepHeroCard: View {
 
     private var segments: [PhaseSegment] {
         [
-            PhaseSegment(label: "Profond", value: night.deepHours, color: SleepContent.deepColor,
-                         valueText: SleepContent.formatHours(night.deepHours)),
-            PhaseSegment(label: "REM", value: night.remHours, color: SleepContent.remColor,
-                         valueText: SleepContent.formatHours(night.remHours)),
-            PhaseSegment(label: "Léger", value: night.coreHours, color: SleepContent.coreColor,
-                         valueText: SleepContent.formatHours(night.coreHours))
+            PhaseSegment(label: "Profond", value: night.deepHours, color: SleepPhaseStyle.deepColor,
+                         valueText: SleepPhaseStyle.formatHours(night.deepHours)),
+            PhaseSegment(label: "REM", value: night.remHours, color: SleepPhaseStyle.remColor,
+                         valueText: SleepPhaseStyle.formatHours(night.remHours)),
+            PhaseSegment(label: "Léger", value: night.coreHours, color: SleepPhaseStyle.coreColor,
+                         valueText: SleepPhaseStyle.formatHours(night.coreHours))
         ]
     }
 
@@ -251,7 +229,7 @@ private struct SleepHeroCard: View {
     private var facts: some View {
         Grid(alignment: .leading, horizontalSpacing: HCSpacing.xl, verticalSpacing: HCSpacing.md) {
             GridRow {
-                fact("Durée totale", SleepContent.formatHours(night.asleepHours))
+                fact("Durée totale", SleepPhaseStyle.formatHours(night.asleepHours))
                 fact("Réveils", "\(night.awakeCount)")
             }
             GridRow {

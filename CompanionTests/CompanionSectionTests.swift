@@ -74,22 +74,35 @@ final class CompanionSectionTests: XCTestCase {
     /// Revenir en arrière défait la sélection : la séance d'abord, puis
     /// Séances — et un dépli montre alors la vue d'ensemble, pas la séance.
     func test_trainingPathState_poppingClearsSelectionThenSection() {
-        let full = CompanionNavigation.state(after: [.workouts, .workout(42)])
+        let full = CompanionNavigation.state(after: [.workouts, .workout(42)], current: .workouts, workout: nil)
         XCTAssertEqual(full.section, .workouts)
         XCTAssertEqual(full.workout, 42)
 
-        let seances = CompanionNavigation.state(after: [.workouts])
+        let seances = CompanionNavigation.state(after: [.workouts], current: .workouts, workout: 42)
         XCTAssertEqual(seances.section, .workouts)
         XCTAssertNil(seances.workout)
 
-        let root = CompanionNavigation.state(after: [])
+        let root = CompanionNavigation.state(after: [], current: .workouts, workout: nil)
         XCTAssertEqual(root.section, .training)
         XCTAssertNil(root.workout)
     }
 
+    /// La pile vide de l'onglet Entraînement, écrite pendant que l'Accueil
+    /// est ouvert, ne ramène pas la scène à Entraînement et n'oublie pas la
+    /// séance choisie.
+    func test_trainingPathState_writeWhileAnotherTabIsOpenKeepsSectionAndWorkout() {
+        let state = CompanionNavigation.state(after: [], current: .home, workout: 42)
+        XCTAssertEqual(state.section, .home)
+        XCTAssertEqual(state.workout, 42)
+
+        let trends = CompanionNavigation.state(after: [], current: .trends, workout: nil)
+        XCTAssertEqual(trends.section, .trends)
+        XCTAssertNil(trends.workout)
+    }
+
     func test_trainingPath_roundTripsThroughState() {
         for path: [CompanionRoute] in [[], [.workouts], [.workouts, .workout(7)]] {
-            let state = CompanionNavigation.state(after: path)
+            let state = CompanionNavigation.state(after: path, current: .training, workout: nil)
             XCTAssertEqual(CompanionNavigation.trainingPath(section: state.section, workout: state.workout), path)
         }
     }
@@ -143,7 +156,7 @@ final class CompanionSectionTests: XCTestCase {
     /// Revenir de la séance à la liste (pile `[.workouts]`) défait la
     /// sélection.
     func test_trainingPathState_poppingToSeancesClearsTheSelection() {
-        let state = CompanionNavigation.state(after: [.workouts])
+        let state = CompanionNavigation.state(after: [.workouts], current: .workouts, workout: 42)
         XCTAssertEqual(state.section, .workouts)
         XCTAssertNil(state.workout)
         XCTAssertEqual(CompanionNavigation.trainingPath(section: state.section, workout: state.workout), [.workouts])

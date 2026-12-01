@@ -4,6 +4,9 @@ import SwiftUI
 /// dépairage. Rien d'autre — le plan d'entraînement en cache, qui vivait ici,
 /// est passé dans l'onglet Entraînement au SP3 : l'appairage est une
 /// configuration, le plan est un contenu quotidien.
+///
+/// Même chrome que les autres écrans : sections en petites capitales,
+/// cartes, et une pastille d'état pour l'appairage et le dernier envoi.
 struct CompanionSyncView: View {
     @ObservedObject var viewModel: CompanionViewModel
     @State private var code = ""
@@ -33,68 +36,70 @@ struct CompanionSyncView: View {
 
     private var pairedContent: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 18) {
-                syncCard
+            VStack(alignment: .leading, spacing: HCSpacing.xl) {
+                VStack(alignment: .leading, spacing: HCSpacing.md) {
+                    SectionHeader("Synchronisation")
+                    syncCard
+                }
 
                 if let error = viewModel.errorMessage {
-                    warningCard(error)
+                    InlineAlert(severity: .warning, message: error)
                 }
 
-                Button("Oublier ce Mac", role: .destructive) {
-                    showUnpairConfirmation = true
+                VStack(alignment: .leading, spacing: HCSpacing.md) {
+                    SectionHeader("Appairage")
+                    Button("Oublier ce Mac", role: .destructive) {
+                        showUnpairConfirmation = true
+                    }
+                    .buttonStyle(.bordered)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .buttonStyle(.bordered)
-                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding()
+            .hcScreen()
         }
-        .background(Color(.systemGroupedBackground))
+        .background(HCColor.screenBackground)
     }
 
     private var pairingContent: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 18) {
-                VStack(alignment: .leading, spacing: 8) {
-                    Label("Appairage Mac", systemImage: "macbook.and.iphone")
-                        .font(.title3.weight(.semibold))
-                    Text("Sur votre Mac : HealthCheck > Données > carte iPhone > Appairer, puis saisissez le code ici.")
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                }
-
-                VStack(alignment: .leading, spacing: 12) {
-                    TextField("Code à 6 chiffres", text: $code)
-                        .keyboardType(.numberPad)
-                        .font(.system(.title2, design: .monospaced))
-                        .textFieldStyle(.roundedBorder)
-
-                    Button {
-                        Task { await viewModel.submitPairingCode(code) }
-                    } label: {
-                        Label("Appairer", systemImage: "link")
-                            .frame(maxWidth: .infinity)
+            VStack(alignment: .leading, spacing: HCSpacing.xl) {
+                VStack(alignment: .leading, spacing: HCSpacing.md) {
+                    SectionHeader("Appairage Mac",
+                                  subtitle: "Sur votre Mac : HealthCheck > Données > carte iPhone > Appairer, puis saisissez le code ici.") {
+                        StatusPill(text: "Non appairé", state: .neutral, systemImage: "macbook.and.iphone")
                     }
-                    .disabled(code.count != 6)
-                    .buttonStyle(.borderedProminent)
+
+                    VStack(alignment: .leading, spacing: HCSpacing.md) {
+                        TextField("Code à 6 chiffres", text: $code)
+                            .keyboardType(.numberPad)
+                            .font(.system(.title2, design: .monospaced))
+                            .textFieldStyle(.roundedBorder)
+
+                        Button {
+                            Task { await viewModel.submitPairingCode(code) }
+                        } label: {
+                            Label("Appairer", systemImage: "link")
+                                .frame(maxWidth: .infinity)
+                        }
+                        .disabled(code.count != 6)
+                        .buttonStyle(.borderedProminent)
+                    }
+                    .hcCard()
                 }
-                .padding()
-                .background(.background, in: RoundedRectangle(cornerRadius: 8))
 
                 if let error = viewModel.errorMessage {
-                    warningCard(error)
+                    InlineAlert(severity: .warning, message: error)
                 }
             }
-            .padding()
+            .hcScreen()
         }
-        .background(Color(.systemGroupedBackground))
+        .background(HCColor.screenBackground)
     }
 
     private var syncCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .firstTextBaseline) {
-                Label("Appairé", systemImage: "checkmark.circle.fill")
-                    .font(.headline)
-                    .foregroundStyle(.green)
+        VStack(alignment: .leading, spacing: HCSpacing.md) {
+            HStack(alignment: .center) {
+                StatusPill(text: "Appairé", state: .good, systemImage: "checkmark.circle.fill")
                 Spacer()
                 if viewModel.isSyncing {
                     ProgressView()
@@ -102,8 +107,11 @@ struct CompanionSyncView: View {
             }
 
             if let last = viewModel.lastSyncDate {
-                LabeledContent("Dernier envoi", value: last.formatted(.relative(presentation: .named)))
-                    .font(.callout)
+                LabeledContent("Dernier envoi") {
+                    StatusPill(text: last.formatted(.relative(presentation: .named)),
+                               state: HCState(syncAge: Date.now.timeIntervalSince(last)))
+                }
+                .font(.callout)
             }
 
             if let summary = viewModel.lastReportSummary {
@@ -120,16 +128,6 @@ struct CompanionSyncView: View {
             .disabled(viewModel.isSyncing)
             .buttonStyle(.borderedProminent)
         }
-        .padding()
-        .background(.background, in: RoundedRectangle(cornerRadius: 8))
-    }
-
-    private func warningCard(_ message: String) -> some View {
-        Label(message, systemImage: "exclamationmark.triangle")
-            .font(.callout)
-            .foregroundStyle(.orange)
-            .padding()
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
+        .hcCard()
     }
 }

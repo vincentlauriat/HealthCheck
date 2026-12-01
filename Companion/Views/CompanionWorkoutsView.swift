@@ -108,8 +108,8 @@ struct CompanionWorkoutsView: View {
         .refreshable { try? viewModel.load() }
     }
 
-    private var weeks: [CompanionWorkoutWeek] {
-        CompanionWorkoutWeek.grouping(viewModel.recentWorkouts, now: viewModel.now(), calendar: viewModel.calendar)
+    private var weeks: [WorkoutWeekSection] {
+        WorkoutWeekSection.grouping(viewModel.recentWorkouts, now: viewModel.now(), calendar: viewModel.calendar)
     }
 }
 
@@ -143,7 +143,7 @@ private struct WorkoutsOverviewContent: View {
             }
 
             if showsList && !isEmpty {
-                WorkoutsList(weeks: CompanionWorkoutWeek.grouping(viewModel.recentWorkouts, now: viewModel.now(),
+                WorkoutsList(weeks: WorkoutWeekSection.grouping(viewModel.recentWorkouts, now: viewModel.now(),
                                                                   calendar: viewModel.calendar),
                              selection: nil, onSelect: onSelect, onOverview: nil)
                     .id(WorkoutsBlock.list)
@@ -158,7 +158,7 @@ private struct WorkoutsOverviewContent: View {
         guard count > 0 else { return "Aucune séance cette semaine." }
         let sessions = count == 1 ? "1 séance" : "\(count) séances"
         var parts: [String] = []
-        if viewModel.thisWeekMinutes > 0 { parts.append(WorkoutText.duration(viewModel.thisWeekMinutes)) }
+        if viewModel.thisWeekMinutes > 0 { parts.append(WorkoutFormat.duration(viewModel.thisWeekMinutes)) }
         if viewModel.thisWeekKcal > 0 {
             parts.append(viewModel.thisWeekKcal.formatted(.number.precision(.fractionLength(0))) + " kcal")
         }
@@ -186,7 +186,7 @@ private struct WorkoutsOverviewContent: View {
         StatTile(style: MetricStyle(title: "Séances", unit: "", systemImage: "figure.run", tint: MetricStyle.exercise.tint),
                  value: "\(viewModel.thisWeekCount)", layout: .compact)
         StatTile(style: MetricStyle(title: "Durée", unit: "", systemImage: "clock.fill", tint: .blue),
-                 value: WorkoutText.duration(viewModel.thisWeekMinutes), layout: .compact)
+                 value: WorkoutFormat.duration(viewModel.thisWeekMinutes), layout: .compact)
         StatTile(style: MetricStyle(title: "Calories", unit: "kcal", systemImage: "flame.fill", tint: .red),
                  value: viewModel.thisWeekKcal.formatted(.number.precision(.fractionLength(0))), layout: .compact)
     }
@@ -223,7 +223,7 @@ private struct WorkoutsOverviewContent: View {
 /// « Vue d'ensemble » en tête revient au résumé, et la séance choisie est
 /// surlignée.
 private struct WorkoutsList: View {
-    let weeks: [CompanionWorkoutWeek]
+    let weeks: [WorkoutWeekSection]
     /// Début de la séance choisie ; `nil` sur l'écran étroit.
     let selection: Date?
     let onSelect: (WorkoutItem) -> Void
