@@ -65,11 +65,11 @@ struct CompanionSyncView: View {
             VStack(alignment: .leading, spacing: HCSpacing.xl) {
                 VStack(alignment: .leading, spacing: HCSpacing.md) {
                     SectionHeader("Appairage Mac",
-                                  subtitle: "Sur votre Mac : HealthCheck > Données > carte iPhone > Appairer, puis saisissez le code ici.") {
-                        StatusPill(text: "Non appairé", state: .neutral, systemImage: "macbook.and.iphone")
-                    }
+                                  subtitle: "Sur votre Mac : HealthCheck > Données > carte iPhone > Appairer, puis saisissez le code ici.")
 
                     VStack(alignment: .leading, spacing: HCSpacing.md) {
+                        StatusPill(text: "Non appairé", state: .neutral, systemImage: "macbook.and.iphone")
+
                         TextField("Code à 6 chiffres", text: $code)
                             .keyboardType(.numberPad)
                             .font(.system(.title2, design: .monospaced))
@@ -99,7 +99,7 @@ struct CompanionSyncView: View {
     private var syncCard: some View {
         VStack(alignment: .leading, spacing: HCSpacing.md) {
             HStack(alignment: .center) {
-                StatusPill(text: "Appairé", state: .good, systemImage: "checkmark.circle.fill")
+                StatusPill(text: "Appairé", state: .good, systemImage: "macbook.and.iphone")
                 Spacer()
                 if viewModel.isSyncing {
                     ProgressView()
