@@ -25,18 +25,25 @@ enum TrendsBlock: String, CompanionScrollAnchor, CaseIterable {
 /// les rafraîchissements.
 struct CompanionTrendsView: View {
     @ObservedObject var viewModel: TrendsViewModel
-    @State private var period: TrendPeriod = .threeMonths
+
+    /// Le sélecteur et la phrase d'en-tête lisent la période réellement
+    /// chargée, jamais un état local : un état local repartirait de sa valeur
+    /// par défaut à chaque reconstruction de l'écran (rotation, pli, retour
+    /// sur l'onglet) alors que le view model garde ses séries.
+    private var period: Binding<TrendPeriod> {
+        Binding(get: { TrendsContent.shownPeriod(loaded: viewModel.loadedPeriod) },
+                set: { try? viewModel.load(period: $0) })
+    }
 
     var body: some View {
         ScrollView {
-            TrendsContent(viewModel: viewModel, period: $period)
+            TrendsContent(viewModel: viewModel, period: period)
                 .hcScreen()
         }
         .scrollMemory(TrendsBlock.self, key: CompanionSceneStorage.scroll(.trends),
                       isReady: viewModel.hasLoaded)
-        .task { if !viewModel.hasLoaded { try? viewModel.load(period: period) } }
-        .onChange(of: period) { _, newPeriod in try? viewModel.load(period: newPeriod) }
-        .refreshable { try? viewModel.load(period: period) }
+        .task { if !viewModel.hasLoaded { try? viewModel.load(period: period.wrappedValue) } }
+        .refreshable { try? viewModel.load(period: period.wrappedValue) }
     }
 }
 
@@ -50,6 +57,12 @@ struct TrendsContent: View {
     @Binding var period: TrendPeriod
 
     @Environment(\.isWideLayout) private var isWide
+
+    /// La période affichée : celle des séries chargées, trois mois avant le
+    /// premier chargement.
+    static func shownPeriod(loaded: TrendPeriod?) -> TrendPeriod {
+        loaded ?? .threeMonths
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: HCSpacing.xl) {

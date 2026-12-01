@@ -135,9 +135,14 @@ struct TrainingContent: View {
     }
 
     private func daysToRace(_ goal: TrainingGoalSummary) -> Int {
-        let calendar = Calendar.current
-        return calendar.dateComponents([.day], from: calendar.startOfDay(for: Date()),
-                                       to: calendar.startOfDay(for: goal.raceDate)).day ?? 0
+        Self.daysToRace(goal.raceDate, now: viewModel.now(), calendar: viewModel.calendar)
+    }
+
+    /// Jours calendaires entre aujourd'hui et la course, négatif une fois
+    /// passée. L'horloge et le calendrier sont ceux du view model.
+    static func daysToRace(_ raceDate: Date, now: Date, calendar: Calendar) -> Int {
+        calendar.dateComponents([.day], from: calendar.startOfDay(for: now),
+                                to: calendar.startOfDay(for: raceDate)).day ?? 0
     }
 
     // MARK: - Plan (cache alimenté par le Mac)
@@ -174,6 +179,10 @@ struct TrainingContent: View {
             } label: {
                 Label("Actualiser", systemImage: "arrow.clockwise")
                     .labelStyle(.iconOnly)
+                    // Une icône seule : la zone de toucher fait au moins
+                    // 44 points, comme le demandent les règles d'iOS.
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.borderless)
             .accessibilityLabel("Actualiser le plan d'entraînement")

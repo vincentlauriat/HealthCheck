@@ -5,8 +5,8 @@ import SwiftUI
 /// Un iPhone pliable a deux écrans : l'extérieur, étroit comme un iPhone
 /// classique, et l'intérieur, presque carré, assez large pour deux colonnes.
 /// On ne teste jamais le modèle d'appareil : chaque écran mesure sa propre
-/// largeur. La même règle sert donc un iPad, une fenêtre partagée, ou un
-/// futur appareil, et la colonne de détail d'une `NavigationSplitView`
+/// largeur. La même règle sert donc un futur iPhone d'une autre taille, et
+/// la colonne de détail d'une `NavigationSplitView`
 /// (plus étroite que l'écran) se décide sur sa largeur à elle.
 enum CompanionLayout {
     /// En dessous, une seule colonne. Un iPhone classique en portrait fait
@@ -44,7 +44,7 @@ private struct WideLayoutMeasuredKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
-    fileprivate var isWideLayoutMeasured: Bool {
+    var isWideLayoutMeasured: Bool {
         get { self[WideLayoutMeasuredKey.self] }
         set { self[WideLayoutMeasuredKey.self] = newValue }
     }
@@ -78,9 +78,8 @@ extension View {
 }
 
 /// L'une ou l'autre vue selon la largeur mesurée plus haut par
-/// `measuringWideLayout()` ; aucune des deux avant la mesure. À poser
-/// sous `measuringWideLayout()` exclusivement : `scrollMemory` ne publie
-/// pas la mesure, et sous lui `WideOrNarrow` resterait vide.
+/// `measuringWideLayout()` ou `scrollMemory` ; aucune des deux avant la
+/// mesure.
 struct WideOrNarrow<Wide: View, Narrow: View>: View {
     @Environment(\.isWideLayout) private var isWide
     @Environment(\.isWideLayoutMeasured) private var isMeasured

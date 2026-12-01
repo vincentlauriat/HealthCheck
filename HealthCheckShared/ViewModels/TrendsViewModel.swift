@@ -90,9 +90,14 @@ final class TrendsViewModel: ObservableObject {
     /// Vrai après le premier chargement — les vues ne rechargent pas à
     /// chaque passage de section, seulement via les onChange d'import/synchro.
     @Published private(set) var hasLoaded = false
+    /// La période des séries chargées, `nil` avant le premier chargement.
+    /// L'iPhone en dérive son sélecteur : l'écran peut être reconstruit
+    /// (rotation, pli) sans que le view model, lui, ne recharge.
+    @Published private(set) var loadedPeriod: TrendPeriod?
 
     func load(period: TrendPeriod) throws {
         hasLoaded = true
+        loadedPeriod = period
         let start = period.startDate(now: now(), calendar: calendar)
         let end = now()
 

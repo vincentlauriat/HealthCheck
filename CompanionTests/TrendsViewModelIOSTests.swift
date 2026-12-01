@@ -50,6 +50,23 @@ final class TrendsViewModelIOSTests: XCTestCase {
                      "sans aucune mesure, il n'y a pas de date à annoncer")
     }
 
+    // MARK: - Période affichée
+
+    /// L'écran reconstruit (rotation, pli) relit la période chargée : le
+    /// sélecteur et la phrase d'en-tête ne retombent pas sur « 3 mois »
+    /// tant que le view model garde six mois de séries.
+    func test_shownPeriod_followsTheLoadedPeriodAcrossARebuild() throws {
+        let store = try HealthStore(path: ":memory:")
+        let now = fixedNow
+        let viewModel = TrendsViewModel(store: store, resolver: resolver, now: { now })
+        XCTAssertNil(viewModel.loadedPeriod)
+        XCTAssertEqual(TrendsContent.shownPeriod(loaded: viewModel.loadedPeriod), .threeMonths)
+
+        try viewModel.load(period: .sixMonths)
+        XCTAssertEqual(viewModel.loadedPeriod, .sixMonths)
+        XCTAssertEqual(TrendsContent.shownPeriod(loaded: viewModel.loadedPeriod), .sixMonths)
+    }
+
     // MARK: - Mention « Mesures disponibles depuis le … »
 
     private var paris: Calendar {

@@ -31,8 +31,13 @@ extension CompanionScrollAnchor {
     }
 }
 
-/// Mesure la largeur de l'écran, publie `isWideLayout` pour son contenu
-/// — comme `measuringWideLayout()` — et garde le bloc en tête dans la scène.
+/// Mesure la largeur de l'écran, publie `isWideLayout` et
+/// `isWideLayoutMeasured` pour son contenu — comme `measuringWideLayout()` —
+/// et garde le bloc en tête dans la scène.
+///
+/// Avant la mesure, l'écran est rendu transparent : les écrans lisent
+/// `isWideLayout` directement, et sur un écran large ils montreraient sinon
+/// leur mise en page étroite pendant une image.
 private struct ScrollMemory<Anchor: CompanionScrollAnchor>: ViewModifier {
     let isReady: Bool
     @SceneStorage private var stored: String?
@@ -53,6 +58,8 @@ private struct ScrollMemory<Anchor: CompanionScrollAnchor>: ViewModifier {
         content
             .scrollPosition(id: $position, anchor: .top)
             .environment(\.isWideLayout, isWide ?? false)
+            .environment(\.isWideLayoutMeasured, isWide != nil)
+            .opacity(isWide == nil ? 0 : 1)
             .onGeometryChange(for: Bool.self) { proxy in
                 CompanionLayout.isWide(width: proxy.size.width)
             } action: { wide in

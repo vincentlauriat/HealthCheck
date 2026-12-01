@@ -145,9 +145,9 @@ enum CompanionNavigation {
     }
 
     /// L'état de scène après « Voir mes séances » : la liste, toujours. Une
-    /// séance choisie plus tôt (`selectedWorkout`) n'est pas rouverte — elle
-    /// ne revient qu'avec l'onglet, une rotation ou un pli.
-    static func openingWorkoutsList(from selectedWorkout: Double?) -> (section: CompanionSection, workout: Double?) {
+    /// séance choisie plus tôt n'est pas rouverte — elle ne revient qu'avec
+    /// l'onglet, une rotation ou un pli.
+    static func openingWorkoutsList() -> (section: CompanionSection, workout: Double?) {
         (.workouts, nil)
     }
 
@@ -169,7 +169,7 @@ enum CompanionNavigation {
 
 /// Racine de l'app : des onglets sur un écran étroit (iPhone en portrait,
 /// écran extérieur d'un pliable), une barre latérale sur un écran large
-/// (iPhone en paysage, écran intérieur déplié, iPad). Le choix se fait sur la
+/// (iPhone en paysage, écran intérieur déplié). Le choix se fait sur la
 /// largeur mesurée de la fenêtre, jamais sur le modèle d'appareil ni sur la
 /// classe de taille. La section ouverte est gardée dans la scène : plier,
 /// déplier ou tourner le téléphone change la navigation, pas l'endroit où
@@ -443,7 +443,7 @@ struct CompanionRootView: View {
                 // Le lien ouvre toujours la liste : une séance choisie plus
                 // tôt ne revient qu'avec l'onglet, une rotation ou un pli.
                 CompanionTrainingView(viewModel: trainingViewModel, planViewModel: viewModel) {
-                    let state = CompanionNavigation.openingWorkoutsList(from: selectedWorkoutTime)
+                    let state = CompanionNavigation.openingWorkoutsList()
                     sectionRawValue = state.section.rawValue
                     selectedWorkoutTime = state.workout
                 }
