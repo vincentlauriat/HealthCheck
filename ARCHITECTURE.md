@@ -768,7 +768,10 @@ manuel.
   sur l'iPhone 18 Pro Max lancé en paysage (956 × 440 pt), la barre
   latérale est apparue repliée avec son bouton, et non ouverte comme le
   veut la règle des 900 pt (un seul essai ; Séances en deux volets, le
-  détail à 634 pt à côté de la liste de 260 pt, mis en page étroit).
+  détail à 634 pt à côté de la liste de 260 pt, mis en page étroit) ;
+  dans la fenêtre paysage haute de 402 pt, le pied de la barre latérale
+  ouverte (pastille « Non appairé », `safeAreaInset`) recouvre la ligne
+  Entraînement.
   Environ 3 lancements sur 35 sont restés bloqués plus de 160 s dans
   « Setting up automation session », alors que le même lancement par
   `simctl` est au repos en 40 s : c'est l'environnement, pas un échec

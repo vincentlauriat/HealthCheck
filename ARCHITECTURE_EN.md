@@ -717,7 +717,9 @@ to the Mac receiver above — HealthKit on the phone, no manual export.
   orders blocks differently); on the iPhone 18 Pro Max launched in
   landscape (956 × 440 pt) the sidebar showed collapsed with its toggle,
   not open as the ≥ 900 pt rule says (one sample; Séances two panes, the
-  detail pane 634 pt beside the 260 pt list, laid out narrow). About 3 launches in 35 hung for more than
+  detail pane 634 pt beside the 260 pt list, laid out narrow); in the
+  402 pt-tall landscape window, the opened sidebar's sync footer ("Non
+  appairé" pill, `safeAreaInset`) overlaps the Entraînement row. About 3 launches in 35 hung for more than
   160 s in "Setting up automation session" while the same `simctl` launch
   idles within 40 s; they are environmental, not assertion failures.
 - **Not yet seen.** The physical fold gesture and the unfolded Duo,
