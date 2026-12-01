@@ -46,4 +46,37 @@ final class CompanionScrollMemoryTests: XCTestCase {
     func test_valueToStore_nilPositionNeverErasesTheSavedAnchor() {
         XCTAssertEqual(HomeBlock.valueToStore(after: nil, restored: true, stored: "insights"), "insights")
     }
+
+    // MARK: - Activité
+
+    func test_activityBlock_narrowRestoresEveryBlockToItself() {
+        for block in ActivityBlock.allCases {
+            XCTAssertEqual(ActivityBlock.restored(from: block.rawValue, wide: false), block)
+        }
+    }
+
+    /// L'Activité large pose les quatorze jours à côté de l'effort du jour :
+    /// pas de bloc « quatorze jours » à lui seul.
+    func test_activityBlock_historyResolvesToTheTodayRowWhenWide() {
+        XCTAssertEqual(ActivityBlock.restored(from: ActivityBlock.history.rawValue, wide: true), .today)
+        for block in ActivityBlock.allCases where block != .history {
+            XCTAssertEqual(ActivityBlock.restored(from: block.rawValue, wide: true), block)
+        }
+    }
+
+    // MARK: - Sommeil
+
+    func test_sleepBlock_narrowRestoresEveryBlockToItself() {
+        for block in SleepBlock.allCases {
+            XCTAssertEqual(SleepBlock.restored(from: block.rawValue, wide: false), block)
+        }
+    }
+
+    /// Le Sommeil large pose les moyennes à côté de la dernière nuit.
+    func test_sleepBlock_averagesResolveToTheLastNightRowWhenWide() {
+        XCTAssertEqual(SleepBlock.restored(from: SleepBlock.averages.rawValue, wide: true), .lastNight)
+        for block in SleepBlock.allCases where block != .averages {
+            XCTAssertEqual(SleepBlock.restored(from: block.rawValue, wide: true), block)
+        }
+    }
 }

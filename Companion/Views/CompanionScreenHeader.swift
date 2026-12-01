@@ -10,18 +10,21 @@ struct CompanionScreenHeader: View {
     /// Ajoute à la date la fraîcheur de l'envoi au Mac (« Mac · il y a
     /// 2 heures »). L'Accueil seul la montre.
     var showsSyncStatus = false
+    /// Remplace la date du jour quand l'écran parle d'un autre jour (le
+    /// Sommeil montre la date de la nuit).
+    var eyebrow: String? = nil
 
     @Environment(\.companionSyncStatus) private var syncStatus
 
     var body: some View {
         TimelineView(.everyMinute) { context in
-            ScreenHeader(eyebrow: eyebrow(at: context.date),
+            ScreenHeader(eyebrow: eyebrow ?? todayEyebrow(at: context.date),
                          title: verdict ?? section.title,
                          tint: tint)
         }
     }
 
-    private func eyebrow(at now: Date) -> String {
+    private func todayEyebrow(at now: Date) -> String {
         let date = HCFormat.longDate(now)
         return showsSyncStatus ? "\(date) · \(syncStatus.text(relativeTo: now))" : date
     }

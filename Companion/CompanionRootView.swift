@@ -149,6 +149,16 @@ struct CompanionRootView: View {
                 }
         }
         .environment(\.companionSyncStatus, syncStatus)
+#if DEBUG
+        // Captures au simulateur : `simctl` ne sait pas toucher un onglet.
+        // `SIMCTL_CHILD_HC_FIXTURE_SECTION=sleep` ouvre directement la
+        // section voulue. Rien de cela en Release.
+        .onAppear {
+            if let raw = ProcessInfo.processInfo.environment["HC_FIXTURE_SECTION"] {
+                sectionRawValue = raw
+            }
+        }
+#endif
         .sheet(isPresented: $showingSettings) {
             NavigationStack {
                 CompanionSyncView(viewModel: viewModel)
