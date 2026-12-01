@@ -93,4 +93,50 @@ final class CompanionSectionTests: XCTestCase {
             XCTAssertEqual(CompanionNavigation.trainingPath(section: state.section, workout: state.workout), path)
         }
     }
+
+    // MARK: - Mémoire des onglets
+
+    /// Quitter Entraînement › Séances pour l'Accueil puis revenir retrouve
+    /// Séances, pas la racine de l'onglet.
+    func test_selectingATab_restoresTheSectionLeftThere() {
+        let remembered: [CompanionSection: CompanionSection] = [.training: .workouts, .home: .home]
+        XCTAssertEqual(CompanionNavigation.section(afterSelecting: .training, current: .home,
+                                                   remembered: remembered), .workouts)
+    }
+
+    /// Toucher l'onglet déjà ouvert revient à sa racine.
+    func test_reselectingTheCurrentTab_returnsToItsRoot() {
+        let remembered: [CompanionSection: CompanionSection] = [.training: .workouts]
+        XCTAssertEqual(CompanionNavigation.section(afterSelecting: .training, current: .workouts,
+                                                   remembered: remembered), .training)
+    }
+
+    func test_selectingATab_withNothingRememberedOpensItsRoot() {
+        XCTAssertEqual(CompanionNavigation.section(afterSelecting: .sleep, current: .home, remembered: [:]), .sleep)
+    }
+
+    /// Une valeur qui n'appartient pas à l'onglet n'y est jamais ouverte.
+    func test_selectingATab_ignoresASectionOfAnotherTab() {
+        XCTAssertEqual(CompanionNavigation.section(afterSelecting: .training, current: .home,
+                                                   remembered: [.training: .trends]), .training)
+    }
+
+    func test_remembering_keepsTheLastSectionPerTab() {
+        var remembered: [CompanionSection: CompanionSection] = [:]
+        remembered = CompanionNavigation.remembering(.workouts, in: remembered)
+        remembered = CompanionNavigation.remembering(.trends, in: remembered)
+        XCTAssertEqual(remembered[.training], .workouts)
+        XCTAssertEqual(remembered[.home], .trends)
+        remembered = CompanionNavigation.remembering(.training, in: remembered)
+        XCTAssertEqual(remembered[.training], .training)
+    }
+
+    /// « Voir mes séances » ouvre la liste : une séance choisie plus tôt
+    /// n'est pas poussée par-dessus.
+    func test_workoutsLink_opensTheListWithoutAStaleSelection() {
+        let state = CompanionNavigation.state(after: [.workouts])
+        XCTAssertEqual(state.section, .workouts)
+        XCTAssertNil(state.workout)
+        XCTAssertEqual(CompanionNavigation.trainingPath(section: state.section, workout: state.workout), [.workouts])
+    }
 }

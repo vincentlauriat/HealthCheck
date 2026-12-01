@@ -38,13 +38,30 @@ enum CompanionShell: Equatable {
     case sidebar(visibleByDefault: Bool)
 }
 
+/// Vrai une fois la largeur mesurée par `measuringWideLayout()`.
+private struct WideLayoutMeasuredKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    fileprivate var isWideLayoutMeasured: Bool {
+        get { self[WideLayoutMeasuredKey.self] }
+        set { self[WideLayoutMeasuredKey.self] = newValue }
+    }
+}
+
 /// Mesure la largeur de la vue et publie `isWideLayout` pour son contenu.
+/// Tant que la largeur n'est pas mesurée, la valeur est inconnue :
+/// `WideOrNarrow` ne rend alors ni l'une ni l'autre mise en page, plutôt
+/// qu'une mise en page étroite aussitôt remplacée (qui pousserait puis
+/// retirerait la séance choisie en arrivant sur un écran large).
 private struct WideLayoutReader: ViewModifier {
-    @State private var isWide = false
+    @State private var isWide: Bool?
 
     func body(content: Content) -> some View {
         content
-            .environment(\.isWideLayout, isWide)
+            .environment(\.isWideLayout, isWide ?? false)
+            .environment(\.isWideLayoutMeasured, isWide != nil)
             .onGeometryChange(for: Bool.self) { proxy in
                 CompanionLayout.isWide(width: proxy.size.width)
             } action: { wide in
@@ -91,9 +108,10 @@ struct AdaptiveColumns<Leading: View, Trailing: View>: View {
 }
 
 /// L'une ou l'autre vue selon la largeur mesurée plus haut par
-/// `measuringWideLayout()`.
+/// `measuringWideLayout()` ; aucune des deux avant la mesure.
 struct WideOrNarrow<Wide: View, Narrow: View>: View {
     @Environment(\.isWideLayout) private var isWide
+    @Environment(\.isWideLayoutMeasured) private var isMeasured
     private let wide: Wide
     private let narrow: Narrow
 
@@ -103,6 +121,12 @@ struct WideOrNarrow<Wide: View, Narrow: View>: View {
     }
 
     var body: some View {
-        if isWide { wide } else { narrow }
+        if !isMeasured {
+            Color.clear
+        } else if isWide {
+            wide
+        } else {
+            narrow
+        }
     }
 }

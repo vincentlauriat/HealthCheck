@@ -27,8 +27,10 @@ final class WorkoutsViewModel: ObservableObject {
 
     private let store: HealthStore
     private let routeStore: RouteStore
-    private let calendar: Calendar
-    private let now: () -> Date
+    /// Le calendrier et l'horloge des calculs, lisibles par les vues qui
+    /// regroupent les séances par semaine : la même semaine que les totaux.
+    let calendar: Calendar
+    let now: () -> Date
 
     init(store: HealthStore, routeStore: RouteStore = RouteStore(), calendar: Calendar = .current, now: @escaping () -> Date = Date.init) {
         self.store = store

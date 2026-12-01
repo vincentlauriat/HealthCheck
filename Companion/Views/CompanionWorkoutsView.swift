@@ -109,7 +109,7 @@ struct CompanionWorkoutsView: View {
     }
 
     private var weeks: [CompanionWorkoutWeek] {
-        CompanionWorkoutWeek.grouping(viewModel.recentWorkouts, now: Date(), calendar: .current)
+        CompanionWorkoutWeek.grouping(viewModel.recentWorkouts, now: viewModel.now(), calendar: viewModel.calendar)
     }
 }
 
@@ -143,8 +143,8 @@ private struct WorkoutsOverviewContent: View {
             }
 
             if showsList && !isEmpty {
-                WorkoutsList(weeks: CompanionWorkoutWeek.grouping(viewModel.recentWorkouts, now: Date(),
-                                                                  calendar: .current),
+                WorkoutsList(weeks: CompanionWorkoutWeek.grouping(viewModel.recentWorkouts, now: viewModel.now(),
+                                                                  calendar: viewModel.calendar),
                              selection: nil, onSelect: onSelect, onOverview: nil)
                     .id(WorkoutsBlock.list)
             }

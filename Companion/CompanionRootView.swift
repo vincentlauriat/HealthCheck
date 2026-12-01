@@ -97,7 +97,29 @@ enum CompanionNavigation {
         return [.workouts] + (workout.map { [.workout($0)] } ?? [])
     }
 
+    /// La section qu'ouvre le choix d'un onglet. Revenir à un onglet
+    /// retrouve la section qu'on y avait laissée (Entraînement › Séances) ;
+    /// toucher l'onglet déjà ouvert revient à sa racine, comme partout sur
+    /// iOS.
+    static func section(afterSelecting tab: CompanionSection, current: CompanionSection,
+                        remembered: [CompanionSection: CompanionSection]) -> CompanionSection {
+        guard tab != current.tab else { return tab }
+        if let kept = remembered[tab], kept.tab == tab { return kept }
+        return tab
+    }
+
+    /// La mémoire des onglets après l'affichage de `section` : la dernière
+    /// section vue dans chaque onglet.
+    static func remembering(_ section: CompanionSection,
+                            in remembered: [CompanionSection: CompanionSection]) -> [CompanionSection: CompanionSection] {
+        var updated = remembered
+        updated[section.tab] = section
+        return updated
+    }
+
     /// L'état de scène après un retour arrière (ou une poussée) dans la pile.
+    /// « Voir mes séances » est la pile `[.workouts]` : il ouvre toujours la
+    /// liste, jamais une séance choisie plus tôt.
     static func state(after path: [CompanionRoute]) -> (section: CompanionSection, workout: Double?) {
         guard path.first == .workouts else { return (.training, nil) }
         if path.count > 1, case .workout(let time) = path[1] {
@@ -138,6 +160,9 @@ struct CompanionRootView: View {
     /// qu'on jetterait aussitôt.
     @State private var windowWidth: CGFloat?
     @State private var columnVisibility: NavigationSplitViewVisibility = .detailOnly
+    /// La dernière section vue dans chaque onglet, pour la retrouver en
+    /// revenant à l'onglet (`CompanionNavigation.section(afterSelecting:)`).
+    @State private var rememberedSections: [CompanionSection: CompanionSection] = [:]
 
     private var section: CompanionSection {
         .restored(from: sectionRawValue)
@@ -185,6 +210,9 @@ struct CompanionRootView: View {
                 }
         }
         .environment(\.companionSyncStatus, syncStatus)
+        .onChange(of: sectionRawValue, initial: true) { _, _ in
+            rememberedSections = CompanionNavigation.remembering(section, in: rememberedSections)
+        }
         .sheet(isPresented: $showingSettings) {
             NavigationStack {
                 CompanionSyncView(viewModel: viewModel)
@@ -219,11 +247,15 @@ struct CompanionRootView: View {
     // MARK: - Écran étroit : onglets
 
     private var tabLayout: some View {
-        // Choisir un onglet remplace la section ; tant qu'on n'en choisit
-        // pas, une section de la barre latérale (Séances…) reste retenue et
-        // se retrouve en élargissant.
+        // Choisir un onglet ouvre la section qu'on y avait laissée ; tant
+        // qu'on n'en choisit pas, une section de la barre latérale
+        // (Séances…) reste retenue et se retrouve en élargissant.
         TabView(selection: Binding(get: { section.selection(in: .tabs) },
-                                   set: { sectionRawValue = $0.rawValue })) {
+                                   set: { tab in
+                                       sectionRawValue = CompanionNavigation.section(
+                                           afterSelecting: tab, current: section,
+                                           remembered: rememberedSections).rawValue
+                                   })) {
             ForEach(CompanionSection.tabs) { tab in
                 NavigationStack(path: tab == .training ? trainingPath : .constant([])) {
                     screen(for: tab)
@@ -346,8 +378,12 @@ struct CompanionRootView: View {
             case .training:
                 // Séances est une section : y aller la retient dans la scène,
                 // poussée sous des onglets, choisie dans la barre latérale.
+                // Le lien ouvre toujours la liste : une séance choisie plus
+                // tôt ne revient qu'avec l'onglet, une rotation ou un pli.
                 CompanionTrainingView(viewModel: trainingViewModel, planViewModel: viewModel) {
-                    sectionRawValue = CompanionSection.workouts.rawValue
+                    let state = CompanionNavigation.state(after: [.workouts])
+                    sectionRawValue = state.section.rawValue
+                    selectedWorkoutTime = state.workout
                 }
             case .workouts:
                 // Sous des onglets, la pile de la racine pousse la séance ;

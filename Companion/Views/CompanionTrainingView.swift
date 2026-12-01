@@ -62,8 +62,30 @@ struct TrainingContent: View {
         planViewModel.isPaired ? planViewModel.trainingPlan : nil
     }
 
-    private var hasLoadSignals: Bool {
-        viewModel.assessment != nil || viewModel.vo2MaxStatus?.trend != nil
+    private var loadColumnContent: LoadColumnContent {
+        Self.loadColumnContent(hasAssessment: viewModel.assessment != nil,
+                               hasVO2Trend: viewModel.vo2MaxStatus?.trend != nil,
+                               hasVO2Alert: viewModel.vo2MaxStatus?.alert != nil)
+    }
+
+    /// Ce que montre la colonne charge et VO₂max.
+    struct LoadColumnContent: Equatable {
+        var load: Bool
+        var vo2Card: Bool
+        /// Une alerte VO₂max sans tendance (pas assez de mesures récentes)
+        /// s'affiche seule, même sans charge calculée.
+        var vo2AlertOnly: Bool
+        var emptyState: Bool
+    }
+
+    /// Comme avant la refonte : l'état vide quand ni charge ni tendance
+    /// VO₂max n'existent, et l'alerte VO₂max dès qu'elle existe, état vide
+    /// ou pas.
+    static func loadColumnContent(hasAssessment: Bool, hasVO2Trend: Bool, hasVO2Alert: Bool) -> LoadColumnContent {
+        LoadColumnContent(load: hasAssessment,
+                          vo2Card: hasVO2Trend,
+                          vo2AlertOnly: !hasVO2Trend && hasVO2Alert,
+                          emptyState: !hasAssessment && !hasVO2Trend)
     }
 
     var body: some View {
@@ -162,15 +184,12 @@ struct TrainingContent: View {
     /// chiffres et la semaine du plan en cours.
     private func goalSummary(_ goal: TrainingGoalSummary) -> some View {
         HStack(alignment: .top, spacing: HCSpacing.xl) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("jours").hcEyebrow()
-                Text("J\u{2212}\(max(daysToRace(goal), 0))")
-                    .font(HCType.display)
-                    .monospacedDigit()
-                    .foregroundStyle(HCColor.brand)
-                    .lineLimit(1)
-                    .fixedSize()
-            }
+            Text("J\u{2212}\(max(daysToRace(goal), 0))")
+                .font(HCType.display)
+                .monospacedDigit()
+                .foregroundStyle(HCColor.brand)
+                .lineLimit(1)
+                .fixedSize()
             VStack(alignment: .leading, spacing: HCSpacing.sm) {
                 Text(goal.name)
                     .font(HCType.sectionTitle)
@@ -305,7 +324,9 @@ struct TrainingContent: View {
                 Image(systemName: isCompleted ? "checkmark.circle.fill" : "circle")
                     .font(.title3)
                     .foregroundStyle(isCompleted ? HCColor.brand : .secondary)
-                    .frame(width: 32, height: 32)
+                    // Cible de 44 points, le minimum tactile d'iOS.
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel(isCompleted ? "Marquer comme non fait" : "Marquer comme fait")
@@ -357,26 +378,25 @@ struct TrainingContent: View {
 
     @ViewBuilder
     private var loadColumn: some View {
-        if hasLoadSignals {
-            VStack(alignment: .leading, spacing: HCSpacing.lg) {
-                if let assessment = viewModel.assessment {
-                    loadCard(assessment)
-                }
-                if let status = viewModel.vo2MaxStatus {
-                    if let trend = status.trend {
-                        HomeVO2Card(trend: trend, alert: status.alert)
-                    } else if let alert = status.alert {
-                        VStack(alignment: .leading, spacing: HCSpacing.md) {
-                            SectionHeader("VO₂max")
-                            InlineAlert(alert).hcCard()
-                        }
-                    }
+        let content = loadColumnContent
+        VStack(alignment: .leading, spacing: HCSpacing.lg) {
+            if content.load, let assessment = viewModel.assessment {
+                loadCard(assessment)
+            }
+            if content.vo2Card, let status = viewModel.vo2MaxStatus, let trend = status.trend {
+                HomeVO2Card(trend: trend, alert: status.alert)
+            }
+            if content.vo2AlertOnly, let alert = viewModel.vo2MaxStatus?.alert {
+                VStack(alignment: .leading, spacing: HCSpacing.md) {
+                    SectionHeader("VO₂max")
+                    InlineAlert(alert).hcCard()
                 }
             }
-        } else {
-            EmptyState(title: "Pas encore de séance enregistrée",
-                       message: "Vos sorties apparaîtront ici dès qu'elles seront enregistrées dans Santé.",
-                       systemImage: "figure.run")
+            if content.emptyState {
+                EmptyState(title: "Pas encore de séance enregistrée",
+                           message: "Vos sorties apparaîtront ici dès qu'elles seront enregistrées dans Santé.",
+                           systemImage: "figure.run")
+            }
         }
     }
 
