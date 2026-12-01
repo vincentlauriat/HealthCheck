@@ -171,22 +171,20 @@ struct HomeVO2Card: View {
 
 /// Ligne de navigation vers un sous-écran (Tendances, Corrélations) : au delà
 /// de cinq onglets, iOS empilerait le reste derrière un menu « Plus ».
-struct HomeLinkRow<Destination: View>: View {
+struct HomeLinkRow: View {
     let title: String
     let systemImage: String
-    @ViewBuilder let destination: () -> Destination
+    let action: () -> Void
 
     var body: some View {
-        NavigationLink {
-            destination()
-        } label: {
+        Button(action: action) {
             HStack(spacing: HCSpacing.md) {
                 IconBadge(systemImage: systemImage, tint: HCColor.brand)
                 Text(title).font(.callout)
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.right")
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
             }
             .contentShape(Rectangle())
             .hcCard(padding: HCSpacing.md)

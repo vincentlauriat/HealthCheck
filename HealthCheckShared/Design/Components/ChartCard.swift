@@ -174,14 +174,51 @@ struct SeriesStatsStrip: View {
     var body: some View {
         if let min = values.min(), let max = values.max(), !values.isEmpty {
             let mean = values.reduce(0, +) / Double(values.count)
+#if os(macOS)
             HStack(spacing: HCSpacing.xl) {
                 stat("Min", min)
                 stat("Moyenne", mean)
                 stat("Max", max)
                 Spacer(minLength: 0)
             }
+#else
+            // Sur un iPhone, « ml/kg/min » ne tient pas trois fois sur une
+            // ligne : chaque libellé passe alors au-dessus de sa valeur, en
+            // trois colonnes égales.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: HCSpacing.xl) {
+                    stat("Min", min).fixedSize()
+                    stat("Moyenne", mean).fixedSize()
+                    stat("Max", max).fixedSize()
+                    Spacer(minLength: 0)
+                }
+                HStack(alignment: .top, spacing: HCSpacing.md) {
+                    column("Min", min)
+                    column("Moyenne", mean)
+                    column("Max", max)
+                }
+            }
+#endif
         }
     }
+
+#if !os(macOS)
+    private func column(_ label: String, _ value: Double) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(label).hcEyebrow().lineLimit(1)
+            HStack(alignment: .firstTextBaseline, spacing: 3) {
+                Text(value.formatted(.number.precision(.fractionLength(0...precision))))
+                    .font(.callout.weight(.semibold))
+                    .monospacedDigit()
+                if !unit.isEmpty {
+                    Text(unit).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                }
+            }
+            .fixedSize()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+#endif
 
     private func stat(_ label: String, _ value: Double) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 4) {

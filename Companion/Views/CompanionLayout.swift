@@ -77,36 +77,6 @@ extension View {
     }
 }
 
-/// Deux colonnes quand la place le permet, une seule sinon, dans l'ordre :
-/// d'abord `leading`, puis `trailing`. Plier ou déplier le téléphone ne
-/// change que la disposition, jamais le contenu.
-struct AdaptiveColumns<Leading: View, Trailing: View>: View {
-    @Environment(\.isWideLayout) private var isWide
-    private let leading: Leading
-    private let trailing: Trailing
-
-    init(@ViewBuilder leading: () -> Leading, @ViewBuilder trailing: () -> Trailing) {
-        self.leading = leading()
-        self.trailing = trailing()
-    }
-
-    var body: some View {
-        if isWide {
-            HStack(alignment: .top, spacing: CompanionLayout.spacing) {
-                VStack(alignment: .leading, spacing: CompanionLayout.spacing) { leading }
-                    .frame(maxWidth: .infinity, alignment: .topLeading)
-                VStack(alignment: .leading, spacing: CompanionLayout.spacing) { trailing }
-                    .frame(maxWidth: .infinity, alignment: .topLeading)
-            }
-        } else {
-            VStack(alignment: .leading, spacing: CompanionLayout.spacing) {
-                leading
-                trailing
-            }
-        }
-    }
-}
-
 /// L'une ou l'autre vue selon la largeur mesurée plus haut par
 /// `measuringWideLayout()` ; aucune des deux avant la mesure. À poser
 /// sous `measuringWideLayout()` exclusivement : `scrollMemory` ne publie

@@ -77,12 +77,15 @@ enum CompanionSceneStorage {
     }
 }
 
-/// Ce que l'onglet Entraînement empile sur un écran étroit : Séances, puis la
-/// séance choisie.
+/// Ce que les onglets empilent sur un écran étroit : sous Entraînement,
+/// Séances puis la séance choisie ; sous l'Accueil, Tendances ou
+/// Corrélations.
 enum CompanionRoute: Hashable {
     case workouts
     /// Début de la séance, en `timeIntervalSinceReferenceDate`.
     case workout(Double)
+    case trends
+    case correlations
 }
 
 /// La pile de l'onglet Entraînement se déduit de ce que la scène garde (la
@@ -95,6 +98,30 @@ enum CompanionNavigation {
     static func trainingPath(section: CompanionSection, workout: Double?) -> [CompanionRoute] {
         guard section == .workouts else { return [] }
         return [.workouts] + (workout.map { [.workout($0)] } ?? [])
+    }
+
+    /// La pile de l'onglet Accueil : Tendances ou Corrélations quand la scène
+    /// les garde. Replier le téléphone sur Tendances la retrouve poussée sous
+    /// l'Accueil, et revenir à l'onglet la rouvre.
+    static func homePath(section: CompanionSection) -> [CompanionRoute] {
+        switch section {
+        case .trends: return [.trends]
+        case .correlations: return [.correlations]
+        default: return []
+        }
+    }
+
+    /// La section après un retour arrière (ou une poussée) dans la pile de
+    /// l'Accueil : la racine de l'onglet quand la pile est vide. Une écriture
+    /// de la pile pendant qu'un autre onglet est ouvert (la pile vide d'un
+    /// onglet construit en arrière-plan) ne change pas la section.
+    static func homeSection(after path: [CompanionRoute], current: CompanionSection) -> CompanionSection {
+        guard current.tab == .home else { return current }
+        switch path.last {
+        case .trends: return .trends
+        case .correlations: return .correlations
+        default: return .home
+        }
     }
 
     /// La section qu'ouvre le choix d'un onglet. Revenir à un onglet
@@ -262,7 +289,7 @@ struct CompanionRootView: View {
                                            remembered: rememberedSections).rawValue
                                    })) {
             ForEach(CompanionSection.tabs) { tab in
-                NavigationStack(path: tab == .training ? trainingPath : .constant([])) {
+                NavigationStack(path: path(for: tab)) {
                     screen(for: tab)
                         .navigationDestination(for: CompanionRoute.self) { route in
                             switch route {
@@ -270,6 +297,10 @@ struct CompanionRootView: View {
                                 screen(for: .workouts)
                             case .workout:
                                 pushedWorkout
+                            case .trends:
+                                screen(for: .trends)
+                            case .correlations:
+                                screen(for: .correlations)
                             }
                         }
                 }
@@ -277,6 +308,22 @@ struct CompanionRootView: View {
                 .tag(tab)
             }
         }
+    }
+
+    private func path(for tab: CompanionSection) -> Binding<[CompanionRoute]> {
+        switch tab {
+        case .training: return trainingPath
+        case .home: return homePath
+        default: return .constant([])
+        }
+    }
+
+    /// La pile de l'onglet Accueil, lue et écrite dans la scène.
+    private var homePath: Binding<[CompanionRoute]> {
+        Binding(
+            get: { CompanionNavigation.homePath(section: section) },
+            set: { sectionRawValue = CompanionNavigation.homeSection(after: $0, current: section).rawValue }
+        )
     }
 
     /// La pile de l'onglet Entraînement, lue et écrite dans la scène. La
@@ -371,9 +418,12 @@ struct CompanionRootView: View {
         Group {
             switch section {
             case .home:
-                CompanionAdvisorView(viewModel: advisorViewModel, lastSyncDate: viewModel.lastSyncDate,
-                                     trendsViewModel: trendsViewModel,
-                                     correlationsViewModel: correlationsViewModel)
+                // Tendances et Corrélations sont des sections : y aller les
+                // retient dans la scène, poussées sous l'Accueil, choisies
+                // dans la barre latérale.
+                CompanionAdvisorView(viewModel: advisorViewModel, lastSyncDate: viewModel.lastSyncDate) { target in
+                    sectionRawValue = target.rawValue
+                }
                     // Sur écran large, les réglages sont dans la barre latérale.
                     .toolbar { if shell == .tabs { settingsButton } }
             case .activity:

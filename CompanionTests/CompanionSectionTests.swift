@@ -148,4 +148,46 @@ final class CompanionSectionTests: XCTestCase {
         XCTAssertNil(state.workout)
         XCTAssertEqual(CompanionNavigation.trainingPath(section: state.section, workout: state.workout), [.workouts])
     }
+
+    // MARK: - Accueil › Tendances, Corrélations
+
+    /// Replier le téléphone sur Tendances (ou y revenir par l'onglet) la
+    /// retrouve poussée sous l'Accueil, pas la racine de l'onglet.
+    func test_homePath_trendsAndCorrelationsArePushedUnderAccueil() {
+        XCTAssertEqual(CompanionNavigation.homePath(section: .trends), [.trends])
+        XCTAssertEqual(CompanionNavigation.homePath(section: .correlations), [.correlations])
+    }
+
+    func test_homePath_otherSectionsPushNothing() {
+        for section in CompanionSection.allCases where section != .trends && section != .correlations {
+            XCTAssertEqual(CompanionNavigation.homePath(section: section), [], section.rawValue)
+        }
+    }
+
+    /// Revenir de Tendances ramène à l'Accueil, pas à Entraînement.
+    func test_homeSection_poppingReturnsToAccueil() {
+        XCTAssertEqual(CompanionNavigation.homeSection(after: [], current: .trends), .home)
+    }
+
+    /// La pile vide de l'Accueil, écrite pendant que Corps est ouvert, ne
+    /// ramène pas à l'Accueil.
+    func test_homeSection_writeWhileAnotherTabIsOpenKeepsTheSection() {
+        XCTAssertEqual(CompanionNavigation.homeSection(after: [], current: .body), .body)
+        XCTAssertEqual(CompanionNavigation.homeSection(after: [], current: .workouts), .workouts)
+    }
+
+    func test_homePath_roundTripsThroughSection() {
+        for section in [CompanionSection.home, .trends, .correlations] {
+            XCTAssertEqual(CompanionNavigation.homeSection(after: CompanionNavigation.homePath(section: section), current: section), section)
+        }
+    }
+
+    /// Quitter Accueil › Tendances pour Corps puis revenir rouvre Tendances.
+    func test_selectingAccueil_reopensTheTrendsLeftThere() {
+        var remembered = CompanionNavigation.remembering(.trends, in: [:])
+        remembered = CompanionNavigation.remembering(.body, in: remembered)
+        let section = CompanionNavigation.section(afterSelecting: .home, current: .body, remembered: remembered)
+        XCTAssertEqual(section, .trends)
+        XCTAssertEqual(CompanionNavigation.homePath(section: section), [.trends])
+    }
 }

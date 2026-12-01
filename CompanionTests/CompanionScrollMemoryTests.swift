@@ -106,4 +106,62 @@ final class CompanionScrollMemoryTests: XCTestCase {
             XCTAssertEqual(WorkoutsBlock.restored(from: block.rawValue, wide: false), block)
         }
     }
+
+    // MARK: - Tendances
+
+    func test_trendsBlock_narrowRestoresEveryBlockToItself() {
+        for block in TrendsBlock.allCases {
+            XCTAssertEqual(TrendsBlock.restored(from: block.rawValue, wide: false), block)
+        }
+    }
+
+    /// Les Tendances larges vont par deux : poids à côté de la FC repos,
+    /// sommeil à côté de la VO₂ max.
+    func test_trendsBlock_rightHandCardsResolveToTheirRowWhenWide() {
+        XCTAssertEqual(TrendsBlock.restored(from: TrendsBlock.weight.rawValue, wide: true), .restingHeartRate)
+        XCTAssertEqual(TrendsBlock.restored(from: TrendsBlock.sleep.rawValue, wide: true), .vo2Max)
+        for block in [TrendsBlock.header, .restingHeartRate, .vo2Max] {
+            XCTAssertEqual(TrendsBlock.restored(from: block.rawValue, wide: true), block)
+        }
+    }
+
+    // MARK: - Corrélations
+
+    func test_correlationsBlock_narrowRestoresEveryCardToItself() {
+        XCTAssertEqual(CorrelationsBlock.restored(from: "header", wide: false), .header)
+        for index in 0..<5 {
+            XCTAssertEqual(CorrelationsBlock.restored(from: "card-\(index)", wide: false), .card(index))
+        }
+    }
+
+    /// Deux questions par rangée en large : la question de droite se
+    /// retrouve par celle de gauche.
+    func test_correlationsBlock_oddCardsResolveToTheirRowWhenWide() {
+        XCTAssertEqual(CorrelationsBlock.restored(from: "card-1", wide: true), .card(0))
+        XCTAssertEqual(CorrelationsBlock.restored(from: "card-3", wide: true), .card(2))
+        XCTAssertEqual(CorrelationsBlock.restored(from: "card-4", wide: true), .card(4))
+        XCTAssertEqual(CorrelationsBlock.restored(from: "header", wide: true), .header)
+    }
+
+    func test_correlationsBlock_unknownValueGivesNil() {
+        XCTAssertNil(CorrelationsBlock.restored(from: "card-", wide: false))
+        XCTAssertNil(CorrelationsBlock.restored(from: "card--1", wide: false))
+        XCTAssertNil(CorrelationsBlock.restored(from: "insights", wide: true))
+    }
+
+    // MARK: - Corps
+
+    func test_bodyBlock_narrowRestoresEveryBlockToItself() {
+        for block in BodyBlock.allCases {
+            XCTAssertEqual(BodyBlock.restored(from: block.rawValue, wide: false), block)
+        }
+    }
+
+    /// Le Corps large pose la composition à côté de la carte héros.
+    func test_bodyBlock_compositionResolvesToTheHeroRowWhenWide() {
+        XCTAssertEqual(BodyBlock.restored(from: BodyBlock.composition.rawValue, wide: true), .hero)
+        for block in BodyBlock.allCases where block != .composition {
+            XCTAssertEqual(BodyBlock.restored(from: block.rawValue, wide: true), block)
+        }
+    }
 }

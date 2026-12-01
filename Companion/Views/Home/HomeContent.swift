@@ -18,10 +18,9 @@ enum HomeBlock: String, CompanionScrollAnchor, CaseIterable {
 /// observations, VO₂max, liens. Large : la disposition du Mac — la phrase du
 /// jour en travers, la forme du jour à côté de la colonne « Aujourd'hui »
 /// (260 points), puis observations et semaine sur toute la largeur.
-struct HomeContent<TrendsDestination: View, CorrelationsDestination: View>: View {
+struct HomeContent: View {
     @ObservedObject var viewModel: CompanionAdvisorViewModel
-    @ViewBuilder var trendsDestination: () -> TrendsDestination
-    @ViewBuilder var correlationsDestination: () -> CorrelationsDestination
+    var open: (CompanionSection) -> Void = { _ in }
 
     @Environment(\.isWideLayout) private var isWide
 
@@ -173,10 +172,8 @@ struct HomeContent<TrendsDestination: View, CorrelationsDestination: View>: View
 
     private var links: some View {
         VStack(spacing: HCSpacing.sm) {
-            HomeLinkRow(title: "Voir mes tendances", systemImage: "chart.xyaxis.line",
-                        destination: trendsDestination)
-            HomeLinkRow(title: "Voir mes corrélations", systemImage: "chart.dots.scatter",
-                        destination: correlationsDestination)
+            HomeLinkRow(title: "Voir mes tendances", systemImage: "chart.xyaxis.line") { open(.trends) }
+            HomeLinkRow(title: "Voir mes corrélations", systemImage: "chart.dots.scatter") { open(.correlations) }
         }
     }
 }

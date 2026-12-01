@@ -75,8 +75,10 @@ final class TrendsViewModel: ObservableObject {
 
     private let store: HealthStore
     private let resolver: SourcePriorityResolver
-    private let calendar: Calendar
-    private let now: () -> Date
+    /// Lisibles par les vues, pour juger la période avec la même horloge
+    /// que le chargement.
+    let calendar: Calendar
+    let now: () -> Date
 
     init(store: HealthStore, resolver: SourcePriorityResolver, calendar: Calendar = .current, now: @escaping () -> Date = Date.init) {
         self.store = store

@@ -128,13 +128,16 @@ struct ProgressRing: View {
 struct ScoreBar: View {
     let score: Double
     var height: CGFloat = 5
+    /// Remplace la couleur d'état quand la barre mesure sans juger (la
+    /// force d'une corrélation). `nil` garde l'état du score.
+    var tint: Color? = nil
 
     var body: some View {
         GeometryReader { geo in
             ZStack(alignment: .leading) {
                 Capsule().fill(HCColor.insetFill)
                 Capsule()
-                    .fill(HCState(score: score).color)
+                    .fill(tint ?? HCState(score: score).color)
                     .frame(width: max(geo.size.width * min(max(score, 0), 100) / 100, score > 0 ? height : 0))
             }
         }

@@ -8,22 +8,15 @@ import SwiftUI
 struct CompanionAdvisorView: View {
     @ObservedObject var viewModel: CompanionAdvisorViewModel
     let lastSyncDate: Date?
-    @ObservedObject var trendsViewModel: TrendsViewModel
-    @ObservedObject var correlationsViewModel: CorrelationsViewModel
+    /// Ouvre Tendances ou Corrélations : la racine en fait la section de la
+    /// scène.
+    let open: (CompanionSection) -> Void
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         ScrollView {
-            HomeContent(viewModel: viewModel) {
-                CompanionTrendsView(viewModel: trendsViewModel)
-                    .navigationTitle("Tendances")
-                    .navigationBarTitleDisplayMode(.inline)
-            } correlationsDestination: {
-                CompanionCorrelationsView(viewModel: correlationsViewModel)
-                    .navigationTitle("Corrélations")
-                    .navigationBarTitleDisplayMode(.inline)
-            }
-            .hcScreen()
+            HomeContent(viewModel: viewModel, open: open)
+                .hcScreen()
         }
         .scrollMemory(HomeBlock.self, key: CompanionSceneStorage.scroll(.home),
                       isReady: viewModel.hasLoaded)
