@@ -15,7 +15,7 @@ struct BodyHeroCard: View {
                     Text(latest.weight.formatted(.number.precision(.fractionLength(1))))
                         .font(HCType.display)
                         .monospacedDigit()
-                    Text("kg").font(.title3).foregroundStyle(.secondary)
+                    Text("kg").font(.title3).foregroundStyle(HCColor.secondaryText)
                 }
                 VStack(alignment: .leading, spacing: HCSpacing.xs) {
                     deltaLine(viewModel.weightDelta30d, label: "sur 30 jours")
@@ -40,7 +40,7 @@ struct BodyHeroCard: View {
                         Text("\(trend.weeklyRateKg >= 0 ? "+" : "")\(trend.weeklyRateKg.formatted(.number.precision(.fractionLength(2)))) kg/semaine")
                             .font(.caption)
                             .monospacedDigit()
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(HCColor.secondaryText)
                     }
                 }
                 if let alert = viewModel.weightSafetyAlert {
@@ -63,7 +63,7 @@ struct BodyHeroCard: View {
                 Text(BodyView.signedKg(delta))
                     .font(.caption.weight(.semibold))
                     .monospacedDigit()
-                Text(label).font(.caption).foregroundStyle(.secondary)
+                Text(label).font(.caption).foregroundStyle(HCColor.secondaryText)
             }
             .foregroundStyle(delta > 0 ? HCColor.alert : HCColor.good)
         }

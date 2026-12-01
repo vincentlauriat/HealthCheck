@@ -125,7 +125,7 @@ private struct CorrelationCardView: View {
                     .fixedSize(horizontal: false, vertical: true)
                 Text(CorrelationsContent.displayReading(card.reading))
                     .font(.callout)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(HCColor.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
@@ -161,8 +161,8 @@ private struct StrengthMeter: View {
         switch abs(r) {
         case 0.6...: return .purple
         case 0.4..<0.6: return .blue
-        case 0.2..<0.4: return .teal
-        default: return .secondary
+        case 0.2..<0.4: return HCColor.brand
+        default: return HCColor.secondaryText
         }
     }
 
@@ -192,7 +192,7 @@ private struct StrengthMeter: View {
                     ForEach(Array(["faible", "modérée", "forte"].enumerated()), id: \.offset) { index, label in
                         Text(label)
                             .font(.caption2.weight(index + 1 == level ? .semibold : .regular))
-                            .foregroundStyle(index + 1 == level ? tint : Color.secondary)
+                            .foregroundStyle(index + 1 == level ? Color.primary : HCColor.secondaryText)
                             .frame(maxWidth: .infinity,
                                    alignment: index == 0 ? .leading : (index == 2 ? .trailing : .center))
                     }

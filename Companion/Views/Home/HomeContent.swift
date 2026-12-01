@@ -42,7 +42,7 @@ struct HomeContent: View {
                     ProgressView()
                     Text("Calcul en cours…")
                         .font(.callout)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(HCColor.secondaryText)
                 }
                 .frame(maxWidth: .infinity, minHeight: 180)
                 .hcCard()

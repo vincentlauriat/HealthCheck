@@ -86,66 +86,138 @@ enum HCState {
         case .good: return HCColor.good
         case .caution: return HCColor.caution
         case .alert: return HCColor.alert
-        case .neutral: return .secondary
+        case .neutral: return HCColor.secondaryText
         }
     }
 }
 
 enum HCColor {
+    /// Opacité de la teinte d'état au coin le plus dense d'une carte héros.
+    static let heroTintOpacity = 0.14
+
+    // Chaque jeton a quatre variantes : clair, sombre, et l'une et l'autre
+    // avec « Augmenter le contraste ». Les valeurs claires sont plus sombres
+    // que les couleurs système : un texte doit tenir 4,5:1 sur la carte, sur
+    // le fond d'écran, sur un bloc encastré et sur la carte héros la plus
+    // teintée (`ContrastTokensIOSTests`, `ContrastTokensMacTests`). Les
+    // teintes restent les mêmes — vert, ambre, rouge, bleu-vert — seule leur
+    // clarté bouge.
+
     /// Vert posé plutôt que le vert système, trop saturé à côté des teintes
-    /// de métriques ; chaque variante garde un contraste suffisant sur fond
-    /// clair comme sur fond sombre.
-#if os(macOS)
-    static let good = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.isDark ? NSColor(red: 0.36, green: 0.78, blue: 0.52, alpha: 1)
-                          : NSColor(red: 0.16, green: 0.60, blue: 0.38, alpha: 1)
-    })
-    static let caution = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.isDark ? NSColor(red: 0.98, green: 0.70, blue: 0.30, alpha: 1)
-                          : NSColor(red: 0.88, green: 0.54, blue: 0.08, alpha: 1)
-    })
-    static let alert = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.isDark ? NSColor(red: 0.96, green: 0.44, blue: 0.44, alpha: 1)
-                          : NSColor(red: 0.82, green: 0.24, blue: 0.26, alpha: 1)
-    })
+    /// de métriques.
+    static let goodValues = Token(light: 0x1A6E43, dark: 0x5CC785, lightHigh: 0x125834, darkHigh: 0x86E3AA)
+    /// Ambre : en clair, un ambre brûlé ; l'orange vif ne tient pas même 3:1
+    /// sur blanc.
+    static let cautionValues = Token(light: 0x925300, dark: 0xFAB34D, lightHigh: 0x774300, darkHigh: 0xFFCD80)
+    static let alertValues = Token(light: 0xB5262B, dark: 0xF87878, lightHigh: 0x941B20, darkHigh: 0xFFA3A3)
     /// La teinte de l'app : celle de l'entraînement, du plan et de la
-    /// sélection. Un seul bleu-vert, jamais deux.
-    static let brand = Color.teal
+    /// sélection. Un seul bleu-vert, jamais deux. Elle s'écrit en texte et
+    /// teinte des contrôles : elle a donc le contraste d'un texte.
+    static let brandValues = Token(light: 0x006B76, dark: 0x40C8E0, lightHigh: 0x00555E, darkHigh: 0x7FE0F0)
+    /// Texte secondaire (sous-titres, unités, eyebrows) posé sur une carte ou
+    /// sur l'écran. Le `.secondary` du système reste de mise dans les lignes
+    /// de liste sélectionnables, où il suit la surbrillance.
+    static let secondaryTextValues = Token(light: 0x606066, dark: 0xA4A4AB, lightHigh: 0x3C3C43, darkHigh: 0xD1D1D6)
+    /// Les cinq zones cardiaques, de la plus basse à la plus haute. Repères
+    /// graphiques (barre, pastille) : 3:1 sur la carte.
+    static let zoneValues: [Token] = [
+        Token(light: 0x007AFF, dark: 0x0A84FF, lightHigh: 0x0040DD, darkHigh: 0x409CFF),
+        Token(light: 0x00848F, dark: 0x40C8E0, lightHigh: 0x006A73, darkHigh: 0x5DE6FF),
+        Token(light: 0x9C7A00, dark: 0xFFD60A, lightHigh: 0x7A5E00, darkHigh: 0xFFE04D),
+        Token(light: 0xC25E00, dark: 0xFF9F0A, lightHigh: 0x9E4A00, darkHigh: 0xFFB340),
+        Token(light: 0xD70015, dark: 0xFF453A, lightHigh: 0xAD0011, darkHigh: 0xFF6961),
+    ]
+
+    static let good = goodValues.color
+    static let caution = cautionValues.color
+    static let alert = alertValues.color
+    static let brand = brandValues.color
+    static let secondaryText = secondaryTextValues.color
+    static let zones: [Color] = zoneValues.map(\.color)
+
+    /// Les quatre apparences qu'un jeton distingue.
+    enum Variant: CaseIterable {
+        case light, dark, lightHigh, darkHigh
+
+#if os(macOS)
+        /// L'apparence effective d'une vue ; « Augmenter le contraste »
+        /// donne les deux apparences `accessibilityHighContrast…`.
+        init(_ name: NSAppearance.Name?) {
+            switch name {
+            case .darkAqua?, .vibrantDark?: self = .dark
+            case .accessibilityHighContrastAqua?, .accessibilityHighContrastVibrantLight?: self = .lightHigh
+            case .accessibilityHighContrastDarkAqua?, .accessibilityHighContrastVibrantDark?: self = .darkHigh
+            default: self = .light
+            }
+        }
+#else
+        init(_ traits: UITraitCollection) {
+            let high = traits.accessibilityContrast == .high
+            if traits.userInterfaceStyle == .dark {
+                self = high ? .darkHigh : .dark
+            } else {
+                self = high ? .lightHigh : .light
+            }
+        }
+#endif
+    }
+
+    /// Les quatre valeurs sRGB (`0xRRGGBB`) d'un jeton.
+    struct Token {
+        let light: UInt32
+        let dark: UInt32
+        let lightHigh: UInt32
+        let darkHigh: UInt32
+
+        func hex(_ variant: Variant) -> UInt32 {
+            switch variant {
+            case .light: return light
+            case .dark: return dark
+            case .lightHigh: return lightHigh
+            case .darkHigh: return darkHigh
+            }
+        }
+
+        var color: Color {
+#if os(macOS)
+            Color(nsColor: NSColor(name: nil) { appearance in
+                let match = appearance.bestMatch(from: [.aqua, .darkAqua,
+                                                        .accessibilityHighContrastAqua,
+                                                        .accessibilityHighContrastDarkAqua])
+                return HCColor.platformColor(hex(Variant(match)))
+            })
+#else
+            Color(uiColor: UIColor { traits in HCColor.platformColor(hex(Variant(traits))) })
+#endif
+        }
+    }
+
+#if os(macOS)
     static let cardFill = Color(nsColor: .controlBackgroundColor)
     static let cardStroke = Color(nsColor: .separatorColor)
     static let insetFill = Color(nsColor: .quaternarySystemFill)
     /// Fond d'écran : la fenêtre macOS garde son fond par défaut.
     static let screenBackground = Color.clear
+
+
+    static func platformColor(_ hex: UInt32) -> NSColor {
+        NSColor(srgbRed: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255,
+                blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
+    }
 #else
-    static let good = adaptive(light: (0.16, 0.60, 0.38), dark: (0.36, 0.78, 0.52))
-    static let caution = adaptive(light: (0.88, 0.54, 0.08), dark: (0.98, 0.70, 0.30))
-    static let alert = adaptive(light: (0.82, 0.24, 0.26), dark: (0.96, 0.44, 0.44))
-    /// La teinte de l'app : celle de l'entraînement, du plan et de la
-    /// sélection. Un seul bleu-vert, jamais deux.
-    static let brand = Color.teal
     static let cardFill = Color(uiColor: .secondarySystemGroupedBackground)
     static let cardStroke = Color(uiColor: .separator)
     static let insetFill = Color(uiColor: .tertiarySystemFill)
     /// Fond d'écran : le fond groupé d'iOS, sur lequel les cartes ressortent.
     static let screenBackground = Color(uiColor: .systemGroupedBackground)
 
-    private static func adaptive(light: (CGFloat, CGFloat, CGFloat),
-                                 dark: (CGFloat, CGFloat, CGFloat)) -> Color {
-        Color(uiColor: UIColor { traits in
-            let c = traits.userInterfaceStyle == .dark ? dark : light
-            return UIColor(red: c.0, green: c.1, blue: c.2, alpha: 1)
-        })
-    }
-#endif
-}
 
-#if os(macOS)
-private extension NSAppearance {
-    var isDark: Bool {
-        bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+    static func platformColor(_ hex: UInt32) -> UIColor {
+        UIColor(red: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255,
+                blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
     }
-}
 #endif
+}
 
 enum HCFormat {
     static let locale = Locale(identifier: "fr_FR")
@@ -229,7 +301,7 @@ private struct HCCardModifier: ViewModifier {
                 shape.fill(HCColor.cardFill)
                 if let tint {
                     shape.fill(
-                        LinearGradient(colors: [tint.opacity(0.14), tint.opacity(0.02)],
+                        LinearGradient(colors: [tint.opacity(HCColor.heroTintOpacity), tint.opacity(0.02)],
                                        startPoint: .topLeading, endPoint: .bottomTrailing)
                     )
                 }
@@ -276,7 +348,7 @@ extension View {
         self.font(HCType.eyebrow)
             .textCase(.uppercase)
             .tracking(0.8)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(HCColor.secondaryText)
     }
 }
 

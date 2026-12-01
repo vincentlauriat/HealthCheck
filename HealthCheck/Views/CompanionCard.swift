@@ -13,12 +13,12 @@ struct CompanionCard: View {
             VStack(alignment: .leading, spacing: HCSpacing.xs) {
                 Text("iPhone").font(.headline)
                 Text("Synchronisation directe depuis votre iPhone (réseau local)")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.caption).foregroundStyle(HCColor.secondaryText)
 
                 if let code = viewModel.pairingCode {
                     VStack(alignment: .leading, spacing: HCSpacing.sm) {
                         Text("Saisissez ce code dans l'app HealthCheck Companion :")
-                            .font(.caption).foregroundStyle(.secondary)
+                            .font(.caption).foregroundStyle(HCColor.secondaryText)
                         HStack(spacing: HCSpacing.md) {
                             Text(code)
                                 .font(.system(.title, design: .monospaced).bold())
@@ -32,7 +32,7 @@ struct CompanionCard: View {
 
                 if let last = viewModel.lastSyncDate {
                     Text("Dernière synchro : \(HCFormat.relative(last))")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.caption).foregroundStyle(HCColor.secondaryText)
                 }
             }
 

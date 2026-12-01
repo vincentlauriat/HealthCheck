@@ -53,10 +53,12 @@ struct WorkoutRow: View {
 
     @ViewBuilder
     private var trailingStat: some View {
+        // `.secondary` et non `HCColor.secondaryText` : dans une `List` à
+        // sélection, le style hiérarchique suit la surbrillance de la ligne.
         if let distance = workout.distanceKm, distance > 0 {
-            StatText(WorkoutFormat.distance(distance), systemImage: "location")
+            StatText(WorkoutFormat.distance(distance), systemImage: "location", color: .secondary)
         } else if let minutes = workout.minutes {
-            StatText(WorkoutFormat.duration(minutes), systemImage: "clock")
+            StatText(WorkoutFormat.duration(minutes), systemImage: "clock", color: .secondary)
         }
     }
 }

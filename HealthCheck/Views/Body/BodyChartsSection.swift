@@ -50,7 +50,7 @@ struct BodyChartsSection: View {
                     Image(systemName: "drop.fill").foregroundStyle(.blue)
                 }
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(HCColor.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -116,7 +116,7 @@ struct BodyChartsSection: View {
     private func legendDot(color: Color, text: String) -> some View {
         HStack(spacing: 5) {
             Circle().fill(color).frame(width: 8, height: 8)
-            Text(text).font(.caption).foregroundStyle(.secondary)
+            Text(text).font(.caption).foregroundStyle(HCColor.secondaryText)
         }
     }
 

@@ -143,11 +143,11 @@ struct BodyContent: View {
                     Text(latest.weight.formatted(.number.precision(.fractionLength(1))))
                         .font(HCType.display)
                         .monospacedDigit()
-                    Text("kg").font(.title3).foregroundStyle(.secondary)
+                    Text("kg").font(.title3).foregroundStyle(HCColor.secondaryText)
                 }
                 Text("Dernière pesée le \(latest.day.formatted(.dateTime.day().month(.wide).year()))")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(HCColor.secondaryText)
                 deltaLine(viewModel.weightDelta30d, label: "sur 30 jours")
                 deltaLine(viewModel.weightDelta1y, label: "sur 1 an")
             }
@@ -168,7 +168,7 @@ struct BodyContent: View {
                     Text("\(trend.weeklyRateKg >= 0 ? "+" : "")\(trend.weeklyRateKg.formatted(.number.precision(.fractionLength(2)))) kg/semaine")
                         .font(.caption)
                         .monospacedDigit()
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(HCColor.secondaryText)
                 }
             }
 
@@ -285,7 +285,7 @@ struct BodyContent: View {
                         .foregroundStyle(state.color)
                     Text("\(trajectory.requiredWeeklyRateKg.formatted(.number.precision(.fractionLength(2)))) kg/semaine sur \(trajectory.weeksRemaining.formatted(.number.precision(.fractionLength(0)))) semaines")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(HCColor.secondaryText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
@@ -315,7 +315,7 @@ struct BodyContent: View {
                 if viewModel.snapshots.isEmpty {
                     Text("Aucune pesée sur cette période.")
                         .font(.callout)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(HCColor.secondaryText)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 } else {
                     Chart(viewModel.snapshots, id: \.day) { snapshot in

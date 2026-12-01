@@ -112,7 +112,7 @@ struct GoalHero: View {
                 if plan.longestPlannedRunKm < goal.distanceKm {
                     Text(honestLimitText)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(HCColor.secondaryText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 planExplainerDisclosure
@@ -144,13 +144,13 @@ struct GoalHero: View {
                 Text("Comment ce plan est construit").font(.caption)
                 Image(systemName: showingPlanExplainer ? "chevron.up" : "chevron.down").font(.caption2)
             }
-            .foregroundStyle(.secondary)
+            .foregroundStyle(HCColor.secondaryText)
         }
         .buttonStyle(.plain)
         if showingPlanExplainer {
             Text(planExplainerText)
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(HCColor.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }

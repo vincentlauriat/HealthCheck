@@ -18,15 +18,19 @@ final class DesignSystemIOSTests: XCTestCase {
         XCTAssertEqual(actual.2, expected.2, accuracy: 0.01, "\(label) blue", file: file, line: line)
     }
 
+    private func hex(_ value: UInt32) -> (CGFloat, CGFloat, CGFloat) {
+        (CGFloat((value >> 16) & 0xFF) / 255, CGFloat((value >> 8) & 0xFF) / 255, CGFloat(value & 0xFF) / 255)
+    }
+
     func test_stateColours_resolveDistinctLightAndDarkVariants() {
-        let expected: [(String, Color, (CGFloat, CGFloat, CGFloat), (CGFloat, CGFloat, CGFloat))] = [
-            ("good", HCColor.good, (0.16, 0.60, 0.38), (0.36, 0.78, 0.52)),
-            ("caution", HCColor.caution, (0.88, 0.54, 0.08), (0.98, 0.70, 0.30)),
-            ("alert", HCColor.alert, (0.82, 0.24, 0.26), (0.96, 0.44, 0.44)),
+        let expected: [(String, Color, UInt32, UInt32)] = [
+            ("good", HCColor.good, 0x1A6E43, 0x5CC785),
+            ("caution", HCColor.caution, 0x925300, 0xFAB34D),
+            ("alert", HCColor.alert, 0xB5262B, 0xF87878),
         ]
         for (name, color, light, dark) in expected {
-            assertRGB(rgb(color, .light), light, "\(name) light")
-            assertRGB(rgb(color, .dark), dark, "\(name) dark")
+            assertRGB(rgb(color, .light), hex(light), "\(name) light")
+            assertRGB(rgb(color, .dark), hex(dark), "\(name) dark")
         }
     }
 

@@ -86,9 +86,9 @@ struct SleepView: View {
                 }
                 RuleMark(y: .value("Cible", SleepScoreEngine.targetHours))
                     .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(HCColor.secondaryText)
                     .annotation(position: .topTrailing) {
-                        Text("Cible 8 h").font(.caption2).foregroundStyle(.secondary)
+                        Text("Cible 8 h").font(.caption2).foregroundStyle(HCColor.secondaryText)
                     }
             }
             .chartForegroundStyleScale(SleepPhaseStyle.phaseColors)

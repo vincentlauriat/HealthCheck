@@ -64,7 +64,7 @@ struct ScoreRing: View {
                 if let caption, size != .small {
                     Text(caption)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(HCColor.secondaryText)
                 }
             }
         }
@@ -109,7 +109,7 @@ struct ProgressRing: View {
                     .monospacedDigit()
                 Text(caption)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(HCColor.secondaryText)
             }
         }
         .frame(width: size.diameter, height: size.diameter)

@@ -75,7 +75,7 @@ struct VO2MaxCard: View {
                 Text(verdictLabel).font(.callout.weight(.semibold))
                 Text("Moyenne 30 jours : \(trend.recentAverage.formatted(.number.precision(.fractionLength(1)))) mL/min·kg (\(trend.delta >= 0 ? "+" : "")\(trend.delta.formatted(.number.precision(.fractionLength(1)))) vs. les 90 jours précédents)")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(HCColor.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if let alert {

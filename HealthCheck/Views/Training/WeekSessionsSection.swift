@@ -198,14 +198,14 @@ struct MatchedSessionRow: View {
                 SessionIcon(kind: matched.session.kind, highlighted: matched.isDone)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(TrainingLabels.session(matched.session.kind)).font(.callout.weight(.semibold))
-                    Text(matched.session.note).font(.caption).foregroundStyle(.secondary)
+                    Text(matched.session.note).font(.caption).foregroundStyle(HCColor.secondaryText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer()
                 VStack(alignment: .trailing, spacing: 2) {
                     Text(TrainingLabels.target(matched.session)).font(.callout.monospacedDigit())
                     Text(TrainingLabels.bpmRange(matched.session.hrRange, hrMax: hrMax, kind: matched.session.kind))
-                        .font(.caption2).foregroundStyle(.secondary)
+                        .font(.caption2).foregroundStyle(HCColor.secondaryText)
                     if let pace = paceGuide?.paceRange(for: matched.session.kind) {
                         Text(PaceEngine.paceRangeText(pace))
                             .font(.caption2.monospacedDigit()).foregroundStyle(HCColor.brand)
@@ -231,14 +231,14 @@ struct MatchedSessionRow: View {
                 Label(isExpanded ? "Masquer" : "Pourquoi ?",
                       systemImage: isExpanded ? "chevron.up" : "questionmark.circle")
                     .font(.caption2)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(HCColor.secondaryText)
             }
             .buttonStyle(.plain)
             .padding(.leading, detailIndent)
             if isExpanded {
                 Text(matched.session.rationale)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(HCColor.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.leading, detailIndent)
             }
@@ -319,7 +319,7 @@ struct ClimbCheckLine: View {
                 .font(.caption).foregroundStyle(HCColor.caution)
         case .unmeasured:
             Label("D+ non mesuré sur cette sortie (\(target) m prescrits)", systemImage: "questionmark.circle")
-                .font(.caption).foregroundStyle(.secondary)
+                .font(.caption).foregroundStyle(HCColor.secondaryText)
         }
     }
 }

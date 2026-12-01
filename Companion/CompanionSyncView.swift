@@ -127,7 +127,7 @@ struct CompanionSyncView: View {
             if let summary = viewModel.lastReportSummary {
                 Text(summary)
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(HCColor.secondaryText)
             }
 
             Button {

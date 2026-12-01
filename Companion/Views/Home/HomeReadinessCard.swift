@@ -59,7 +59,7 @@ struct HomeReadinessCard: View {
                 if readiness.components.contains(where: { $0.share != nil }) {
                     Text("Le pourcentage est la part de chaque composante dans le score, après redistribution du poids des composantes non mesurées.")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(HCColor.secondaryText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 DisclosureGroup {
@@ -68,15 +68,15 @@ struct HomeReadinessCard: View {
                     Text((try? AttributedString(markdown: HealthScoreEngine.formulaExplanation))
                          ?? AttributedString(HealthScoreEngine.formulaExplanation))
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(HCColor.secondaryText)
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.top, HCSpacing.xs)
                 } label: {
                     Text("Comment ce score est calculé")
                         .font(.caption.weight(.medium))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(HCColor.secondaryText)
                 }
-                .tint(.secondary)
+                .tint(HCColor.secondaryText)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -107,7 +107,7 @@ struct HomeReadinessCard: View {
                     .font(.headline)
                 Text("\(readiness.measuredWeight.formatted(.percent.precision(.fractionLength(0)))) de données réunies — le score s'affiche à partir de \(HealthScoreEngine.minimumMeasuredWeight.formatted(.percent.precision(.fractionLength(0)))).")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(HCColor.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }

@@ -20,7 +20,7 @@ struct SectionHeader<Trailing: View>: View {
                 if let subtitle {
                     Text(subtitle)
                         .font(.callout)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(HCColor.secondaryText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }

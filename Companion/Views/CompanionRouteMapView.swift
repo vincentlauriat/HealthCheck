@@ -29,7 +29,7 @@ struct CompanionRouteMapView: View {
             } else if parsed {
                 Label("Trace illisible.", systemImage: "map")
                     .font(.callout)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(HCColor.secondaryText)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .hcInset()
             } else {

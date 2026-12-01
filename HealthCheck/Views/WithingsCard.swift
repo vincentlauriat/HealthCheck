@@ -12,17 +12,17 @@ struct WithingsCard: View {
 
             VStack(alignment: .leading, spacing: HCSpacing.xs) {
                 Text("Withings").font(.headline)
-                Text(subtitle).font(.caption).foregroundStyle(.secondary)
+                Text(subtitle).font(.caption).foregroundStyle(HCColor.secondaryText)
 
                 if case .error(let message) = viewModel.status {
                     Text(message).font(.caption).foregroundStyle(HCColor.alert)
                 }
                 if let summary = viewModel.lastSyncSummary {
-                    Text(summary).font(.caption).foregroundStyle(.secondary)
+                    Text(summary).font(.caption).foregroundStyle(HCColor.secondaryText)
                 } else if let last = viewModel.lastSyncDate {
                     Text("Dernière synchro : \(HCFormat.relative(last))")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(HCColor.secondaryText)
                 }
             }
 
@@ -67,7 +67,7 @@ struct WithingsCard: View {
                     .buttonStyle(.borderedProminent)
             case .connecting:
                 ProgressView().controlSize(.small)
-                Text("Autorisation dans le navigateur…").font(.caption).foregroundStyle(.secondary)
+                Text("Autorisation dans le navigateur…").font(.caption).foregroundStyle(HCColor.secondaryText)
             case .connected:
                 Button("Synchroniser") { viewModel.sync() }
                     .buttonStyle(.borderedProminent)
@@ -75,7 +75,7 @@ struct WithingsCard: View {
                     .buttonStyle(.bordered)
             case .syncing:
                 ProgressView().controlSize(.small)
-                Text("Synchronisation…").font(.caption).foregroundStyle(.secondary)
+                Text("Synchronisation…").font(.caption).foregroundStyle(HCColor.secondaryText)
             }
         }
     }

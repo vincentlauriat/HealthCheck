@@ -65,7 +65,7 @@ struct StatusPill: View {
             Circle().fill(state.color).frame(width: 7, height: 7)
             Text(text).font(.caption.weight(.medium))
         }
-        .foregroundStyle(.secondary)
+        .foregroundStyle(HCColor.secondaryText)
         .padding(.horizontal, 10)
         .padding(.vertical, 5)
         .background(HCColor.insetFill, in: Capsule())
@@ -75,7 +75,7 @@ struct StatusPill: View {
 /// Étiquette courte teintée : « Fait », « hors plan », « Réaliste ».
 struct Tag: View {
     let text: String
-    var color: Color = .secondary
+    var color: Color = HCColor.secondaryText
     var systemImage: String? = nil
 
     var body: some View {
@@ -98,9 +98,9 @@ struct Tag: View {
 struct StatText: View {
     let text: String
     let systemImage: String
-    var color: Color = .secondary
+    var color: Color = HCColor.secondaryText
 
-    init(_ text: String, systemImage: String, color: Color = .secondary) {
+    init(_ text: String, systemImage: String, color: Color = HCColor.secondaryText) {
         self.text = text
         self.systemImage = systemImage
         self.color = color

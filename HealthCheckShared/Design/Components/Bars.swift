@@ -5,17 +5,24 @@ import SwiftUI
 struct ZoneBars: View {
     let minutes: [Double]
     static let names = ["Zone 1", "Zone 2", "Zone 3", "Zone 4", "Zone 5"]
-    static let colors: [Color] = [.blue, .teal, .yellow, .orange, .red]
+    static let colors: [Color] = HCColor.zones
 
     var body: some View {
         let maxMinutes = max(minutes.max() ?? 1, 1)
         VStack(alignment: .leading, spacing: HCSpacing.sm) {
             ForEach(Array(minutes.enumerated().reversed()), id: \.offset) { index, value in
                 HStack(spacing: HCSpacing.md) {
-                    Text(Self.names[min(index, Self.names.count - 1)])
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(Self.colors[min(index, Self.colors.count - 1)])
-                        .frame(width: 50, alignment: .leading)
+                    // Le nom en couleur de texte, la teinte de zone sur la
+                    // pastille et la barre : un jaune ou un bleu-vert
+                    // lisibles en texte sur blanc n'existent pas.
+                    HStack(spacing: 5) {
+                        Circle()
+                            .fill(Self.colors[min(index, Self.colors.count - 1)])
+                            .frame(width: 7, height: 7)
+                        Text(Self.names[min(index, Self.names.count - 1)])
+                            .font(.caption.weight(.semibold))
+                    }
+                    .frame(width: 62, alignment: .leading)
                     GeometryReader { geo in
                         ZStack(alignment: .leading) {
                             Capsule().fill(HCColor.insetFill)
@@ -28,7 +35,7 @@ struct ZoneBars: View {
                     Text("\(Int(value.rounded())) min")
                         .font(.caption)
                         .monospacedDigit()
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(HCColor.secondaryText)
                         .frame(width: 54, alignment: .trailing)
                 }
             }
@@ -74,7 +81,7 @@ struct PhaseBar: View {
                 ForEach(segments) { segment in
                     HStack(spacing: 5) {
                         Circle().fill(segment.color).frame(width: 8, height: 8)
-                        Text(segment.label).font(.caption).foregroundStyle(.secondary)
+                        Text(segment.label).font(.caption).foregroundStyle(HCColor.secondaryText)
                         Text(segment.valueText ?? segment.value.formatted(.number.precision(.fractionLength(1))))
                             .font(.caption.weight(.semibold))
                             .monospacedDigit()
@@ -104,7 +111,7 @@ struct PhaseBar: View {
         ForEach(segments) { segment in
             HStack(spacing: 5) {
                 Circle().fill(segment.color).frame(width: 8, height: 8)
-                Text(segment.label).font(.caption).foregroundStyle(.secondary)
+                Text(segment.label).font(.caption).foregroundStyle(HCColor.secondaryText)
                 Text(segment.valueText ?? segment.value.formatted(.number.precision(.fractionLength(1))))
                     .font(.caption.weight(.semibold))
                     .monospacedDigit()

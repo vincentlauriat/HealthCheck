@@ -213,7 +213,7 @@ private struct ChartReadoutModifier: ViewModifier {
 
     private func readout(for point: HoverPoint) -> some View {
         HStack(spacing: 6) {
-            Text(dateFormat(point.date)).foregroundStyle(.secondary)
+            Text(dateFormat(point.date)).foregroundStyle(HCColor.secondaryText)
             Text(format(point.value)).fontWeight(.semibold).monospacedDigit()
         }
         .font(.caption)
@@ -318,7 +318,7 @@ struct SeriesStatsStrip: View {
                 if !unit.isEmpty {
                     // L'unité cède la première : la colonne garde son tiers
                     // de carte, quelle que soit la longueur de « ml/kg/min ».
-                    Text(unit).font(.caption).foregroundStyle(.secondary)
+                    Text(unit).font(.caption).foregroundStyle(HCColor.secondaryText)
                         .lineLimit(1).minimumScaleFactor(0.7)
                 }
             }
@@ -334,7 +334,7 @@ struct SeriesStatsStrip: View {
                 .font(.callout.weight(.semibold))
                 .monospacedDigit()
             if !unit.isEmpty {
-                Text(unit).font(.caption).foregroundStyle(.secondary)
+                Text(unit).font(.caption).foregroundStyle(HCColor.secondaryText)
             }
         }
     }

@@ -21,7 +21,7 @@ struct PaceGuideCard: View {
                 .fixedSize(horizontal: false, vertical: true)
             Text(referenceText)
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(HCColor.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .hcCard()
@@ -97,7 +97,7 @@ struct PaceUnavailableNote: View {
               + "Le plan reste en zones cardiaques en attendant.",
               systemImage: "stopwatch")
             .font(.callout)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(HCColor.secondaryText)
             .fixedSize(horizontal: false, vertical: true)
     }
 }

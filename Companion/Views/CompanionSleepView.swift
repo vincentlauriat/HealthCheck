@@ -120,11 +120,11 @@ struct SleepContent: View {
                     }
                     RuleMark(y: .value("Cible", SleepScoreEngine.targetHours))
                         .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(HCColor.secondaryText)
                         // En haut à gauche : à droite, l'étiquette déborde de la
                         // carte d'un iPhone, au-delà des graduations.
                         .annotation(position: .top, alignment: .leading) {
-                            Text("Cible 8 h").font(.caption2).foregroundStyle(.secondary)
+                            Text("Cible 8 h").font(.caption2).foregroundStyle(HCColor.secondaryText)
                         }
                 }
                 .chartForegroundStyleScale(SleepPhaseStyle.phaseColors)

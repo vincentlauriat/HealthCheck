@@ -14,7 +14,7 @@ struct ContributorRow: View {
         HStack(alignment: .top, spacing: HCSpacing.md) {
             Image(systemName: systemImage)
                 .font(.callout)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(HCColor.secondaryText)
                 .frame(width: 20, height: 20)
             VStack(alignment: .leading, spacing: 5) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
@@ -22,7 +22,7 @@ struct ContributorRow: View {
                     if let share {
                         Text(share.formatted(.percent.precision(.fractionLength(0))))
                             .font(.caption2)
-                            .foregroundStyle(.tertiary)
+                            .foregroundStyle(HCColor.secondaryText)
                             .help("Part de cette composante dans le score, après redistribution du poids des composantes non mesurées.")
                     }
                     Spacer(minLength: 0)
@@ -36,12 +36,12 @@ struct ContributorRow: View {
                     Text(detail)
                     if let depth {
                         Text("· \(depth)")
-                            .foregroundStyle(.tertiary)
+                            .foregroundStyle(HCColor.secondaryText)
                             .help("Nombre d'échantillons derrière la valeur du jour. La moyenne se précise à mesure que la journée avance.")
                     }
                 }
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(HCColor.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -62,15 +62,15 @@ struct MissingContributorRow: View {
         HStack(alignment: .top, spacing: HCSpacing.md) {
             Image(systemName: systemImage)
                 .font(.callout)
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(HCColor.secondaryText)
                 .frame(width: 20, height: 20)
             VStack(alignment: .leading, spacing: 3) {
                 HStack {
-                    Text(name).font(.callout.weight(.medium)).foregroundStyle(.secondary)
+                    Text(name).font(.callout.weight(.medium)).foregroundStyle(HCColor.secondaryText)
                     Spacer()
                     Text("à débloquer")
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(HCColor.secondaryText)
                         .padding(.horizontal, 7)
                         .padding(.vertical, 2)
                         .background(HCColor.insetFill, in: Capsule())
@@ -83,7 +83,7 @@ struct MissingContributorRow: View {
                 }
                 Text("\(reason) · poids \(nominalWeight.formatted(.percent.precision(.fractionLength(0)))) réparti sur les autres composantes.")
                     .font(.caption2)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(HCColor.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }

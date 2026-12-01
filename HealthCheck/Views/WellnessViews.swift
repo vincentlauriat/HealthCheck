@@ -29,7 +29,7 @@ struct ReadinessCard: View {
                         .font(.headline)
                     Text("Il s'affiche à partir de \(HealthScoreEngine.minimumMeasuredWeight.formatted(.percent.precision(.fractionLength(0)))) de données réunies.")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(HCColor.secondaryText)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -57,7 +57,7 @@ struct ReadinessCard: View {
                     } label: {
                         Label("Comment le score est calculé", systemImage: "info.circle")
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(HCColor.secondaryText)
                     }
                     .buttonStyle(.plain)
                     .popover(isPresented: $showingFormula, arrowEdge: .bottom) {

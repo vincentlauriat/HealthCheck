@@ -110,7 +110,7 @@ struct TrendChartCard: View {
                             .monospacedDigit()
                         Text(style.unit)
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(HCColor.secondaryText)
                     }
                 } else {
                     IconBadge(systemImage: style.systemImage, tint: style.tint, size: 22)
@@ -165,7 +165,7 @@ struct TrendChartCard: View {
                     y: .value("Moyenne 7 j", point.value),
                     series: .value("Série", "Moyenne 7 j")
                 )
-                .foregroundStyle(.secondary)
+                .foregroundStyle(HCColor.secondaryText)
                 .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
             }
         }

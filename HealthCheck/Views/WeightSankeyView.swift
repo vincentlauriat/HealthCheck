@@ -135,7 +135,7 @@ struct WeightSankeyView: View {
             Text("\(item.node.kg.formatted(.number.precision(.fractionLength(1)))) kg · \(share.formatted(.percent.precision(.fractionLength(0))))")
                 .font(.caption2)
                 .monospacedDigit()
-                .foregroundStyle(.secondary)
+                .foregroundStyle(HCColor.secondaryText)
         }
         .frame(width: labelWidth - 8, alignment: .leading)
         .position(

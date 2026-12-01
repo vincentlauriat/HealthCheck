@@ -21,7 +21,7 @@ struct WeightGoalSheet: View {
                     Text("Définir un objectif de poids")
                 } footer: {
                     Text("La trajectoire compare le rythme de vos pesées au rythme qu'il faudrait tenir d'ici la date cible.")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(HCColor.secondaryText)
                 }
             }
             .formStyle(.grouped)

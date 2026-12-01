@@ -158,7 +158,7 @@ struct TrainingContent: View {
                 if let message = plan.message {
                     Text(message)
                         .font(.callout)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(HCColor.secondaryText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -205,7 +205,7 @@ struct TrainingContent: View {
                     .fixedSize(horizontal: false, vertical: true)
                 Text(goal.raceDate.formatted(.dateTime.day().month(.wide).year().locale(HCFormat.locale)))
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(HCColor.secondaryText)
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: HCSpacing.md) { goalFacts(goal) }
                     VStack(alignment: .leading, spacing: HCSpacing.xs) { goalFacts(goal) }
@@ -231,7 +231,7 @@ struct TrainingContent: View {
                 .font(.headline)
             Text("Actualisez le plan quand le Mac est ouvert. Le dernier plan reçu restera ensuite disponible hors ligne.")
                 .font(.callout)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(HCColor.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
             Button {
                 Task { await planViewModel.refreshTrainingPlan() }
@@ -295,11 +295,11 @@ struct TrainingContent: View {
                                 .foregroundStyle(.primary)
                             Text("\(week.role) · \(WorkoutFormat.distance(week.targetKm)) · \(week.sessions.count) séance(s)")
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(HCColor.secondaryText)
                                 .monospacedDigit()
                         }
                     }
-                    .tint(.secondary)
+                    .tint(HCColor.secondaryText)
                     .hcCard(padding: HCSpacing.md)
                 }
             }
@@ -311,7 +311,7 @@ struct TrainingContent: View {
             if week.sessions.isEmpty {
                 Text("Aucune séance cible cette semaine.")
                     .font(.callout)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(HCColor.secondaryText)
                     .frame(maxWidth: .infinity, alignment: .leading)
             } else {
                 ForEach(Array(week.sessions.enumerated()), id: \.offset) { index, session in
@@ -350,14 +350,14 @@ struct TrainingContent: View {
                 }
                 Text(session.detailText)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(HCColor.secondaryText)
                 Text(session.note)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(HCColor.secondaryText)
                 if !session.rationale.isEmpty {
                     Text(session.rationale)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(HCColor.secondaryText)
                 }
             }
             .fixedSize(horizontal: false, vertical: true)
@@ -445,7 +445,7 @@ struct TrainingContent: View {
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.right")
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(HCColor.secondaryText)
             }
             .contentShape(Rectangle())
             .hcCard(padding: HCSpacing.md)

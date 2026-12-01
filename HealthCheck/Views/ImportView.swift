@@ -31,7 +31,7 @@ struct ImportView: View {
                         systemImage: "arrow.triangle.merge"
                     )
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(HCColor.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -54,14 +54,14 @@ struct ImportView: View {
                     .controlSize(.small)
                 Text("Import en cours… \(viewModel.elementsProcessed.formatted()) éléments")
                     .font(.callout)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(HCColor.secondaryText)
                     .monospacedDigit()
             } else {
                 IconBadge(systemImage: "square.and.arrow.down.on.square",
                           tint: isTargeted ? HCColor.brand : .secondary, size: 44)
                 Text("Glissez votre export Apple Santé (.zip) ici")
                     .font(.callout)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(HCColor.secondaryText)
                 Button("Choisir un fichier…") {
                     let panel = NSOpenPanel()
                     panel.allowedContentTypes = [UTType.zip]

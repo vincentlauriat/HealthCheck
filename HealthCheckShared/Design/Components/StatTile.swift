@@ -39,7 +39,7 @@ struct StatTile: View {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text(value).font(HCType.metric).monospacedDigit()
                 if !style.unit.isEmpty {
-                    Text(style.unit).font(.subheadline).foregroundStyle(.secondary)
+                    Text(style.unit).font(.subheadline).foregroundStyle(HCColor.secondaryText)
                 }
                 Spacer(minLength: HCSpacing.sm)
                 if let delta { DeltaBadge(delta: delta).fixedSize() }
@@ -71,7 +71,7 @@ struct StatTile: View {
                 HStack(alignment: .firstTextBaseline, spacing: 3) {
                     Text(value).font(HCType.metricSmall).monospacedDigit()
                     if !style.unit.isEmpty {
-                        Text(style.unit).font(.caption).foregroundStyle(.secondary)
+                        Text(style.unit).font(.caption).foregroundStyle(HCColor.secondaryText)
                     }
                 }
             }
