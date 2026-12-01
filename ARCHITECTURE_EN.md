@@ -643,7 +643,9 @@ to the Mac receiver above — HealthKit on the phone, no manual export.
   Arithmetic to keep in mind: at exactly 900 pt the detail beside a ~320 pt
   sidebar is ~580 pt, so it uses the narrow layouts until ~920 pt (the Duo
   in landscape, 951 pt, gives ~630 pt, wide); inside Séances on the iPhone
-  in landscape the detail pane beside the 260 pt list is below 600 pt.
+  in landscape the detail pane beside the 260 pt list is below 600 pt, and
+  that pane (detail or overview) is always laid out narrow (`isWideLayout`
+  forced to `false`).
 - **Rotation and fold.** Portrait and both landscapes are supported. The
   current section (`@SceneStorage`), the selected workout and a per-screen
   scroll anchor (`scrollMemory`, one `CompanionScrollAnchor` enum per

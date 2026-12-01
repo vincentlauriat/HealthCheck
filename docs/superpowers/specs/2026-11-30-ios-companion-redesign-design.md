@@ -175,8 +175,9 @@ they are designed for. Hence (author's call, from the intent above):
   collapsed); the threshold was kept.
   Related: inside Séances on a wide window the detail pane sits beside the
   260 pt list, so on the iPhone in landscape (874 pt minus the landscape
-  safe-area insets) the workout detail pane is below 600 pt and uses its
-  narrow layout.
+  safe-area insets) the workout detail pane is below 600 pt; it is always
+  laid out narrow (`isWideLayout` forced to `false` on the pane), whatever
+  the window width.
 - iOS side columns (Home "Aujourd'hui", Séances list) are 260 pt instead of
   the Mac's 300 pt, so that hero + side column fit in ~620 pt of content.
 - Séances on wide screens is an in-screen master–detail (HStack), not a

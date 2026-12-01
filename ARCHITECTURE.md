@@ -687,7 +687,9 @@ manuel.
   pile, le détail à côté d'une barre de ~320 pt fait ~580 pt, donc il reste
   en mise en page étroite jusqu'à ~920 pt (le Duo en paysage, 951 pt, donne
   ~630 pt, large) ; dans Séances sur l'iPhone en paysage, le volet de détail
-  à côté de la liste de 260 pt est sous 600 pt.
+  à côté de la liste de 260 pt est sous 600 pt, et ce volet (détail ou vue
+  d'ensemble) est toujours mis en page étroit (`isWideLayout` forcé à
+  `false`).
 - **Rotation et pli.** Portrait et les deux paysages sont pris en charge. La
   section courante (`@SceneStorage`), la séance choisie et une ancre de
   défilement par écran (`scrollMemory`, une enum `CompanionScrollAnchor` par
