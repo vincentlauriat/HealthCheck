@@ -62,10 +62,14 @@ private struct WideLayoutReader: ViewModifier {
         content
             .environment(\.isWideLayout, isWide ?? false)
             .environment(\.isWideLayoutMeasured, isWide != nil)
-            .onGeometryChange(for: Bool.self) { proxy in
-                CompanionLayout.isWide(width: proxy.size.width)
+            // Une passe de mise en page à 0 point (la colonne de détail d'une
+            // vue scindée qu'on vient de créer, après une rotation) n'est pas
+            // une mesure : la prendre pour un écran étroit poussait la séance
+            // choisie, poussée qui restait ensuite par-dessus les deux volets.
+            .onGeometryChange(for: Bool?.self) { proxy in
+                proxy.size.width > 0 ? CompanionLayout.isWide(width: proxy.size.width) : nil
             } action: { wide in
-                isWide = wide
+                if let wide { isWide = wide }
             }
     }
 }

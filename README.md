@@ -167,7 +167,8 @@ xcodebuild test -scheme HealthCheckCompanionUITests \
 qui les passe à l'app (crochets DEBUG `HC_FIXTURE_*`, voir
 [ARCHITECTURE](ARCHITECTURE.md)). Sans base, les tests sont sautés. Ils
 couvrent : la coquille en paysage (barre latérale repliée à 600–899 points,
-ouverte à partir de 900), la séance, le défilement de l'Accueil et la
+ouverte à partir de 900, le pied de la barre latérale qui ne recouvre
+aucune ligne), la séance (gardée à côté de la liste en paysage), le défilement de l'Accueil et la
 période des Tendances gardés à la rotation, la mémoire des onglets, la
 restauration de la séance à la relance à froid, la feuille des Réglages,
 les gestes sur un graphique (glissé vertical rapide et lent, sur et hors

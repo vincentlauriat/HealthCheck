@@ -683,7 +683,10 @@ manuel.
   au-delà), utilisé par le pied de barre latérale du Mac et le statut de
   synchro de l'iPhone.
 - **Coquille pilotée par la largeur.** `CompanionRootView` mesure la largeur
-  de la fenêtre (`onGeometryChange`) et interroge
+  de la fenêtre (`onGeometryChange`, taille de la zone sûre plus les marges
+  de début et de fin : le proxy rapporte la zone sûre même derrière
+  `ignoresSafeArea()`, ce qui ramenait les 956 pt du Pro Max en paysage à
+  832 pt) et interroge
   `CompanionLayout.shell(width:)` : onglets sous 600 pt ; un
   `NavigationSplitView` à partir de 600 pt, barre latérale repliée
   (`.detailOnly`) sous 900 pt et visible à partir de 900 pt. Jamais le
@@ -695,7 +698,14 @@ manuel.
   ~630 pt, large) ; dans Séances sur l'iPhone en paysage, le volet de détail
   à côté de la liste de 260 pt est sous 600 pt, et ce volet (détail ou vue
   d'ensemble) est toujours mis en page étroit (`isWideLayout` forcé à
-  `false`).
+  `false`). Le lecteur de largeur propre à un écran (`measuringWideLayout()`)
+  ignore une passe de mise en page à 0 pt : la colonne de détail d'une vue
+  scindée tout juste construite en rapporte une après une rotation, et la
+  prendre pour un écran étroit poussait la séance choisie par-dessus les
+  deux volets. Le pied de synchronisation de la barre latérale est sous la
+  `List`, dans une `VStack`, et non dans un `safeAreaInset` : dans la
+  fenêtre paysage haute de 402 pt, la liste s'arrête au-dessus de lui au
+  lieu de défiler dessous.
 - **Rotation et pli.** Portrait et les deux paysages sont pris en charge. La
   section courante (`@SceneStorage`), la séance choisie et une ancre de
   défilement par écran (`scrollMemory`, une enum `CompanionScrollAnchor` par
@@ -758,20 +768,19 @@ manuel.
   capture jointe par état. Les identifiants ne changent ni le texte visible
   ni les étiquettes VoiceOver. Vu au simulateur : paysage gauche et droit
   sur l'iPhone 18 Pro (874 pt, barre repliée, pas d'onglets), l'iPhone 18
-  Pro Max en paysage (un lancement), rotation, mémoire des onglets,
-  restauration à la relance à froid, Réglages, gestes sur les graphiques.
-  Constats laissés ouverts : après une rotation portrait → paysage sur une
-  séance choisie, Séances montre la séance poussée en pleine largeur avec un
-  bouton retour au lieu des deux volets d'un lancement en paysage ; la
-  position de défilement de l'Accueil reste loin du haut mais tombe un bloc
-  plus bas en paysage (la mise en page large ordonne les blocs autrement) ;
-  sur l'iPhone 18 Pro Max lancé en paysage (956 × 440 pt), la barre
-  latérale est apparue repliée avec son bouton, et non ouverte comme le
-  veut la règle des 900 pt (un seul essai ; Séances en deux volets, le
-  détail à 634 pt à côté de la liste de 260 pt, mis en page étroit) ;
-  dans la fenêtre paysage haute de 402 pt, le pied de la barre latérale
-  ouverte (pastille « Non appairé », `safeAreaInset`) recouvre la ligne
-  Entraînement.
+  Pro Max en paysage (956 × 440 pt, barre ouverte ; le détail à côté fait
+  ~574 pt, donc Séances y pousse la séance), rotation sur une séance
+  choisie (deux volets, la liste à côté du détail, comme un lancement en
+  paysage), le pied de la barre latérale sous la liste à 402 pt de haut
+  (`testSidebarFooterDoesNotCoverRows`, cadres des lignes rognés à la
+  liste), mémoire des onglets, restauration à la relance à froid, Réglages,
+  gestes sur les graphiques. Constat laissé ouvert : la position de
+  défilement de l'Accueil reste loin du haut mais tombe un bloc plus bas en
+  paysage (la mise en page large ordonne les blocs autrement). Corrigés
+  après avoir été vus échouer : la rotation qui poussait la séance en pleine
+  largeur (passe à 0 pt, voir plus haut), la barre du Pro Max repliée
+  (largeur mesurée dans la zone sûre), le pied qui recouvrait la ligne
+  Entraînement (`safeAreaInset` par-dessus une liste qui déborde).
   Environ 3 lancements sur 35 sont restés bloqués plus de 160 s dans
   « Setting up automation session », alors que le même lancement par
   `simctl` est au repos en 40 s : c'est l'environnement, pas un échec

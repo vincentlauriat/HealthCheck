@@ -227,11 +227,13 @@ struct CompanionRootView: View {
         }
         .background {
             // La fenêtre entière, pas la zone sûre : en paysage, les marges
-            // latérales retireraient sinon plusieurs dizaines de points.
+            // latérales (62 points de chaque côté sur un iPhone 18) font
+            // sinon passer le Pro Max de 956 à 832 points, sous le seuil de
+            // la barre ouverte. Le proxy mesure la zone sûre même après
+            // `ignoresSafeArea()` : on y rajoute donc les marges.
             Color.clear
-                .ignoresSafeArea()
                 .onGeometryChange(for: CGFloat.self) { proxy in
-                    proxy.size.width
+                    proxy.size.width + proxy.safeAreaInsets.leading + proxy.safeAreaInsets.trailing
                 } action: { width in
                     // Visibilité et largeur dans la même transaction : à
                     // 900 points et plus, la barre est ouverte dès le premier
@@ -372,24 +374,30 @@ struct CompanionRootView: View {
 
     private var sidebarLayout: some View {
         NavigationSplitView(columnVisibility: $columnVisibility) {
-            List(selection: Binding<CompanionSection?>(get: { section },
-                                                       set: { select($0) })) {
-                Section("Aujourd'hui") {
-                    sidebarRow(.home)
-                    sidebarRow(.activity)
-                    sidebarRow(.sleep)
+            // Le pied sous la liste, pas en encart par-dessus : dans une
+            // fenêtre paysage de 402 points, la liste déborde et ses lignes
+            // passaient sous la pastille.
+            VStack(spacing: 0) {
+                List(selection: Binding<CompanionSection?>(get: { section },
+                                                           set: { select($0) })) {
+                    Section("Aujourd'hui") {
+                        sidebarRow(.home)
+                        sidebarRow(.activity)
+                        sidebarRow(.sleep)
+                    }
+                    Section("Entraînement") {
+                        sidebarRow(.training)
+                        sidebarRow(.workouts)
+                    }
+                    Section("Analyse") {
+                        sidebarRow(.trends)
+                        sidebarRow(.correlations)
+                        sidebarRow(.body)
+                    }
                 }
-                Section("Entraînement") {
-                    sidebarRow(.training)
-                    sidebarRow(.workouts)
-                }
-                Section("Analyse") {
-                    sidebarRow(.trends)
-                    sidebarRow(.correlations)
-                    sidebarRow(.body)
-                }
+                .accessibilityIdentifier("sidebar.list")
+                SyncStatusFooter()
             }
-            .safeAreaInset(edge: .bottom) { SyncStatusFooter() }
             .navigationTitle("HealthCheck")
             .toolbar { settingsButton }
         } detail: {
@@ -490,5 +498,7 @@ private struct SyncStatusFooter: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, HCSpacing.lg)
         .padding(.vertical, HCSpacing.sm)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("sidebar.syncFooter")
     }
 }

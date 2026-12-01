@@ -639,8 +639,10 @@ to the Mac receiver above — HealthKit on the phone, no manual export.
   (the Mac passes `Date.now`/`Calendar.current`, the iPhone its view model's
   clock), and `HCState(syncAge:)` (good < 36 h, caution < 4 days, else
   alert) used by the Mac sidebar footer and the iPhone sync status.
-- **Width-driven shell.** `CompanionRootView` measures the window width once
-  (`onGeometryChange`) and asks `CompanionLayout.shell(width:)`: tabs below
+- **Width-driven shell.** `CompanionRootView` measures the window width
+  (`onGeometryChange`, safe-area size plus the leading and trailing insets:
+  the proxy reports the safe area even behind `ignoresSafeArea()`, which
+  turned the Pro Max's 956 pt landscape into 832 pt) and asks `CompanionLayout.shell(width:)`: tabs below
   600 pt; a `NavigationSplitView` from 600 pt, sidebar collapsed
   (`.detailOnly`) below 900 pt and visible from 900 pt. Never the device
   model, never the size class. Screens pick narrow or wide content from
@@ -650,7 +652,12 @@ to the Mac receiver above — HealthKit on the phone, no manual export.
   in landscape, 951 pt, gives ~630 pt, wide); inside Séances on the iPhone
   in landscape the detail pane beside the 260 pt list is below 600 pt, and
   that pane (detail or overview) is always laid out narrow (`isWideLayout`
-  forced to `false`).
+  forced to `false`). A screen's own width reader (`measuringWideLayout()`)
+  ignores a 0 pt layout pass: the freshly built split view's detail column
+  reports one after a rotation, and taking it for a narrow screen pushed the
+  selected workout over the two panes. The sidebar's sync footer sits below
+  the `List` in a `VStack`, not in a `safeAreaInset`, so in the 402 pt-tall
+  landscape window the list stops above it instead of scrolling under it.
 - **Rotation and fold.** Portrait and both landscapes are supported. The
   current section (`@SceneStorage`), the selected workout and a per-screen
   scroll anchor (`scrollMemory`, one `CompanionScrollAnchor` enum per
@@ -708,18 +715,18 @@ to the Mac receiver above — HealthKit on the phone, no manual export.
   `trends.chart.<block>`), with a screenshot attached per state. Identifiers
   never change visible text or VoiceOver labels. Seen on the simulator:
   landscape left/right on the iPhone 18 Pro (874 pt, collapsed sidebar, no
-  tab bar), the iPhone 18 Pro Max in landscape (one launch), rotation,
-  tab memory, cold-launch restore, Réglages, chart gestures. Findings kept
-  open: after a portrait → landscape rotation on a selected workout, Séances
-  shows the workout pushed full width with a back button instead of the
-  two panes a landscape launch gives; the Home scroll position is kept away
-  from the top but lands one block lower in landscape (the wide layout
-  orders blocks differently); on the iPhone 18 Pro Max launched in
-  landscape (956 × 440 pt) the sidebar showed collapsed with its toggle,
-  not open as the ≥ 900 pt rule says (one sample; Séances two panes, the
-  detail pane 634 pt beside the 260 pt list, laid out narrow); in the
-  402 pt-tall landscape window, the opened sidebar's sync footer ("Non
-  appairé" pill, `safeAreaInset`) overlaps the Entraînement row. About 3 launches in 35 hung for more than
+  tab bar), the iPhone 18 Pro Max in landscape (956 × 440 pt, sidebar open; the
+  detail beside it is ~574 pt, so Séances pushes the workout inside it),
+  rotation on a selected workout (two panes, list beside the detail, as a
+  landscape launch), the sidebar footer below the list at 402 pt tall
+  (`testSidebarFooterDoesNotCoverRows`, row frames clipped to the list),
+  tab memory, cold-launch restore, Réglages, chart gestures. Finding kept
+  open: the Home scroll position is kept away from the top but lands one
+  block lower in landscape (the wide layout orders blocks differently).
+  Fixed after being seen failing: the rotation pushing the workout full
+  width (0 pt pass, see above), the Pro Max sidebar collapsed (width
+  measured inside the safe area), the footer covering the Entraînement row
+  (`safeAreaInset` over an overflowing list). About 3 launches in 35 hung for more than
   160 s in "Setting up automation session" while the same `simctl` launch
   idles within 40 s; they are environmental, not assertion failures.
 - **Not yet seen.** The physical fold gesture and the unfolded Duo,
