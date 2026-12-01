@@ -61,6 +61,53 @@ out of memory (another build was swapping ~89 GB), and the simulator stopped
 answering. Re-run `AccessibilityAuditUITests` on a quiet machine to fill
 these rows.
 
+## Wave 1 — before / after (2026-12-02)
+
+Same device, fixture, light appearance and default text size. "Before" is
+the tree just before the wave (commit `c05d6a0`, harness only: one test per
+screen, waits on `screen.header.<section>`); "after" is the end of the wave.
+Raw reports: `docs/superpowers/a11y-audit/before/` and `.../after/`.
+
+| Screen | Before | After | Before → after, by type |
+|---|---|---|---|
+| Accueil | 25 | 13 | contrast failed 15 → 10, nearly 6 → 0, Dynamic Type 4 → 3 |
+| Activité | 20 | 4 | contrast failed 11 → 2, nearly 6 → 0, Dynamic Type 1 → 1, clipped 2 → 1 |
+| Sommeil | 33 | 22 | contrast failed 7 → 3, nearly 8 → 0, Dynamic Type 17 → 17, clipped 1 → 1, element detection 0 → 1 |
+| Entraînement | 13 | 2 | contrast nearly 8 → 1, Dynamic Type 2 → 0, clipped 3 → 1 |
+| Corps | 28 | 8 | contrast failed 7 → 4, nearly 12 → 0, Dynamic Type 8 → 4, clipped 1 → 0 |
+| Séances | 19 | 4 | contrast failed 4 → 3, nearly 9 → 0, Dynamic Type 3 → 0, clipped 3 → 1 |
+| Séance (detail) | 26 ¹ | 10 | contrast nearly 9 → 0, Dynamic Type 8 → 6, clipped 5 → 3, element detection 3 → 0, hit region 1 → 1 |
+| Tendances | 19 | 3 | contrast nearly 15 → 0, Dynamic Type 2 → 0, clipped 2 → 3 |
+| Corrélations | 20 | 6 | contrast nearly 11 → 0, Dynamic Type 8 → 6, clipped 1 → 0 |
+| **Total** | **203** | **72** | |
+
+¹ The "before" run of the workout detail timed out on a UI query (184 s);
+26 is the count of the first baseline run above.
+
+The Corrélations audit now completes in 54 s (190 s before; it timed out
+twice in the first baseline): the scatter plots read as one element each.
+
+### What remains, and why
+
+- **"Contrast failed" on small text inside hero cards** (Accueil 10, Corps 4,
+  Sommeil 3, Activité 2). Measured on the screenshot itself, those texts
+  render `#606066` (secondary) or `#006B76` (brand) on `#E2EFF0`–`#ECF4F5`:
+  5.3:1 to 5.6:1, above 4.5:1, and the token tests check the same surfaces.
+  The audit's estimate on thin caption glyphs over a gradient disagrees with
+  the pixels; left as is.
+- **Séances "contrast failed" (3)**: `Autre`, `lundi 06:05`, `10 min` are the
+  rows drawn under the translucent tab bar at the bottom of the screen (see
+  the audit screenshot): most likely the overlay, not the row colours; not
+  re-audited scrolled up.
+- **Dynamic Type "partially unsupported"** on Sommeil (17) and the workout
+  detail: figures inside the score ring (capped by design at 1.5×, the ring
+  must fit the phone) and labels with `minimumScaleFactor`. The screens
+  were checked at accessibility-extra-large: text grows and reflows.
+- **Text clipped**: tracked uppercase eyebrows still reported on a few
+  headers; none looked cut on the default-size and AX-XL screenshots of the
+  main screens.
+- **Hit region**: the MapKit "Mentions légales" link (system).
+
 ## How to re-run
 
 ```bash

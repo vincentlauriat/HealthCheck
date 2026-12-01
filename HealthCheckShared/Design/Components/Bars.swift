@@ -37,8 +37,6 @@ struct ZoneBars: View {
                         }
                     }
                 }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(Self.names[min(index, Self.names.count - 1)]) : \(Int(value.rounded())) minutes")
             }
         }
     }

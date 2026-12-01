@@ -789,6 +789,53 @@ manuel.
   écouté à l'oreille, la découverte Bonjour et la livraison en arrière-plan
   demandent un appareil.
 
+### Vague d'accessibilité 1 (2026-12-01)
+
+Spécification `docs/superpowers/specs/2026-12-01-a11y-wave1-design.md`, audit
+avant/après dans `docs/superpowers/a11y-baseline-2026-12.md`.
+
+- **Jetons de contraste.** Chaque jeton `HCColor` (`good`, `caution`,
+  `alert`, `brand`, `secondaryText`, les cinq `zones` cardiaques) est un
+  `HCColor.Token` à quatre valeurs sRGB : clair, sombre, et l'une et l'autre
+  avec « Augmenter le contraste ». iOS choisit la variante d'après
+  `traits.accessibilityContrast`, macOS d'après l'apparence effective
+  (`accessibilityHighContrast(Dark)Aqua`), via `HCColor.Variant`. Les valeurs
+  claires sont plus sombres que les couleurs système (`caution` #925300,
+  `brand` #006B76, `secondaryText` #606066) : le texte atteint 4,5:1 sur la
+  carte, l'écran, un bloc encastré et la carte héros la plus teintée ; les
+  couleurs de zone atteignent 3:1. `HCContrast` (luminance WCAG, rapport et
+  composition alpha, purs) porte `ContrastTokensIOSTests` et
+  `ContrastTokensMacTests` ; un test Mac ne sait pas fabriquer une
+  `NSAppearance` contrastée (`NSAppearance(named:)` rend un Aqua ordinaire),
+  il lit donc ces variantes dans `Token.hex` et teste à part le passage du
+  nom d'apparence à la variante. `hcEyebrow()`, unités, sous-titres et
+  composants partagés utilisent `HCColor.secondaryText` ; les lignes d'une
+  `List(selection:)` gardent le `.secondary` hiérarchique, qui suit la
+  surbrillance.
+- **Dynamic Type.** Sur iOS, `HCType.display / .metric / .metricSmall` sont
+  des styles de texte (`.largeTitle`, `.title`, `.title3`, arrondis) ; le Mac
+  garde ses tailles fixes. Anneaux et pastilles suivent un facteur
+  `@ScaledMetric` borné par `HCDynamicType` (anneaux 0,85–1,5, pastilles
+  0,85–1,6). Aux tailles d'accessibilité, `SectionHeader` passe ses
+  contrôles sous le titre, `ZoneBars` la barre sous le nom et la durée, les
+  titres de tuile passent à la ligne sans limite, et les cartes héros de la
+  forme du jour et de l'effort placent le verdict sous l'anneau.
+- **VoiceOver.** Les titres de `SectionHeader` et `ScreenHeader` (et les
+  en-têtes de semaine de la liste des Séances) portent `.isHeader`.
+  `ScoreRing` et `ProgressRing` prennent un `label` obligatoire (« Score de
+  sommeil : 60 sur 100 »). `chartReadout` ajoute un
+  `accessibilityChartDescriptor` (`SeriesChartDescriptor`, graphique audio)
+  dont le résumé vient de `ChartSummary.text`, pur (période, minimum,
+  maximum, dernière valeur, sens) ; `ChartCard` nomme son graphique de son
+  titre ; les nuages de points des corrélations se lisent d'un bloc
+  (`ChartSummary.scatterLabel`).
+- **Réduire les animations.** Toute animation passe par
+  `HCMotion.animation(_:reduceMotion:)` (nil quand le réglage est actif) ;
+  les anneaux se dessinent d'emblée à leur valeur (`HCMotion.ringProgress`).
+- **Banc d'audit.** `AccessibilityAuditUITests` audite chaque écran dans son
+  propre test et attend l'identifiant `screen.header.<section>` posé par
+  `CompanionScreenHeader`, jamais un texte qui dépend de la date.
+
 ## Structure de l'interface
 
 `NavigationSplitView` à 9 sections (Accueil, Sommeil, Effort, Séances,

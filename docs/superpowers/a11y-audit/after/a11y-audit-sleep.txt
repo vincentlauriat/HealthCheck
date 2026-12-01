@@ -1,0 +1,22 @@
+dynamicType	Dynamic Type font sizes are partially unsupported	48	PROFOND	
+dynamicType	Dynamic Type font sizes are partially unsupported	48	REM	
+dynamicType	Dynamic Type font sizes are partially unsupported	48	Léger	
+dynamicType	Dynamic Type font sizes are partially unsupported	48	0 h 25	
+dynamicType	Dynamic Type font sizes are partially unsupported	48	0 h 38	
+dynamicType	Dynamic Type font sizes are partially unsupported	48	RÉVEILS	
+dynamicType	Dynamic Type font sizes are partially unsupported	48	Profond	
+dynamicType	Dynamic Type font sizes are partially unsupported	48	2 h 20	
+dynamicType	Dynamic Type font sizes are partially unsupported	48	19 %	
+dynamicType	Dynamic Type font sizes are partially unsupported	48	/ 100	
+dynamicType	Dynamic Type font sizes are unsupported	48	60	
+dynamicType	Dynamic Type font sizes are partially unsupported	48	5	
+dynamicType	Dynamic Type font sizes are partially unsupported	48	DURÉE TOTALE	
+dynamicType	Dynamic Type font sizes are partially unsupported	48	Score de sommeil	
+dynamicType	Dynamic Type font sizes are partially unsupported	48	12 %	
+dynamicType	Dynamic Type font sizes are partially unsupported	48	REM	
+dynamicType	Dynamic Type font sizes are partially unsupported	48	3 h 23	
+textClipped	Text clipped	48	SAMEDI 28 NOVEMBRE	
+contrast	Contrast failed	48	Léger	
+contrast	Contrast failed	48	MOYENNES	
+contrast	Contrast failed	48	Sur les 4 dernières nuits mesurées.	
+elementDetection	Potentially inaccessible text	-		
