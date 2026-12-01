@@ -62,18 +62,18 @@ struct TrendsContent: View {
             .id(TrendsBlock.header)
 
             if isWide {
-                Grid(horizontalSpacing: HCSpacing.lg, verticalSpacing: HCSpacing.lg) {
-                    GridRow {
-                        card(.restingHeartRate, viewModel.restingHeartRate, precision: 0)
-                        card(.weight, viewModel.weight)
-                    }
-                    .id(TrendsBlock.restingHeartRate)
-                    GridRow {
-                        card(.vo2Max, viewModel.vo2Max)
-                        card(.sleep, viewModel.sleepHours)
-                    }
-                    .id(TrendsBlock.vo2Max)
+                // Chaque rangée est un enfant direct de la pile : c'est elle
+                // que `scrollMemory` suit et retrouve.
+                row {
+                    card(.restingHeartRate, viewModel.restingHeartRate, precision: 0)
+                    card(.weight, viewModel.weight)
                 }
+                    .id(TrendsBlock.restingHeartRate)
+                row {
+                    card(.vo2Max, viewModel.vo2Max)
+                    card(.sleep, viewModel.sleepHours)
+                }
+                    .id(TrendsBlock.vo2Max)
             } else {
                 card(.restingHeartRate, viewModel.restingHeartRate, precision: 0).id(TrendsBlock.restingHeartRate)
                 card(.weight, viewModel.weight).id(TrendsBlock.weight)
@@ -155,6 +155,12 @@ struct TrendsContent: View {
     }
 
     // MARK: - Cartes
+
+    /// Deux cartes côte à côte, à la même hauteur.
+    private func row<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        HStack(alignment: .top, spacing: HCSpacing.lg) { content() }
+            .fixedSize(horizontal: false, vertical: true)
+    }
 
     private func card(_ style: MetricStyle, _ points: [TrendPoint], precision: Int = 1) -> some View {
         // En large, les deux cartes d'une rangée ont la même hauteur.
