@@ -36,4 +36,19 @@ final class CompanionSectionTests: XCTestCase {
             XCTAssertEqual(CompanionSection(rawValue: section.rawValue), section)
         }
     }
+
+    /// Plier, déplier ou tourner le téléphone reconstruit la navigation à
+    /// partir de la section gardée : elle doit se retrouver elle-même, et
+    /// s'afficher dans son onglet sous des onglets, telle quelle dans la
+    /// barre latérale.
+    func test_layoutTransition_keepsSectionAndSelection() {
+        for section in CompanionSection.allCases {
+            let restored = CompanionSection.restored(from: section.rawValue)
+            XCTAssertEqual(restored, section)
+            XCTAssertEqual(restored.selection(in: .tabs), section.tab, "\(section)")
+            XCTAssertEqual(restored.selection(in: .sidebar(visibleByDefault: false)), section, "\(section)")
+            XCTAssertEqual(restored.selection(in: .sidebar(visibleByDefault: true)), section, "\(section)")
+        }
+        XCTAssertEqual(CompanionSection.restored(from: "inconnue"), .home)
+    }
 }

@@ -11,7 +11,14 @@ struct CompanionWorkoutsView: View {
     @ObservedObject var viewModel: WorkoutsViewModel
     @State private var expandedWorkout: Date?
     /// Séance affichée dans le volet de détail ; la plus récente par défaut.
-    @State private var selectedWorkout: Date?
+    /// Gardée dans la scène par sa date de début (secondes depuis la date de
+    /// référence de `Date`), pour survivre à un pli, un dépli ou une rotation.
+    @SceneStorage(CompanionSceneStorage.selectedWorkout) private var selectedWorkoutTime: Double?
+
+    private var selectedWorkout: Date? {
+        get { selectedWorkoutTime.map(Date.init(timeIntervalSinceReferenceDate:)) }
+        nonmutating set { selectedWorkoutTime = newValue?.timeIntervalSinceReferenceDate }
+    }
 
     var body: some View {
         content

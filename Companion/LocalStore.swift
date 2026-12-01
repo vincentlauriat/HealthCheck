@@ -17,12 +17,51 @@ struct LocalStore {
         let base = applicationSupportDirectory
             ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         try FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
+#if DEBUG
+        try Self.seedFixtureIfRequested(into: base)
+#endif
         healthStore = try HealthStore(path: base.appendingPathComponent("health.sqlite").path)
         routeStore = RouteStore(directory: base.appendingPathComponent("routes", isDirectory: true))
         importer = CompanionImporter(store: healthStore, routeStore: routeStore)
         anchors = AnchorStore(directory: base.appendingPathComponent(AnchorStore.localSubdirectory, isDirectory: true))
     }
 }
+
+#if DEBUG
+extension LocalStore {
+    /// Captures d'écran au simulateur : `HC_FIXTURE_DB` (et facultativement
+    /// `HC_FIXTURE_ROUTES`) désignent une base et des traces à installer à la
+    /// place des données locales, une seule fois — le marqueur
+    /// `HC_FIXTURE_DONE` empêche de les réécraser à chaque lancement. Rien de
+    /// ceci n'existe dans une version Release.
+    ///
+    /// `xcrun simctl launch --terminate-running-process <appareil> <bundle>`
+    /// avec `SIMCTL_CHILD_HC_FIXTURE_DB=<chemin>` dans l'environnement.
+    static func seedFixtureIfRequested(into base: URL,
+                                       environment: [String: String] = ProcessInfo.processInfo.environment) throws {
+        guard let database = environment["HC_FIXTURE_DB"] else { return }
+        let fileManager = FileManager.default
+        let marker = base.appendingPathComponent("HC_FIXTURE_DONE")
+        guard !fileManager.fileExists(atPath: marker.path) else { return }
+
+        let store = base.appendingPathComponent("health.sqlite")
+        // Le journal WAL et la mémoire partagée de l'ancienne base ne doivent
+        // pas survivre à côté de la nouvelle : SQLite les rejouerait dessus.
+        for suffix in ["", "-wal", "-shm"] {
+            let url = URL(fileURLWithPath: store.path + suffix)
+            if fileManager.fileExists(atPath: url.path) { try fileManager.removeItem(at: url) }
+        }
+        try fileManager.copyItem(at: URL(fileURLWithPath: database), to: store)
+
+        if let routes = environment["HC_FIXTURE_ROUTES"] {
+            let destination = base.appendingPathComponent("routes", isDirectory: true)
+            if fileManager.fileExists(atPath: destination.path) { try fileManager.removeItem(at: destination) }
+            try fileManager.copyItem(at: URL(fileURLWithPath: routes, isDirectory: true), to: destination)
+        }
+        try Data().write(to: marker)
+    }
+}
+#endif
 
 /// Repli quand LocalStore ne peut pas s'ouvrir (ex: disque plein) : le push
 /// vers le Mac continue, seule l'autonomie locale est perdue pour cette

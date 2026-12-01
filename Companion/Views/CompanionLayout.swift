@@ -13,7 +13,29 @@ enum CompanionLayout {
     /// 390 à 440 points de large ; deux cartes côte à côte demandent au
     /// moins 280 points chacune.
     static let wideMinimumWidth: CGFloat = 600
+    /// À partir de cette largeur de fenêtre, la barre latérale reste ouverte.
+    /// C'est la plus petite valeur qui laisse au détail au moins 600 points à
+    /// côté d'une barre d'environ 320 points (Duo déplié en paysage, ~951).
+    static let sidebarVisibleMinimumWidth: CGFloat = 900
     static let spacing: CGFloat = 18
+
+    /// Assez de place pour deux colonnes.
+    static func isWide(width: CGFloat) -> Bool {
+        width >= wideMinimumWidth
+    }
+
+    /// La navigation qui convient à une fenêtre de cette largeur.
+    static func shell(width: CGFloat) -> CompanionShell {
+        guard isWide(width: width) else { return .tabs }
+        return .sidebar(visibleByDefault: width >= sidebarVisibleMinimumWidth)
+    }
+}
+
+/// La forme de la navigation : des onglets, ou une barre latérale ouverte
+/// d'emblée ou repliée derrière un bouton.
+enum CompanionShell: Equatable {
+    case tabs
+    case sidebar(visibleByDefault: Bool)
 }
 
 /// Mesure la largeur de la vue et publie `isWideLayout` pour son contenu.
@@ -24,7 +46,7 @@ private struct WideLayoutReader: ViewModifier {
         content
             .environment(\.isWideLayout, isWide)
             .onGeometryChange(for: Bool.self) { proxy in
-                proxy.size.width >= CompanionLayout.wideMinimumWidth
+                CompanionLayout.isWide(width: proxy.size.width)
             } action: { wide in
                 isWide = wide
             }

@@ -48,13 +48,36 @@ enum CompanionSection: String, CaseIterable, Identifiable {
         default: return self
         }
     }
+
+    /// La section gardée en `SceneStorage`, l'accueil si la valeur est
+    /// inconnue (version antérieure, valeur abîmée).
+    static func restored(from rawValue: String) -> CompanionSection {
+        CompanionSection(rawValue: rawValue) ?? .home
+    }
+
+    /// Ce que la navigation sélectionne pour cette section : son onglet sous
+    /// des onglets, elle-même dans la barre latérale.
+    func selection(in shell: CompanionShell) -> CompanionSection {
+        shell == .tabs ? tab : self
+    }
 }
 
-/// Racine de l'app : des onglets sur un écran étroit (iPhone classique, écran
-/// extérieur d'un pliable), une barre latérale sur un écran large (écran
-/// intérieur déplié, iPad). La section ouverte est gardée dans la scène :
-/// plier ou déplier le téléphone change la navigation, pas l'endroit où l'on
-/// se trouve.
+/// Clés de `SceneStorage` : ce qui doit survivre à un changement de
+/// navigation (pli, dépli, rotation) et à la relance de l'app.
+enum CompanionSceneStorage {
+    /// `CompanionSection.rawValue`.
+    static let section = "companion.section"
+    /// Date de début de la séance choisie, en `timeIntervalSinceReferenceDate`.
+    static let selectedWorkout = "companion.workout"
+}
+
+/// Racine de l'app : des onglets sur un écran étroit (iPhone en portrait,
+/// écran extérieur d'un pliable), une barre latérale sur un écran large
+/// (iPhone en paysage, écran intérieur déplié, iPad). Le choix se fait sur la
+/// largeur mesurée de la fenêtre, jamais sur le modèle d'appareil ni sur la
+/// classe de taille. La section ouverte est gardée dans la scène : plier,
+/// déplier ou tourner le téléphone change la navigation, pas l'endroit où
+/// l'on se trouve.
 ///
 /// L'appairage et l'envoi au Mac restent un écran de réglages : c'est une
 /// configuration, pas une destination quotidienne.
@@ -69,22 +92,54 @@ struct CompanionRootView: View {
     @ObservedObject var correlationsViewModel: CorrelationsViewModel
     @ObservedObject var bodyViewModel: BodyViewModel
 
-    @Environment(\.horizontalSizeClass) private var sizeClass
-    @SceneStorage("companion.section") private var sectionRawValue = CompanionSection.home.rawValue
+    @SceneStorage(CompanionSceneStorage.section) private var sectionRawValue = CompanionSection.home.rawValue
     @State private var showingSettings = false
+    /// Largeur de la fenêtre, marges de sécurité comprises ; `nil` tant
+    /// qu'elle n'a pas été mesurée, pour ne pas construire une navigation
+    /// qu'on jetterait aussitôt.
+    @State private var windowWidth: CGFloat?
+    @State private var columnVisibility: NavigationSplitViewVisibility = .detailOnly
 
     private var section: CompanionSection {
-        CompanionSection(rawValue: sectionRawValue) ?? .home
+        .restored(from: sectionRawValue)
+    }
+
+    private var shell: CompanionShell? {
+        windowWidth.map { CompanionLayout.shell(width: $0) }
+    }
+
+    private var syncStatus: CompanionSyncStatus {
+        viewModel.isPaired ? .paired(lastSync: viewModel.lastSyncDate) : .unpaired
     }
 
     var body: some View {
         Group {
-            if sizeClass == .regular {
-                sidebarLayout
-            } else {
+            switch shell {
+            case .tabs:
                 tabLayout
+            case .sidebar:
+                sidebarLayout
+            case nil:
+                HCColor.screenBackground.ignoresSafeArea()
             }
         }
+        .background {
+            // La fenêtre entière, pas la zone sûre : en paysage, les marges
+            // latérales retireraient sinon plusieurs dizaines de points.
+            Color.clear
+                .ignoresSafeArea()
+                .onGeometryChange(for: CGFloat.self) { proxy in
+                    proxy.size.width
+                } action: { width in
+                    windowWidth = width
+                }
+        }
+        .onChange(of: shell, initial: true) { _, shell in
+            if case .sidebar(let visibleByDefault) = shell {
+                columnVisibility = visibleByDefault ? .all : .detailOnly
+            }
+        }
+        .environment(\.companionSyncStatus, syncStatus)
         .sheet(isPresented: $showingSettings) {
             NavigationStack {
                 CompanionSyncView(viewModel: viewModel)
@@ -101,8 +156,8 @@ struct CompanionRootView: View {
     private var tabLayout: some View {
         // Choisir un onglet remplace la section ; tant qu'on n'en choisit
         // pas, une section de la barre latérale (Séances…) reste retenue et
-        // se retrouve en dépliant.
-        TabView(selection: Binding(get: { section.tab },
+        // se retrouve en élargissant.
+        TabView(selection: Binding(get: { section.selection(in: .tabs) },
                                    set: { sectionRawValue = $0.rawValue })) {
             ForEach(CompanionSection.tabs) { tab in
                 NavigationStack {
@@ -117,9 +172,9 @@ struct CompanionRootView: View {
     // MARK: - Écran large : barre latérale
 
     private var sidebarLayout: some View {
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: $columnVisibility) {
             List(selection: Binding<CompanionSection?>(get: { section },
-                                                       set: { if let s = $0 { sectionRawValue = s.rawValue } })) {
+                                                       set: { select($0) })) {
                 Section("Aujourd'hui") {
                     sidebarRow(.home)
                     sidebarRow(.activity)
@@ -135,12 +190,23 @@ struct CompanionRootView: View {
                     sidebarRow(.body)
                 }
             }
+            .safeAreaInset(edge: .bottom) { SyncStatusFooter() }
             .navigationTitle("HealthCheck")
             .toolbar { settingsButton }
         } detail: {
             NavigationStack {
                 screen(for: section)
             }
+        }
+    }
+
+    /// Repliée par défaut, la barre latérale se referme sur le choix fait :
+    /// elle s'ouvre pour naviguer, le détail garde ensuite toute la largeur.
+    private func select(_ newSection: CompanionSection?) {
+        guard let newSection else { return }
+        sectionRawValue = newSection.rawValue
+        if shell == .sidebar(visibleByDefault: false) {
+            columnVisibility = .detailOnly
         }
     }
 
@@ -161,30 +227,52 @@ struct CompanionRootView: View {
 
     @ViewBuilder
     private func screen(for section: CompanionSection) -> some View {
-        switch section {
-        case .home:
-            CompanionAdvisorView(viewModel: advisorViewModel, lastSyncDate: viewModel.lastSyncDate,
-                                 trendsViewModel: trendsViewModel,
-                                 correlationsViewModel: correlationsViewModel)
-                .navigationTitle(section.title)
-                // Sur écran large, les réglages sont dans la barre latérale.
-                .toolbar { if sizeClass != .regular { settingsButton } }
-        case .activity:
-            CompanionActivityView(viewModel: activityViewModel).navigationTitle(section.title)
-        case .sleep:
-            CompanionSleepView(viewModel: sleepViewModel).navigationTitle(section.title)
-        case .training:
-            CompanionTrainingView(viewModel: trainingViewModel, planViewModel: viewModel,
-                                  workoutsViewModel: workoutsViewModel)
-                .navigationTitle(section.title)
-        case .workouts:
-            CompanionWorkoutsView(viewModel: workoutsViewModel).navigationTitle(section.title)
-        case .trends:
-            CompanionTrendsView(viewModel: trendsViewModel).navigationTitle(section.title)
-        case .correlations:
-            CompanionCorrelationsView(viewModel: correlationsViewModel).navigationTitle(section.title)
-        case .body:
-            CompanionBodyView(viewModel: bodyViewModel).navigationTitle(section.title)
+        Group {
+            switch section {
+            case .home:
+                CompanionAdvisorView(viewModel: advisorViewModel, lastSyncDate: viewModel.lastSyncDate,
+                                     trendsViewModel: trendsViewModel,
+                                     correlationsViewModel: correlationsViewModel)
+                    // Sur écran large, les réglages sont dans la barre latérale.
+                    .toolbar { if shell == .tabs { settingsButton } }
+            case .activity:
+                CompanionActivityView(viewModel: activityViewModel)
+            case .sleep:
+                CompanionSleepView(viewModel: sleepViewModel)
+            case .training:
+                CompanionTrainingView(viewModel: trainingViewModel, planViewModel: viewModel,
+                                      workoutsViewModel: workoutsViewModel)
+            case .workouts:
+                CompanionWorkoutsView(viewModel: workoutsViewModel)
+            case .trends:
+                CompanionTrendsView(viewModel: trendsViewModel)
+            case .correlations:
+                CompanionCorrelationsView(viewModel: correlationsViewModel)
+            case .body:
+                CompanionBodyView(viewModel: bodyViewModel)
+            }
         }
+        // Sur écran large, `CompanionScreenHeader` porte le titre ; sur écran
+        // étroit, le titre reste, en ligne, pour la navigation arrière.
+        .navigationTitle(shell == .tabs ? section.title : "")
+        .navigationBarTitleDisplayMode(.inline)
+        .background(HCColor.screenBackground)
+    }
+}
+
+/// Pied de la barre latérale : la fraîcheur de l'envoi au Mac, comme le pied
+/// de barre de l'app Mac montre celle de l'iPhone.
+private struct SyncStatusFooter: View {
+    @Environment(\.companionSyncStatus) private var status
+
+    var body: some View {
+        TimelineView(.everyMinute) { context in
+            StatusPill(text: status.text(relativeTo: context.date),
+                       state: status.state(relativeTo: context.date),
+                       systemImage: status == .unpaired ? "circle.dashed" : nil)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, HCSpacing.lg)
+        .padding(.vertical, HCSpacing.sm)
     }
 }
