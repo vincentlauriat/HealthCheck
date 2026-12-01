@@ -16,6 +16,8 @@ struct StatTile: View {
     var layout: Layout = .regular
     var help: String? = nil
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     var body: some View {
         Group {
             switch layout {
@@ -30,7 +32,15 @@ struct StatTile: View {
         VStack(alignment: .leading, spacing: HCSpacing.md) {
             HStack(spacing: HCSpacing.sm) {
                 IconBadge(systemImage: style.systemImage, tint: style.tint)
-                Text(style.title).hcEyebrow().lineLimit(1)
+                Text(style.title).hcEyebrow()
+#if os(macOS)
+                    .lineLimit(1)
+#else
+                    // Deux lignes plutôt qu'un libellé coupé, dès que le
+                    // texte grossit.
+                    .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
+                    .fixedSize(horizontal: false, vertical: true)
+#endif
                 Spacer(minLength: 0)
             }
             // Le badge vit sur la ligne de la valeur, pas dans l'en-tête : à
@@ -65,7 +75,8 @@ struct StatTile: View {
 #if os(macOS)
                     .lineLimit(1)
 #else
-                    .lineLimit(2)
+                    // Aux tailles d'accessibilité, autant de lignes qu'il faut.
+                    .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
                     .fixedSize(horizontal: false, vertical: true)
 #endif
                 HStack(alignment: .firstTextBaseline, spacing: 3) {

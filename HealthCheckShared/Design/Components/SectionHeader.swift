@@ -13,8 +13,15 @@ struct SectionHeader<Trailing: View>: View {
         self.trailing = trailing
     }
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: HCSpacing.md) {
+        // Aux tailles d'accessibilité, la zone d'actions passe sous le titre :
+        // côte à côte, l'un des deux finirait coupé.
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: HCSpacing.sm))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: HCSpacing.md))
+        layout {
             VStack(alignment: .leading, spacing: 3) {
                 Text(title).hcEyebrow()
                 if let subtitle {
@@ -24,7 +31,9 @@ struct SectionHeader<Trailing: View>: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            Spacer(minLength: 0)
+            if !typeSize.isAccessibilitySize {
+                Spacer(minLength: 0)
+            }
             trailing()
         }
     }

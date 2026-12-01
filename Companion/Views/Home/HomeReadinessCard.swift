@@ -8,6 +8,8 @@ import SwiftUI
 struct HomeReadinessCard: View {
     let readiness: ReadinessScore
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     private var tint: Color {
         readiness.isConclusive ? HCState(score: readiness.value).color : HCColor.brand
     }
@@ -16,17 +18,27 @@ struct HomeReadinessCard: View {
         VStack(alignment: .leading, spacing: HCSpacing.lg) {
             // Côte à côte quand la carte le permet, l'un sous l'autre sinon :
             // la phrase de préparation ne doit jamais être tronquée.
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .center, spacing: HCSpacing.lg) {
-                    ring
-                    // Largeur idéale déclarée : sans elle, `ViewThatFits`
-                    // mesurerait la phrase sur une seule ligne et ne choisirait
-                    // jamais la rangée.
-                    verdict.frame(idealWidth: 150, maxWidth: .infinity, alignment: .leading)
-                }
+            // Aux tailles d'accessibilité, toujours l'un sous l'autre : la
+            // largeur idéale de 150 points ne dit plus rien d'une phrase en
+            // très grand, qui finirait coupée mot à mot à côté de l'anneau.
+            if typeSize.isAccessibilitySize {
                 VStack(alignment: .leading, spacing: HCSpacing.md) {
                     ring
                     verdict
+                }
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .center, spacing: HCSpacing.lg) {
+                        ring
+                        // Largeur idéale déclarée : sans elle, `ViewThatFits`
+                        // mesurerait la phrase sur une seule ligne et ne
+                        // choisirait jamais la rangée.
+                        verdict.frame(idealWidth: 150, maxWidth: .infinity, alignment: .leading)
+                    }
+                    VStack(alignment: .leading, spacing: HCSpacing.md) {
+                        ring
+                        verdict
+                    }
                 }
             }
 

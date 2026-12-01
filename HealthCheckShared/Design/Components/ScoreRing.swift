@@ -21,12 +21,18 @@ struct ScoreRing: View {
             }
         }
 
-        var valueFont: Font {
+        var valueFontSize: CGFloat {
             switch self {
-            case .large: return .system(size: 44, weight: .bold, design: .rounded)
-            case .medium: return .system(size: 32, weight: .bold, design: .rounded)
-            case .small: return .system(size: 16, weight: .bold, design: .rounded)
+            case .large: return 44
+            case .medium: return 32
+            case .small: return 16
             }
+        }
+
+        /// La valeur au centre, à l'échelle de l'anneau : elle grossit avec
+        /// lui, jamais plus, pour rester dans le cercle.
+        func valueFont(scale: CGFloat, size: CGFloat? = nil) -> Font {
+            .system(size: (size ?? valueFontSize) * scale, weight: .bold, design: .rounded)
         }
     }
 
@@ -41,34 +47,43 @@ struct ScoreRing: View {
 
     @State private var animatedProgress: Double = 0
     @Environment(\.hcStaticRender) private var isStatic
+    /// Suit la taille du texte, dans les bornes de `HCDynamicType.ringRange`.
+    @ScaledMetric(relativeTo: .title) private var rawScale: CGFloat = 1
 
+    private var scale: CGFloat { HCDynamicType.ringScale(rawScale) }
+    private var lineWidth: CGFloat { size.lineWidth * scale }
     private var ringTint: Color { tint ?? HCState(score: score).color }
     private var progress: Double { isStatic ? score / 100 : animatedProgress }
 
     var body: some View {
         ZStack {
             Circle()
-                .stroke(HCColor.insetFill, lineWidth: size.lineWidth)
+                .stroke(HCColor.insetFill, lineWidth: lineWidth)
             Circle()
                 .trim(from: 0, to: progress)
                 .stroke(
                     AngularGradient(colors: [ringTint.opacity(0.55), ringTint], center: .center,
                                     startAngle: .degrees(0), endAngle: .degrees(360 * max(progress, 0.01))),
-                    style: StrokeStyle(lineWidth: size.lineWidth, lineCap: .round)
+                    style: StrokeStyle(lineWidth: lineWidth, lineCap: .round)
                 )
                 .rotationEffect(.degrees(-90))
             VStack(spacing: 0) {
                 Text("\(Int(score.rounded()))")
-                    .font(size.valueFont)
+                    .font(size.valueFont(scale: scale))
                     .monospacedDigit()
                 if let caption, size != .small {
+                    // Le cercle est borné, la légende aussi : réduite plutôt
+                    // que coupée aux plus grandes tailles de texte.
                     Text(caption)
                         .font(.caption)
                         .foregroundStyle(HCColor.secondaryText)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
                 }
             }
+            .padding(lineWidth)
         }
-        .frame(width: size.diameter, height: size.diameter)
+        .frame(width: size.diameter * scale, height: size.diameter * scale)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Score \(Int(score.rounded())) sur 100")
         .onAppear {
@@ -94,25 +109,34 @@ struct ProgressRing: View {
 
     @State private var animatedProgress: Double = 0
     @Environment(\.hcStaticRender) private var isStatic
+    @ScaledMetric(relativeTo: .title) private var rawScale: CGFloat = 1
+
+    private var scale: CGFloat { HCDynamicType.ringScale(rawScale) }
+    private var lineWidth: CGFloat { size.lineWidth * scale }
 
     var body: some View {
         ZStack {
             Circle()
-                .stroke(HCColor.insetFill, lineWidth: size.lineWidth)
+                .stroke(HCColor.insetFill, lineWidth: lineWidth)
             Circle()
                 .trim(from: 0, to: isStatic ? fraction : animatedProgress)
-                .stroke(HCColor.brand, style: StrokeStyle(lineWidth: size.lineWidth, lineCap: .round))
+                .stroke(HCColor.brand, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 .rotationEffect(.degrees(-90))
             VStack(spacing: 0) {
                 Text(fraction.formatted(.percent.precision(.fractionLength(0))))
-                    .font(size == .large ? .system(size: 34, weight: .bold, design: .rounded) : size.valueFont)
+                    .font(size.valueFont(scale: scale, size: size == .large ? 34 : nil))
                     .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
                 Text(caption)
                     .font(.caption)
                     .foregroundStyle(HCColor.secondaryText)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
             }
+            .padding(lineWidth)
         }
-        .frame(width: size.diameter, height: size.diameter)
+        .frame(width: size.diameter * scale, height: size.diameter * scale)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(fraction.formatted(.percent.precision(.fractionLength(0)))) des données du score réunies")
         .onAppear {

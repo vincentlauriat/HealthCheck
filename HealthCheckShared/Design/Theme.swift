@@ -42,12 +42,25 @@ enum HCLayout {
 }
 
 enum HCType {
+#if os(macOS)
+    // Le Mac n'a pas de Dynamic Type pour les apps tierces, et ses styles de
+    // texte sont bien plus petits que ceux de l'iPhone : tailles fixes.
     /// Le chiffre héros d'un écran (poids, J−N, score).
     static let display = Font.system(size: 40, weight: .bold, design: .rounded)
     /// La valeur d'une tuile.
     static let metric = Font.system(size: 26, weight: .semibold, design: .rounded)
     /// La valeur d'une tuile compacte.
     static let metricSmall = Font.system(size: 19, weight: .semibold, design: .rounded)
+#else
+    // iPhone : des styles de texte, qui suivent la taille du texte choisie
+    // dans Réglages (34 / 28 / 20 points à la taille par défaut).
+    /// Le chiffre héros d'un écran (poids, J−N, score).
+    static let display = Font.system(.largeTitle, design: .rounded, weight: .bold)
+    /// La valeur d'une tuile.
+    static let metric = Font.system(.title, design: .rounded, weight: .semibold)
+    /// La valeur d'une tuile compacte.
+    static let metricSmall = Font.system(.title3, design: .rounded, weight: .semibold)
+#endif
     /// La phrase du jour.
     static let headline = Font.system(.title2, design: .default).weight(.semibold)
     /// Titre de carte ou de sous-section (jamais en capitales).
@@ -358,11 +371,16 @@ struct IconBadge: View {
     let tint: Color
     var size: CGFloat = 28
 
+    /// Suit la taille du texte, bornée : la pastille accompagne un libellé,
+    /// elle ne doit pas grossir plus vite que lui.
+    @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
+
     var body: some View {
+        let side = size * HCDynamicType.badgeScale(scale)
         Image(systemName: systemImage)
-            .font(.system(size: size * 0.5, weight: .semibold))
+            .font(.system(size: side * 0.5, weight: .semibold))
             .foregroundStyle(tint)
-            .frame(width: size, height: size)
+            .frame(width: side, height: side)
             .background(tint.opacity(0.13), in: RoundedRectangle(cornerRadius: HCRadius.inner, style: .continuous))
     }
 }
