@@ -30,4 +30,20 @@ final class CompanionScrollMemoryTests: XCTestCase {
         XCTAssertEqual(keys.count, CompanionSection.allCases.count)
         XCTAssertFalse(keys.contains(CompanionSceneStorage.section))
     }
+
+    /// Avant la restauration, le premier rendu ne doit rien écraser.
+    func test_valueToStore_keepsStoredValueBeforeRestore() {
+        XCTAssertEqual(HomeBlock.valueToStore(after: .header, restored: false, stored: "insights"), "insights")
+    }
+
+    func test_valueToStore_savesTheNewTopBlockOnceRestored() {
+        XCTAssertEqual(HomeBlock.valueToStore(after: .week, restored: true, stored: "insights"), "week")
+    }
+
+    /// Le système remet parfois la position à `nil` (contenu reconstruit,
+    /// bloc disparu) : ce n'est pas un défilement de l'utilisateur, la valeur
+    /// gardée doit survivre.
+    func test_valueToStore_nilPositionNeverErasesTheSavedAnchor() {
+        XCTAssertEqual(HomeBlock.valueToStore(after: nil, restored: true, stored: "insights"), "insights")
+    }
 }

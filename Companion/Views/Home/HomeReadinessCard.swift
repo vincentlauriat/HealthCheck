@@ -52,19 +52,32 @@ struct HomeReadinessCard: View {
             }
 
             // Sur le Mac, ces explications sont des bulles d'aide au survol ;
-            // l'iPhone n'a pas de survol, elles sont donc écrites.
-            VStack(alignment: .leading, spacing: HCSpacing.xs) {
+            // l'iPhone n'a pas de survol : la part reste écrite, la formule
+            // (une quinzaine de lignes) se déplie à la demande pour ne pas
+            // repousser « Aujourd'hui » deux écrans plus bas.
+            VStack(alignment: .leading, spacing: HCSpacing.sm) {
                 if readiness.components.contains(where: { $0.share != nil }) {
                     Text("Le pourcentage est la part de chaque composante dans le score, après redistribution du poids des composantes non mesurées.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                // Le texte porte du gras en Markdown (« **et** ») : un `Text`
-                // construit sur une `String` l'afficherait tel quel.
-                Text((try? AttributedString(markdown: HealthScoreEngine.formulaExplanation))
-                     ?? AttributedString(HealthScoreEngine.formulaExplanation))
+                DisclosureGroup {
+                    // Le texte porte du gras en Markdown (« **et** ») : un
+                    // `Text` construit sur une `String` l'afficherait tel quel.
+                    Text((try? AttributedString(markdown: HealthScoreEngine.formulaExplanation))
+                         ?? AttributedString(HealthScoreEngine.formulaExplanation))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, HCSpacing.xs)
+                } label: {
+                    Text("Comment ce score est calculé")
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(.secondary)
+                }
+                .tint(.secondary)
             }
-            .font(.caption2)
-            .foregroundStyle(.tertiary)
-            .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .hcHeroCard(tint: tint, padding: HCSpacing.lg)

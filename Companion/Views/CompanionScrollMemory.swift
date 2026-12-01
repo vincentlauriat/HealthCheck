@@ -20,6 +20,15 @@ extension CompanionScrollAnchor {
     static func restored(from rawValue: String?, wide: Bool) -> Self? {
         rawValue.flatMap(Self.init(rawValue:))?.resolved(wide: wide)
     }
+
+    /// Ce que la scène doit garder quand la position de défilement change.
+    /// Rien n'est écrit avant la restauration (le premier rendu écraserait la
+    /// valeur gardée), et un `nil` venu du système (contenu reconstruit)
+    /// n'efface jamais le bloc gardé.
+    static func valueToStore(after newPosition: Self?, restored: Bool, stored: String?) -> String? {
+        guard restored, let newPosition else { return stored }
+        return newPosition.rawValue
+    }
 }
 
 /// Mesure la largeur de l'écran, publie `isWideLayout` pour son contenu
@@ -60,8 +69,7 @@ private struct ScrollMemory<Anchor: CompanionScrollAnchor>: ViewModifier {
             // il n'y a nulle part où revenir.
             .onChange(of: isReady, initial: true) { _, _ in restoreIfPossible() }
             .onChange(of: position) { _, newPosition in
-                guard hasRestored else { return }
-                stored = newPosition?.rawValue
+                stored = Anchor.valueToStore(after: newPosition, restored: hasRestored, stored: stored)
             }
     }
 

@@ -57,7 +57,17 @@ struct StatTile: View {
         HStack(spacing: HCSpacing.md) {
             IconBadge(systemImage: style.systemImage, tint: style.tint)
             VStack(alignment: .leading, spacing: 1) {
-                Text(style.title).hcEyebrow().lineLimit(1)
+                // « CALORIES ACTIVES » ne tient pas sur une ligne dans la
+                // colonne de 260 points de l'iPhone, même réduit de 15 % : il
+                // passe sur deux lignes plutôt que d'être tronqué. Le Mac
+                // garde une seule ligne.
+                Text(style.title).hcEyebrow()
+#if os(macOS)
+                    .lineLimit(1)
+#else
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+#endif
                 HStack(alignment: .firstTextBaseline, spacing: 3) {
                     Text(value).font(HCType.metricSmall).monospacedDigit()
                     if !style.unit.isEmpty {

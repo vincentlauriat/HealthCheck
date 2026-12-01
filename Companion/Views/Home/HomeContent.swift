@@ -97,7 +97,11 @@ struct HomeContent<TrendsDestination: View, CorrelationsDestination: View>: View
         if let readiness = viewModel.readiness, !readiness.isConclusive {
             return "Le score de forme se construit : il manque encore des mesures pour conclure."
         }
-        return nil
+        // Mêmes phrases que l'accueil du Mac (`DashboardView.headlineText`).
+        if viewModel.today == nil {
+            return "Importez un export Apple Santé ou appairez votre iPhone pour commencer."
+        }
+        return "Pas assez d'historique pour un conseil du jour : encore quelques jours de mesures."
     }
 
     private var headlineTint: Color? {
