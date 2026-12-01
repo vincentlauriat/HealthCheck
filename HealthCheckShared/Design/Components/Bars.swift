@@ -69,6 +69,7 @@ struct PhaseBar: View {
                 }
             }
             .frame(height: height)
+#if os(macOS)
             HStack(spacing: HCSpacing.lg) {
                 ForEach(segments) { segment in
                     HStack(spacing: 5) {
@@ -81,8 +82,37 @@ struct PhaseBar: View {
                 }
                 Spacer(minLength: 0)
             }
+#else
+            // Sur une carte d'iPhone (moins de 330 points), les trois entrées
+            // ne tiennent pas sur une ligne et seraient tronquées
+            // (« Prof… 0 h… ») : elles passent alors l'une sous l'autre.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: HCSpacing.lg) {
+                    legendEntries
+                    Spacer(minLength: 0)
+                }
+                VStack(alignment: .leading, spacing: HCSpacing.xs) {
+                    legendEntries
+                }
+            }
+#endif
         }
     }
+
+#if !os(macOS)
+    private var legendEntries: some View {
+        ForEach(segments) { segment in
+            HStack(spacing: 5) {
+                Circle().fill(segment.color).frame(width: 8, height: 8)
+                Text(segment.label).font(.caption).foregroundStyle(.secondary)
+                Text(segment.valueText ?? segment.value.formatted(.number.precision(.fractionLength(1))))
+                    .font(.caption.weight(.semibold))
+                    .monospacedDigit()
+            }
+            .fixedSize()
+        }
+    }
+#endif
 }
 
 #Preview("Barres") {

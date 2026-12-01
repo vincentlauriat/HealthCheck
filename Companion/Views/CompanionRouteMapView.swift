@@ -2,13 +2,13 @@ import SwiftUI
 import MapKit
 
 /// Trace GPS d'une séance, lue depuis le fichier GPX local. Équivalent iOS de
-/// `RouteMapView` (macOS) : même parseur partagé, sans le `.help()` qui
-/// n'existe pas sur iPhone.
+/// `RouteMapView` (macOS) : même parseur partagé, même trait, dans le
+/// chrome des cartes.
 struct CompanionRouteMapView: View {
     let routeURL: URL
-    /// 180 points dans une carte de la liste ; plus dans le volet de détail
-    /// d'un écran large, où la trace est le sujet principal.
-    var height: CGFloat = 180
+    /// La trace est le sujet du détail d'une séance : assez haute pour
+    /// lire le parcours sans zoomer.
+    var height: CGFloat = 320
     @State private var points: [CLLocationCoordinate2D] = []
     @State private var parsed = false
 
@@ -17,19 +17,26 @@ struct CompanionRouteMapView: View {
             if !points.isEmpty {
                 Map(initialPosition: .automatic, interactionModes: [.zoom, .pan]) {
                     MapPolyline(coordinates: points)
-                        .stroke(.orange, lineWidth: 3)
+                        .stroke(.blue, style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
                 }
                 .frame(height: height)
-                .clipShape(RoundedRectangle(cornerRadius: 8))
+                .clipShape(RoundedRectangle(cornerRadius: HCRadius.card, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: HCRadius.card, style: .continuous)
+                        .strokeBorder(HCColor.cardStroke, lineWidth: 1)
+                )
                 .accessibilityLabel("Trace GPS de la séance")
             } else if parsed {
-                Text("Trace illisible.")
-                    .font(.caption)
+                Label("Trace illisible.", systemImage: "map")
+                    .font(.callout)
                     .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .hcInset()
             } else {
                 ProgressView()
                     .frame(height: height)
                     .frame(maxWidth: .infinity)
+                    .hcCard(padding: 0)
             }
         }
         .task(id: routeURL) {

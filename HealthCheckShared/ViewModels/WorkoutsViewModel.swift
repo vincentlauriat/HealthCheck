@@ -27,14 +27,26 @@ final class WorkoutsViewModel: ObservableObject {
 
     private let store: HealthStore
     private let routeStore: RouteStore
-    private let calendar: Calendar
-    private let now: () -> Date
+    /// Le calendrier et l'horloge des calculs, lisibles par les vues qui
+    /// regroupent les séances par semaine : la même semaine que les totaux.
+    let calendar: Calendar
+    let now: () -> Date
 
     init(store: HealthStore, routeStore: RouteStore = RouteStore(), calendar: Calendar = .current, now: @escaping () -> Date = Date.init) {
         self.store = store
         self.routeStore = routeStore
         self.calendar = calendar
         self.now = now
+    }
+
+    /// La séance gardée en scène, retrouvée par son début
+    /// (`timeIntervalSinceReferenceDate`, deux séances ne commencent pas à la
+    /// même seconde). `nil` quand rien n'est choisi ou que la séance n'est
+    /// plus parmi les 25 dernières : l'écran montre alors la vue d'ensemble,
+    /// jamais une autre séance à sa place.
+    func workout(startingAt time: Double?) -> WorkoutItem? {
+        guard let time else { return nil }
+        return recentWorkouts.first { $0.startDate.timeIntervalSinceReferenceDate == time }
     }
 
     /// Vrai après le premier chargement — les vues ne rechargent pas à

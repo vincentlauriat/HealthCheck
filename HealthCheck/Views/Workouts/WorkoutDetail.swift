@@ -71,8 +71,6 @@ struct WorkoutDetail: View {
     /// Minutes par kilomètre. En dessous de 500 m l'allure dit surtout
     /// l'imprécision du GPS : on ne l'affiche pas.
     private var pace: Double? {
-        guard let distance = workout.distanceKm, distance >= 0.5,
-              let minutes = workout.minutes, minutes > 0 else { return nil }
-        return minutes / distance
+        WorkoutFormat.pace(workout)
     }
 }

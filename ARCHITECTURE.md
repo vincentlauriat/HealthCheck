@@ -459,18 +459,22 @@ manuel.
   n'est pas un nettoyage optionnel : sans elle, le premier import
   d'export zip après le changement de clé ne reconnaîtrait plus aucune
   ligne existante et redoublerait la base entière.
-- **Répartition simulateur/appareil des tests** : les 64 cas XCTest du
+- **Répartition simulateur/appareil des tests** : les 206 cas XCTest du
   compagnon (mapper, persistance, moteur de synchro, stub client Mac,
   formatage d'endpoint Bonjour, fusion des réveils concurrents,
-  protocole partagé, view model, view model de conseils/forme) tournent entièrement sur le
-  simulateur iPhone 17. La vraie découverte Bonjour sur le réseau
+  protocole partagé, view model, view model de conseils/forme, règles de
+  mise en page et de navigation) tournent entièrement sur un simulateur
+  iPhone. La vraie découverte Bonjour sur le réseau
   local et le timing de réveil en arrière-plan ne peuvent pas s'y
   exercer (pas de pairs sur le réseau local, pas de vrai réveil
   arrière-plan) et sont validés manuellement sur un iPhone physique —
   voir [docs/companion-setup.md](docs/companion-setup.md) et la liste
   de validation sur appareil qu'il documente.
-- **Interface** : `CompanionRootView` est un `TabView` à cinq onglets
-  (2026-09-02, SP1 du portage des écrans d'analyse) — Accueil, Activité,
+- **Interface** : `CompanionRootView` était un `TabView` à cinq onglets
+  (2026-09-02, SP1 du portage des écrans d'analyse) ; depuis la refonte du
+  2026-11-30, la coquille dépend de la largeur (onglets ou barre latérale),
+  voir « Refonte sur le système de design partagé » plus bas. Les cinq
+  onglets : Accueil, Activité,
   Sommeil, Entraînement, Corps. Activité et Sommeil affichent les mêmes
   indicateurs que le Mac (effort du jour par zone de FC et histogramme 14
   jours ; dernière nuit par phases, 14 nuits et moyennes), calculés par
@@ -658,6 +662,133 @@ manuel.
   ni réseau ; c'est ce qui a rendu le déplacement du plan sûr, ses tests
   portant sur le view model et non sur l'écran qui l'affiche.
 
+### Refonte sur le système de design partagé (2026-11-30)
+
+- **Système de design partagé.** `Theme.swift` et les composants
+  (`ScoreRing`, `StatTile`, `ChartCard`, `PhaseBar`, `StatusPill`,
+  `SectionHeader`, `InlineAlert`…) sont passés de `HealthCheck/Views/Design/`
+  à `HealthCheckShared/Design/` et compilent pour les deux cibles. Le code
+  propre à une plateforme est sous `#if os(macOS)` ; les branches Mac sont
+  inchangées dans leur comportement (quelques aides partagées ont été
+  remaniées, par exemple le départage du point le plus proche de la lecture
+  et l'alias `chartHoverReadout`) et les 16 captures de développement du Mac
+  (`HC_SNAPSHOT_DIR`) sont identiques à l'octet avant et après, sur la même
+  base. Sur iOS, les couleurs d'état ont des variantes claire et sombre, le
+  fond d'écran est `systemGroupedBackground` et les colonnes latérales font
+  260 pt (le Mac garde 300 pt). Partagés aussi : `SleepPhaseStyle` (couleurs
+  des phases et « 7 h 42 » ; le profond a une variante sombre propre à iOS),
+  `WorkoutFormat` et `WorkoutWeekSection.grouping` (le Mac passe
+  `Date.now`/`Calendar.current`, l'iPhone l'horloge de son view model), et
+  `HCState(syncAge:)` (bon sous 36 h, vigilance sous 4 jours, alerte
+  au-delà), utilisé par le pied de barre latérale du Mac et le statut de
+  synchro de l'iPhone.
+- **Coquille pilotée par la largeur.** `CompanionRootView` mesure la largeur
+  de la fenêtre (`onGeometryChange`, taille de la zone sûre plus les marges
+  de début et de fin : le proxy rapporte la zone sûre même derrière
+  `ignoresSafeArea()`, ce qui ramenait les 956 pt du Pro Max en paysage à
+  832 pt) et interroge
+  `CompanionLayout.shell(width:)` : onglets sous 600 pt ; un
+  `NavigationSplitView` à partir de 600 pt, barre latérale repliée
+  (`.detailOnly`) sous 900 pt et visible à partir de 900 pt. Jamais le
+  modèle d'appareil, jamais la classe de taille. Les écrans choisissent leur
+  contenu étroit ou large par `CompanionLayout.isWide(width:)` (≥ 600 pt)
+  sur leur propre largeur mesurée. Arithmétique à garder en tête : à 900 pt
+  pile, le détail à côté d'une barre de ~320 pt fait ~580 pt, donc il reste
+  en mise en page étroite jusqu'à ~920 pt (le Duo en paysage, 951 pt, donne
+  ~630 pt, large) ; dans Séances sur l'iPhone en paysage, le volet de détail
+  à côté de la liste de 260 pt est sous 600 pt, et ce volet (détail ou vue
+  d'ensemble) est toujours mis en page étroit (`isWideLayout` forcé à
+  `false`). Le lecteur de largeur propre à un écran (`measuringWideLayout()`)
+  ignore une passe de mise en page à 0 pt : la colonne de détail d'une vue
+  scindée tout juste construite en rapporte une après une rotation, et la
+  prendre pour un écran étroit poussait la séance choisie par-dessus les
+  deux volets. Le pied de synchronisation de la barre latérale est sous la
+  `List`, dans une `VStack`, et non dans un `safeAreaInset` : dans la
+  fenêtre paysage haute de 402 pt, la liste s'arrête au-dessus de lui au
+  lieu de défiler dessous.
+- **Rotation et pli.** Portrait et les deux paysages sont pris en charge. La
+  section courante (`@SceneStorage`), la séance choisie et une ancre de
+  défilement par écran (`scrollMemory`, une enum `CompanionScrollAnchor` par
+  écran, mise en correspondance entre blocs étroits et larges) survivent à
+  la reconstruction. Les piles des onglets Accueil (Tendances, Corrélations)
+  et Entraînement (Séances, une séance) se déduisent de cet état de scène par
+  des fonctions pures de `CompanionNavigation`, qui ignorent les écritures
+  d'une pile construite pour un onglet qui n'est pas ouvert.
+- **Écrans.** Chaque écran commence par `CompanionScreenHeader` (eyebrow de
+  date, rafraîchi chaque minute par une `TimelineView`, puis le verdict de
+  l'écran). Les graphiques affichent la valeur sous le doigt
+  (`chartReadout`) : un appui maintenu (0,3 s, `ChartReadout.holdDuration`)
+  puis un glissement parcourt la courbe ; un glissement vertical qui
+  commence sur un graphique fait défiler l'écran. Sur iOS 18 et plus,
+  l'appui est un `UILongPressGestureRecognizer` (`HoldToScrubGesture`, un
+  `UIGestureRecognizerRepresentable` posé sur un `chartOverlay`) : il
+  échoue dès que le doigt bouge de plus de 10 pt avant la fin de l'appui,
+  et rend alors le glissement à la `ScrollView`. Mesuré par XCUITest sur
+  un simulateur fraîchement démarré (glissés verticaux partis du graphique
+  qui n'ont pas fait défiler) : `chartGesture` SwiftUI avec un appui
+  enchaîné à un `DragGesture`, 2 sur 2 ; `chartXSelection` par défaut, 1
+  sur 12 ; ce geste UIKit, 1 sur 19. Les deux derniers ne se distinguent
+  pas statistiquement, et le témoin hors graphique n'a jamais échoué
+  (~14 glissés) : la preuve que le geste par défaut capture les glissés
+  verticaux est faible, et garder l'appui maintenu reste une décision
+  produit ouverte. iOS 17 garde `chartXSelection` par défaut. Un simple
+  toucher ne montre rien. Réglages prend le même
+  habillage : sections en petites capitales, une `StatusPill` pour l'état
+  d'appairage et pour la fraîcheur du dernier envoi, `InlineAlert` pour les
+  erreurs ; textes inchangés.
+- **Crochets de fixture, DEBUG seulement** (rien ne compile en Release), lus
+  au lancement et passés en `SIMCTL_CHILD_<nom>` à `xcrun simctl launch` :
+  `HC_FIXTURE_DB` (fichier SQLite copié une fois sur le store local, gardé
+  par un marqueur `HC_FIXTURE_DONE` ; refuse une source illisible avant de
+  rien supprimer), `HC_FIXTURE_ROUTES` (dossier GPX copié sur `routes/`),
+  `HC_FIXTURE_SECTION` (valeur brute d'une `CompanionSection`, appliquée
+  avant le premier rendu de la navigation, comme une scène restaurée) et
+  `HC_FIXTURE_WORKOUT=route` (choisit la séance la plus récente avec une
+  trace GPS ; `=none` efface la séance gardée par la scène).
+  `HC_UITEST_READOUT` garde la dernière lecture d'un graphique exposée dans
+  un texte invisible `chart.lastReadout` à la racine de l'app : la bulle
+  disparaît quand le doigt se lève, et XCUITest ne sait rien vérifier
+  pendant un geste. Avec une fixture de 1,7 Go, l'app montre l'Accueil ~25–35 s
+  avant que la section s'applique ; attendre ~40 s avant une capture.
+- **Tests d'interface** (`CompanionUITests/`, scheme
+  `HealthCheckCompanionUITests`, jamais dans le scheme des tests
+  unitaires). XCUITest tourne sans écran sous `xcodebuild test`, fait
+  pivoter l'appareil (`XCUIDevice.shared.orientation`), touche et glisse.
+  La base vient de `TEST_RUNNER_HC_FIXTURE_DB` / `_ROUTES` (xcodebuild
+  retire le préfixe pour le lanceur), et chaque lancement la transmet à
+  l'app, relance à froid comprise, puisque c'est aussi elle qui écarte la
+  feuille d'autorisation Santé ; sans elle, les tests sont sautés. Chaque
+  test fixe `HC_FIXTURE_SECTION` et `HC_FIXTURE_WORKOUT` et remet
+  l'orientation et le défilement à zéro, faute de quoi la scène restaurée
+  par le test précédent déciderait de l'écran de départ. Les tests liés à
+  une largeur se sautent sur le mauvais appareil (barre repliée :
+  600–899 pt ; barre ouverte : ≥ 900 pt). Les vérifications portent sur la
+  structure (barres de navigation, `accessibilityIdentifier` :
+  `workout.row`, `workout.detail.<début>`, `trends.chart.<bloc>`), avec une
+  capture jointe par état. Les identifiants ne changent ni le texte visible
+  ni les étiquettes VoiceOver. Vu au simulateur : paysage gauche et droit
+  sur l'iPhone 18 Pro (874 pt, barre repliée, pas d'onglets), l'iPhone 18
+  Pro Max en paysage (956 × 440 pt, barre ouverte ; le détail à côté fait
+  ~574 pt, donc Séances y pousse la séance), rotation sur une séance
+  choisie (deux volets, la liste à côté du détail, comme un lancement en
+  paysage), le pied de la barre latérale sous la liste à 402 pt de haut
+  (`testSidebarFooterDoesNotCoverRows`, cadres des lignes rognés à la
+  liste), mémoire des onglets, restauration à la relance à froid, Réglages,
+  gestes sur les graphiques. Constat laissé ouvert : la position de
+  défilement de l'Accueil reste loin du haut mais tombe un bloc plus bas en
+  paysage (la mise en page large ordonne les blocs autrement). Corrigés
+  après avoir été vus échouer : la rotation qui poussait la séance en pleine
+  largeur (passe à 0 pt, voir plus haut), la barre du Pro Max repliée
+  (largeur mesurée dans la zone sûre), le pied qui recouvrait la ligne
+  Entraînement (`safeAreaInset` par-dessus une liste qui déborde).
+  Environ 3 lancements sur 35 sont restés bloqués plus de 160 s dans
+  « Setting up automation session », alors que le même lancement par
+  `simctl` est au repos en 40 s : c'est l'environnement, pas un échec
+  d'assertion.
+- **Pas encore vu.** Le geste physique du pli et le Duo déplié, VoiceOver
+  écouté à l'oreille, la découverte Bonjour et la livraison en arrière-plan
+  demandent un appareil.
+
 ## Structure de l'interface
 
 `NavigationSplitView` à 9 sections (Accueil, Sommeil, Effort, Séances,
@@ -692,7 +823,7 @@ de nouveaux appels.
 
 ## Tests
 
-Mac : 169 cas XCTest, moteurs d'abord : formules de score au 0,01
+Mac : 363 cas XCTest, moteurs d'abord : formules de score au 0,01
 près, sémantique du résolveur, idempotence du dédoublonnage sur un
 vrai store `:memory:`, mapping Withings sur JSON de fixture, parsing
 du callback OAuth, parsing GPX, refus de traversée de chemin, ancrage
@@ -707,7 +838,7 @@ l'outillage d'accessibilité) ; les vues de l'écran Entraînement restent
 minces et non testées comme tous les autres écrans, seul le view model
 est couvert.
 
-iOS (`HealthCheckCompanion`) : 64 cas XCTest — mapping HealthKit avec
+iOS (`HealthCheckCompanion`) : 206 cas XCTest — dont seuils de mise en page, navigation déduite de l'état de scène et correspondance des ancres de défilement lors d'une rotation ou d'un pli, lecture tactile des graphiques, formats partagés ; mapping HealthKit avec
 unités épinglées, persistance des ancres/du trousseau, découpage en
 batchs et avancement des ancres conditionné à l'ack du moteur de
 synchro, stub HTTP du client Mac (mémorisation/invalidation/rattrapage

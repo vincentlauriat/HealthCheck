@@ -53,4 +53,19 @@ final class BodyViewModelIOSTests: XCTestCase {
         XCTAssertNil(viewModel.latestVisceralFat)
         XCTAssertNil(viewModel.weightSankey, "pas de Sankey sans % de graisse ni masses Withings")
     }
+
+    /// L'écran reconstruit (rotation, pli) relit la période chargée : le
+    /// sélecteur ne retombe pas sur « 3 mois » tant que le view model garde
+    /// un an d'historique.
+    func test_shownPeriod_followsTheLoadedPeriodAcrossARebuild() throws {
+        let store = try HealthStore(path: ":memory:")
+        let now = fixedNow
+        let viewModel = BodyViewModel(store: store, resolver: resolver, now: { now })
+        XCTAssertNil(viewModel.loadedPeriod)
+        XCTAssertEqual(BodyContent.shownPeriod(loaded: viewModel.loadedPeriod), .threeMonths)
+
+        try viewModel.load(period: .oneYear)
+        XCTAssertEqual(viewModel.loadedPeriod, .oneYear)
+        XCTAssertEqual(BodyContent.shownPeriod(loaded: viewModel.loadedPeriod), .oneYear)
+    }
 }

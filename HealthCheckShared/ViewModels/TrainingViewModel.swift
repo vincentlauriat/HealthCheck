@@ -34,8 +34,10 @@ final class TrainingViewModel: ObservableObject {
     @Published private(set) var hasLoaded = false
 
     private let store: HealthStore
-    private let calendar: Calendar
-    private let now: () -> Date
+    /// Le calendrier et l'horloge des calculs, lisibles par les vues qui
+    /// comptent les jours jusqu'à la course : le même « aujourd'hui ».
+    let calendar: Calendar
+    let now: () -> Date
 
     private static let historyWindowDays = 90
     /// Le repliage des cibles (§5.2bis) lit la charge des 28 jours qui

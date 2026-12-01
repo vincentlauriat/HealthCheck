@@ -48,59 +48,7 @@ struct WorkoutsView: View {
     // MARK: - Regroupement par semaine
 
     private var sections: [WorkoutWeekSection] {
-        let calendar = Calendar.current
-        let now = Date.now
-        let thisWeek = calendar.dateInterval(of: .weekOfYear, for: now)?.start
-        let lastWeek = thisWeek.flatMap { calendar.date(byAdding: .weekOfYear, value: -1, to: $0) }
-
-        // Les séances arrivent déjà triées de la plus récente à la plus
-        // ancienne ; on conserve cet ordre en groupant sans retrier.
-        var ordered: [Date] = []
-        var byWeek: [Date: [WorkoutItem]] = [:]
-        for workout in viewModel.recentWorkouts {
-            let weekStart = calendar.dateInterval(of: .weekOfYear, for: workout.startDate)?.start ?? workout.startDate
-            if byWeek[weekStart] == nil { ordered.append(weekStart) }
-            byWeek[weekStart, default: []].append(workout)
-        }
-
-        return ordered.map { weekStart in
-            let title: String
-            if weekStart == thisWeek {
-                title = "Cette semaine"
-            } else if weekStart == lastWeek {
-                title = "Semaine dernière"
-            } else {
-                title = "Semaine du \(HCFormat.shortDate(weekStart))"
-            }
-            return WorkoutWeekSection(weekStart: weekStart, title: title, workouts: byWeek[weekStart] ?? [])
-        }
+        WorkoutWeekSection.grouping(viewModel.recentWorkouts, now: Date.now, calendar: Calendar.current)
     }
 }
 
-/// Une semaine de la liste maître.
-struct WorkoutWeekSection: Identifiable {
-    let weekStart: Date
-    let title: String
-    let workouts: [WorkoutItem]
-
-    var id: Date { weekStart }
-}
-
-// MARK: - Formats partagés par la liste et le détail
-
-enum WorkoutFormat {
-    /// « 12,4 km »
-    static func distance(_ km: Double) -> String {
-        km.formatted(.number.precision(.fractionLength(1))) + " km"
-    }
-
-    /// « 1 h 02 », « 45 min »
-    static func duration(_ minutes: Double) -> String {
-        PaceEngine.durationText(minutes: minutes)
-    }
-
-    /// « 18:30 »
-    static func hour(_ date: Date) -> String {
-        date.formatted(.dateTime.hour().minute().locale(HCFormat.locale))
-    }
-}

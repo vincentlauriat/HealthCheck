@@ -12,6 +12,9 @@ struct CompanionHomeSnapshot {
     /// n'est en base — ce qui reste le cas si l'autorisation HealthKit sur le
     /// poids n'a pas été accordée.
     let weightAlert: LoadAlert?
+    /// Les sept derniers jours, du plus ancien à aujourd'hui : les sparklines
+    /// des tuiles « Aujourd'hui », comme sur l'accueil du Mac.
+    let recentDays: [DaySummary]
 }
 
 /// Accueil du Companion : forme, conseil du jour, tendance VO2max, résumés du
@@ -30,6 +33,7 @@ final class CompanionAdvisorViewModel: ObservableObject {
     @Published private(set) var thisWeek: PeriodSummary?
     @Published private(set) var lastWeek: PeriodSummary?
     @Published private(set) var insights: [Insight] = []
+    @Published private(set) var recentDays: [DaySummary] = []
     @Published private(set) var hasLoaded = false
     @Published private(set) var storeUnavailable = false
 
@@ -95,7 +99,12 @@ final class CompanionAdvisorViewModel: ObservableObject {
             thisWeek: week.thisWeek,
             lastWeek: week.lastWeek,
             insights: InsightsEngine.generate(from: inputs),
-            weightAlert: weightAlert)
+            weightAlert: weightAlert,
+            // Même appel que `DashboardViewModel.loadToday()` : les deux
+            // accueils tracent les mêmes sept jours.
+            recentDays: try PeriodSummaryEngine.lastDays(count: DashboardViewModel.recentDayCount,
+                                                         store: store, resolver: resolver,
+                                                         calendar: calendar, now: today))
     }
 
     /// Ne lève jamais — contrairement à `DashboardViewModel.load()`, un
@@ -149,6 +158,7 @@ final class CompanionAdvisorViewModel: ObservableObject {
             thisWeek = nil
             lastWeek = nil
             insights = []
+            recentDays = []
         }
     }
 
@@ -163,5 +173,6 @@ final class CompanionAdvisorViewModel: ObservableObject {
         thisWeek = snapshot.thisWeek
         lastWeek = snapshot.lastWeek
         insights = snapshot.insights
+        recentDays = snapshot.recentDays
     }
 }

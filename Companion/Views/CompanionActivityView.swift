@@ -1,120 +1,153 @@
 import SwiftUI
 import Charts
 
+/// Les blocs de l'Activité auxquels le défilement peut revenir après une
+/// rotation ou un pli (`scrollMemory`).
+enum ActivityBlock: String, CompanionScrollAnchor, CaseIterable {
+    case header, today, history
+
+    /// Sur l'Activité large, les quatorze jours partagent la rangée de
+    /// l'effort du jour : c'est elle qu'on retrouve en tête.
+    func resolved(wide: Bool) -> ActivityBlock {
+        wide && self == .history ? .today : self
+    }
+}
+
 /// Onglet « Activité » : effort du jour par zone de fréquence cardiaque et
 /// historique sur 14 jours, calculés localement par `ActivityViewModel`
-/// (partagé avec le Mac). Gabarit visuel du Companion, pas celui du Mac.
+/// (partagé avec le Mac). Le contenu est dans `ActivityContent` ; cet écran
+/// porte le défilement, sa mémoire et les rafraîchissements.
 struct CompanionActivityView: View {
     @ObservedObject var viewModel: ActivityViewModel
 
-    private static let zoneNames = ["Zone 1", "Zone 2", "Zone 3", "Zone 4", "Zone 5"]
-    private static let zoneColors: [Color] = [.blue, .teal, .yellow, .orange, .red]
-
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 18) {
-                if viewModel.today == nil && viewModel.history.isEmpty {
-                    ContentUnavailableView(
-                        "Pas encore d'effort mesuré",
-                        systemImage: "figure.walk",
-                        description: Text("Portez votre montre pendant l'effort : les zones se calculent à partir de la fréquence cardiaque.")
-                    )
-                    .padding(.top, 40)
-                } else {
-                    todayCard
-                    if !viewModel.history.isEmpty {
-                        historyCard
-                    }
-                }
-            }
-            .padding()
-            .frame(maxWidth: .infinity)
+            ActivityContent(viewModel: viewModel)
+                .hcScreen()
         }
-        .background(Color(.systemGroupedBackground))
+        .scrollMemory(ActivityBlock.self, key: CompanionSceneStorage.scroll(.activity),
+                      isReady: viewModel.hasLoaded)
         .task { if !viewModel.hasLoaded { try? viewModel.load() } }
         .refreshable { try? viewModel.load() }
     }
+}
 
-    private var todayCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Label("Effort du jour", systemImage: "flame.fill")
-                .font(.headline)
-            if let maxHR = viewModel.maxHeartRate {
-                Text("Zones basées sur votre FC max observée : \(Int(maxHR)) bpm")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
+/// Le contenu de l'Activité, sans la `ScrollView` ni les rafraîchissements.
+///
+/// Étroit : une colonne — en-tête, effort du jour, quatorze jours. Large :
+/// l'effort du jour et les quatorze jours côte à côte.
+struct ActivityContent: View {
+    @ObservedObject var viewModel: ActivityViewModel
 
-            HStack(alignment: .top, spacing: 16) {
-                VStack(spacing: 6) {
-                    CompanionScoreRingView(score: viewModel.today?.score ?? 0)
-                    Text(StrainEngine.label(for: viewModel.today?.score ?? 0))
-                        .font(.caption.weight(.semibold))
-                        .multilineTextAlignment(.center)
+    @Environment(\.isWideLayout) private var isWide
+
+    private var isEmpty: Bool { viewModel.today == nil && viewModel.history.isEmpty }
+    private var score: Double { viewModel.today?.score ?? 0 }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: HCSpacing.xl) {
+            // Rien de mesuré : pas de verdict au-dessus d'un écran vide, le
+            // nom de la section en tient lieu.
+            CompanionScreenHeader(section: .activity,
+                                  verdict: isEmpty ? nil : "\(StrainEngine.label(for: score)).",
+                                  tint: isEmpty ? nil : Self.severityColor(score))
+                .id(ActivityBlock.header)
+
+            if isEmpty {
+                EmptyState(title: "Pas encore d'effort mesuré",
+                           message: "Portez votre montre pendant l'effort : les zones se calculent à partir de la fréquence cardiaque.",
+                           systemImage: "figure.walk")
+            } else if isWide {
+                HStack(alignment: .top, spacing: HCSpacing.lg) {
+                    todaySection
+                        .frame(maxWidth: .infinity, alignment: .topLeading)
+                    historySection
+                        .frame(maxWidth: .infinity, alignment: .topLeading)
                 }
+                .id(ActivityBlock.today)
+            } else {
+                todaySection.id(ActivityBlock.today)
+                historySection.id(ActivityBlock.history)
+            }
+        }
+        .scrollTargetLayout()
+    }
 
-                VStack(alignment: .leading, spacing: 6) {
-                    let zones = viewModel.today?.zoneMinutes ?? [0, 0, 0, 0, 0]
-                    let maxMinutes = max(zones.max() ?? 1, 1)
-                    ForEach(Array(zones.enumerated().reversed()), id: \.offset) { index, minutes in
-                        HStack(spacing: 8) {
-                            Text(Self.zoneNames[index])
-                                .font(.caption2.weight(.semibold))
-                                .foregroundStyle(Self.zoneColors[index])
-                                .frame(width: 46, alignment: .leading)
-                            GeometryReader { geo in
-                                ZStack(alignment: .leading) {
-                                    Capsule().fill(.quaternary)
-                                    Capsule()
-                                        .fill(Self.zoneColors[index])
-                                        .frame(width: max(geo.size.width * minutes / maxMinutes, minutes > 0 ? 4 : 0))
-                                }
-                            }
-                            .frame(height: 7)
-                            Text("\(Int(minutes.rounded())) min")
-                                .font(.caption2)
-                                .monospacedDigit()
-                                .foregroundStyle(.secondary)
-                                .frame(width: 46, alignment: .trailing)
-                        }
-                        .accessibilityElement(children: .combine)
+    /// L'en-tête « Effort du jour » vit dans la carte, comme celui des
+    /// quatorze jours dans la sienne : en large, les deux cartes partent de
+    /// la même hauteur.
+    private var todaySection: some View {
+        ActivityHeroCard(strain: viewModel.today,
+                         activeEnergy: viewModel.todayActiveEnergy,
+                         exerciseMinutes: viewModel.todayExerciseMinutes,
+                         maxHeartRateNote: viewModel.maxHeartRate.map { "Zones basées sur votre FC max observée : \(Int($0)) bpm" })
+    }
+
+    @ViewBuilder
+    private var historySection: some View {
+        if !viewModel.history.isEmpty {
+            ChartCard("14 derniers jours", subtitle: "Score d'effort quotidien, coloré par intensité.", height: 180) {
+                Chart(viewModel.history, id: \.day) { day in
+                    BarMark(x: .value("Jour", day.day, unit: .day), y: .value("Effort", day.score))
+                        .foregroundStyle(Self.severityColor(day.score))
+                        .cornerRadius(3)
+                }
+                .chartYScale(domain: 0...100)
+                .chartReadout(points: viewModel.history.map { HoverPoint(date: $0.day, value: $0.score) },
+                              tint: HCColor.brand) { "Score \(Int($0.rounded()))" }
+            }
+        }
+    }
+
+    /// Comme sur le Mac (`ActivityView.severityColor`) : pour l'effort, les
+    /// couleurs d'état lisent l'intensité, pas la qualité, sur les seuils
+    /// historiques 70 / 40.
+    static func severityColor(_ score: Double) -> Color {
+        switch score {
+        case 70...: return HCColor.alert
+        case 40..<70: return HCColor.caution
+        default: return HCColor.good
+        }
+    }
+}
+
+/// La carte héros de l'effort sur iPhone : son en-tête, l'anneau, son libellé, les
+/// calories et minutes d'exercice, puis les minutes par zone sur toute la
+/// largeur. Pas la rangée du Mac (zones à côté de l'anneau) : même à 951
+/// points, la colonne d'une moitié d'écran n'y suffit pas.
+private struct ActivityHeroCard: View {
+    let strain: DayStrain?
+    let activeEnergy: Double?
+    let exerciseMinutes: Double?
+    let maxHeartRateNote: String?
+
+    private var score: Double { strain?.score ?? 0 }
+    private var tint: Color { ActivityContent.severityColor(score) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: HCSpacing.lg) {
+            SectionHeader("Effort du jour", subtitle: maxHeartRateNote)
+            HStack(alignment: .center, spacing: HCSpacing.lg) {
+                // La teinte de l'intensité, comme la carte : l'anneau par
+                // défaut jugerait un effort faible comme une mauvaise note.
+                ScoreRing(score: score, size: .medium, tint: tint)
+                VStack(alignment: .leading, spacing: HCSpacing.sm) {
+                    label
+                    if let activeEnergy, let exerciseMinutes {
+                        StatText("\(Int(activeEnergy.rounded())) kcal actives", systemImage: MetricStyle.activeEnergy.systemImage)
+                        StatText("\(Int(exerciseMinutes.rounded())) min d'exercice", systemImage: MetricStyle.exercise.systemImage)
                     }
                 }
             }
-
-            if let energy = viewModel.todayActiveEnergy, let exercise = viewModel.todayExerciseMinutes {
-                Text("\(Int(energy.rounded())) kcal actives · \(Int(exercise.rounded())) min d'exercice")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
+            ZoneBars(minutes: strain?.zoneMinutes ?? [0, 0, 0, 0, 0])
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding()
-        .background(.background, in: RoundedRectangle(cornerRadius: 8))
+        .hcHeroCard(tint: tint, padding: HCSpacing.lg)
     }
 
-    private var historyCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Label("14 derniers jours", systemImage: "chart.bar.fill")
-                .font(.headline)
-            Chart(viewModel.history, id: \.day) { day in
-                BarMark(x: .value("Jour", day.day, unit: .day), y: .value("Effort", day.score))
-                    .foregroundStyle(Self.severityColor(day.score))
-                    .cornerRadius(2)
-            }
-            .chartYScale(domain: 0...100)
-            .frame(height: 160)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding()
-        .background(.background, in: RoundedRectangle(cornerRadius: 8))
-    }
-
-    private static func severityColor(_ score: Double) -> Color {
-        switch score {
-        case 70...: return .red
-        case 40..<70: return .orange
-        default: return .green
-        }
+    private var label: some View {
+        Text(StrainEngine.label(for: score))
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(tint)
     }
 }

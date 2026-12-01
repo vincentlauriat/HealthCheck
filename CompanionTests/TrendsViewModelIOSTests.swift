@@ -49,4 +49,46 @@ final class TrendsViewModelIOSTests: XCTestCase {
         XCTAssertNil(viewModel.earliestMeasurement,
                      "sans aucune mesure, il n'y a pas de date à annoncer")
     }
+
+    // MARK: - Période affichée
+
+    /// L'écran reconstruit (rotation, pli) relit la période chargée : le
+    /// sélecteur et la phrase d'en-tête ne retombent pas sur « 3 mois »
+    /// tant que le view model garde six mois de séries.
+    func test_shownPeriod_followsTheLoadedPeriodAcrossARebuild() throws {
+        let store = try HealthStore(path: ":memory:")
+        let now = fixedNow
+        let viewModel = TrendsViewModel(store: store, resolver: resolver, now: { now })
+        XCTAssertNil(viewModel.loadedPeriod)
+        XCTAssertEqual(TrendsContent.shownPeriod(loaded: viewModel.loadedPeriod), .threeMonths)
+
+        try viewModel.load(period: .sixMonths)
+        XCTAssertEqual(viewModel.loadedPeriod, .sixMonths)
+        XCTAssertEqual(TrendsContent.shownPeriod(loaded: viewModel.loadedPeriod), .sixMonths)
+    }
+
+    // MARK: - Mention « Mesures disponibles depuis le … »
+
+    private var paris: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/Paris")!
+        return calendar
+    }
+
+    /// 1er décembre 2026, midi à Paris : la période « 1 mois » commence le
+    /// 1er novembre à midi.
+    private var now: Date { paris.date(from: DateComponents(year: 2026, month: 12, day: 1, hour: 12))! }
+
+    func test_historyStart_dataStartingWellAfterThePeriodIsAnnounced() {
+        let earliest = paris.date(from: DateComponents(year: 2026, month: 11, day: 20))!
+        XCTAssertEqual(TrendsContent.historyStart(earliest: earliest, period: .oneMonth, now: now, calendar: paris), earliest)
+    }
+
+    /// Le premier échantillon du jour de début tombe quelques heures après
+    /// le début exact de la période : ce n'est pas un historique court.
+    func test_historyStart_withinOneDayOfThePeriodStartIsNotAnnounced() {
+        let earliest = paris.date(from: DateComponents(year: 2026, month: 11, day: 2, hour: 8))!
+        XCTAssertNil(TrendsContent.historyStart(earliest: earliest, period: .oneMonth, now: now, calendar: paris))
+        XCTAssertNil(TrendsContent.historyStart(earliest: nil, period: .oneMonth, now: now, calendar: paris))
+    }
 }

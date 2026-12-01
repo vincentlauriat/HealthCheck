@@ -424,17 +424,20 @@ to the Mac receiver above — HealthKit on the phone, no manual export.
   optional cleanup: without it, the first zip-export import after the
   key change would recognise no existing row and duplicate the entire
   database.
-- **Sim-vs-device test split**: the 64 companion XCTest cases (mapper,
+- **Sim-vs-device test split**: the 206 companion XCTest cases (mapper,
   persistence, sync engine, Mac client stub, Bonjour endpoint
   formatting, concurrent-wake coalescing, shared protocol, view model,
-  advisor view model) run fully on the iPhone 17 simulator. Real Bonjour
+  advisor view model, layout and navigation rules) run fully on an
+  iPhone simulator. Real Bonjour
   discovery over the local network and background-delivery wake
   timing cannot be exercised there (no local-network peers, no true
   background wake) and are validated manually on a physical iPhone —
   see [docs/companion-setup.md](docs/companion-setup.md) and the
   device-validation checklist it documents.
-- **UI**: `CompanionRootView` is a five-tab `TabView` (2026-09-02, SP1 of
-  the analysis-screen port) — Accueil, Activité, Sommeil, Entraînement,
+- **UI**: `CompanionRootView` started as a five-tab `TabView` (2026-09-02,
+  SP1 of the analysis-screen port); since the 2026-11-30 redesign the shell
+  is width-driven (tabs or sidebar), see "Redesign on the shared design
+  system" below. The five tabs: Accueil, Activité, Sommeil, Entraînement,
   Corps. Activité and Sommeil now show the same indicators as the Mac
   (today's strain by heart-rate zone plus a 14-day histogram; last night by
   phase, 14 nights and averages), computed by the shared `ActivityViewModel`
@@ -618,6 +621,118 @@ to the Mac receiver above — HealthKit on the phone, no manual export.
   plan safe, its tests covering the view model rather than the screen that
   renders it.
 
+### Redesign on the shared design system (2026-11-30)
+
+- **Shared design system.** `Theme.swift` and the components (`ScoreRing`,
+  `StatTile`, `ChartCard`, `PhaseBar`, `StatusPill`, `SectionHeader`,
+  `InlineAlert`…) moved from `HealthCheck/Views/Design/` to
+  `HealthCheckShared/Design/` and compile for both targets. Platform code is
+  behind `#if os(macOS)`; the Mac branches are behaviourally unchanged (a few shared helpers were
+  refactored, e.g. the readout's nearest-point tie-break and the
+  `chartHoverReadout` alias) and the
+  16 Mac development snapshots (`HC_SNAPSHOT_DIR`) were byte-identical before
+  and after on the same database. On iOS the state colours resolve to
+  light/dark variants, the screen background is `systemGroupedBackground`
+  and side columns are 260 pt (the Mac keeps 300 pt). Also shared:
+  `SleepPhaseStyle` (phase colours and "7 h 42"; the deep-sleep colour has an
+  iOS-only dark variant), `WorkoutFormat` and `WorkoutWeekSection.grouping`
+  (the Mac passes `Date.now`/`Calendar.current`, the iPhone its view model's
+  clock), and `HCState(syncAge:)` (good < 36 h, caution < 4 days, else
+  alert) used by the Mac sidebar footer and the iPhone sync status.
+- **Width-driven shell.** `CompanionRootView` measures the window width
+  (`onGeometryChange`, safe-area size plus the leading and trailing insets:
+  the proxy reports the safe area even behind `ignoresSafeArea()`, which
+  turned the Pro Max's 956 pt landscape into 832 pt) and asks `CompanionLayout.shell(width:)`: tabs below
+  600 pt; a `NavigationSplitView` from 600 pt, sidebar collapsed
+  (`.detailOnly`) below 900 pt and visible from 900 pt. Never the device
+  model, never the size class. Screens pick narrow or wide content from
+  `CompanionLayout.isWide(width:)` (≥ 600 pt) of their own measured width.
+  Arithmetic to keep in mind: at exactly 900 pt the detail beside a ~320 pt
+  sidebar is ~580 pt, so it uses the narrow layouts until ~920 pt (the Duo
+  in landscape, 951 pt, gives ~630 pt, wide); inside Séances on the iPhone
+  in landscape the detail pane beside the 260 pt list is below 600 pt, and
+  that pane (detail or overview) is always laid out narrow (`isWideLayout`
+  forced to `false`). A screen's own width reader (`measuringWideLayout()`)
+  ignores a 0 pt layout pass: the freshly built split view's detail column
+  reports one after a rotation, and taking it for a narrow screen pushed the
+  selected workout over the two panes. The sidebar's sync footer sits below
+  the `List` in a `VStack`, not in a `safeAreaInset`, so in the 402 pt-tall
+  landscape window the list stops above it instead of scrolling under it.
+- **Rotation and fold.** Portrait and both landscapes are supported. The
+  current section (`@SceneStorage`), the selected workout and a per-screen
+  scroll anchor (`scrollMemory`, one `CompanionScrollAnchor` enum per
+  screen, mapped between narrow and wide blocks) survive the rebuild. The
+  tab stacks of Accueil (Tendances, Corrélations) and Entraînement (Séances,
+  a workout) are derived from that scene state by pure functions in
+  `CompanionNavigation`, which ignore writes from a stack built for a tab
+  that is not open.
+- **Screens.** Every screen opens with `CompanionScreenHeader` (date eyebrow,
+  refreshed every minute by a `TimelineView`, plus the screen's verdict).
+  Charts show a touch readout (`chartReadout`): touch and hold (0.3 s,
+  `ChartReadout.holdDuration`), then drag to scrub; a vertical drag that
+  starts on a chart scrolls the screen. On iOS 18+ the hold is a
+  `UILongPressGestureRecognizer` (`HoldToScrubGesture`, a
+  `UIGestureRecognizerRepresentable` on a `chartOverlay`): it fails as soon
+  as the finger moves more than 10 pt before the hold ends, which hands the
+  drag back to the `ScrollView`. Measured with XCUITest on a freshly booted
+  simulator (on-chart vertical drags that did not scroll): SwiftUI
+  `chartGesture` with a long press sequenced before a `DragGesture`, 2 in
+  2; default `chartXSelection`, 1 in 12; this recognizer, 1 in 19. The
+  last two are not statistically distinct, and the off-chart control never
+  failed (~14 drags): the evidence that the default gesture traps vertical
+  drags is weak, and keeping the press-and-hold is a product decision
+  still open. iOS 17 keeps the default `chartXSelection`. A plain tap
+  shows nothing. Réglages uses the same
+  chrome: section eyebrows, a `StatusPill` for the pairing state and for the
+  last sync's freshness, `InlineAlert` for errors; texts unchanged.
+- **DEBUG-only fixture hooks** (none compile in Release), read at launch and
+  passed as `SIMCTL_CHILD_<name>` to `xcrun simctl launch`:
+  `HC_FIXTURE_DB` (SQLite file copied over the local store once, guarded by
+  an `HC_FIXTURE_DONE` marker; refuses an unreadable source before deleting
+  anything), `HC_FIXTURE_ROUTES` (GPX folder copied over `routes/`),
+  `HC_FIXTURE_SECTION` (a `CompanionSection` raw value applied before the
+  first navigation render, like a restored scene) and
+  `HC_FIXTURE_WORKOUT=route` (selects the most recent workout with a GPS
+  route; `=none` clears the selection kept by the scene).
+  `HC_UITEST_READOUT` keeps the last chart readout exposed as an invisible
+  `chart.lastReadout` text at the root of the app: the bubble disappears
+  when the finger lifts and XCUITest cannot assert during a gesture. With a
+  1.7 GB fixture the app shows Accueil for ~25–35 s before
+  the section applies; wait ~40 s before a capture.
+- **UI tests** (`CompanionUITests/`, scheme `HealthCheckCompanionUITests`,
+  never part of the unit scheme). XCUITest runs headless under `xcodebuild
+  test`, rotates (`XCUIDevice.shared.orientation`), taps and drags. The
+  fixture comes from `TEST_RUNNER_HC_FIXTURE_DB` / `_ROUTES` (xcodebuild
+  strips the prefix for the runner), and every launch passes it to the app,
+  the cold relaunch included, since it is also what skips the Santé
+  permission sheet; without it the tests skip. Every test sets
+  `HC_FIXTURE_SECTION` and `HC_FIXTURE_WORKOUT` explicitly and resets the
+  orientation and the scroll position, because the scene restored by the
+  previous test would otherwise decide the starting screen. Width-dependent
+  tests skip themselves on the wrong device (collapsed sidebar: 600–899 pt;
+  visible sidebar: ≥ 900 pt). Assertions are structural (navigation bars,
+  `accessibilityIdentifier`s: `workout.row`, `workout.detail.<start>`,
+  `trends.chart.<block>`), with a screenshot attached per state. Identifiers
+  never change visible text or VoiceOver labels. Seen on the simulator:
+  landscape left/right on the iPhone 18 Pro (874 pt, collapsed sidebar, no
+  tab bar), the iPhone 18 Pro Max in landscape (956 × 440 pt, sidebar open; the
+  detail beside it is ~574 pt, so Séances pushes the workout inside it),
+  rotation on a selected workout (two panes, list beside the detail, as a
+  landscape launch), the sidebar footer below the list at 402 pt tall
+  (`testSidebarFooterDoesNotCoverRows`, row frames clipped to the list),
+  tab memory, cold-launch restore, Réglages, chart gestures. Finding kept
+  open: the Home scroll position is kept away from the top but lands one
+  block lower in landscape (the wide layout orders blocks differently).
+  Fixed after being seen failing: the rotation pushing the workout full
+  width (0 pt pass, see above), the Pro Max sidebar collapsed (width
+  measured inside the safe area), the footer covering the Entraînement row
+  (`safeAreaInset` over an overflowing list). About 3 launches in 35 hung for more than
+  160 s in "Setting up automation session" while the same `simctl` launch
+  idles within 40 s; they are environmental, not assertion failures.
+- **Not yet seen.** The physical fold gesture and the unfolded Duo,
+  VoiceOver listened to by ear, Bonjour discovery and background delivery
+  need a device.
+
 ## UI structure
 
 `NavigationSplitView` with 9 sections (Accueil, Sommeil, Effort,
@@ -651,7 +766,7 @@ call sites.
 
 ## Testing
 
-Mac: 169 XCTest cases, engine-first: score formulas checked to 0.01,
+Mac: 363 XCTest cases, engine-first: score formulas checked to 0.01,
 resolver semantics, dedup idempotence through a real `:memory:` store,
 Withings mapping against fixture JSON, OAuth callback parsing, GPX
 parsing, path-traversal refusal, delta anchoring on last weigh-in,
@@ -663,7 +778,7 @@ history-window coverage). UI is verified visually (Swift Charts is
 invisible to accessibility tooling); training screen views stay thin
 and untested like every other screen, only the view model is covered.
 
-iOS (`HealthCheckCompanion`): 64 XCTest cases — HealthKit mapping
+iOS (`HealthCheckCompanion`): 206 XCTest cases — among them layout thresholds, scene-state navigation and scroll-anchor mapping for rotation/fold, chart readout, shared formats; HealthKit mapping
 against pinned units, anchor/keychain persistence, sync engine
 batching and ack-gated anchor advance, Mac client HTTP stub (endpoint
 caching/invalidation/retry, authenticated request without a token),

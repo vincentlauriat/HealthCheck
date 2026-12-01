@@ -30,11 +30,15 @@ enum HCLayout {
     /// Largeur de lecture maximale du contenu d'une section. Au-delà, les
     /// tuiles s'étirent et les lignes de texte deviennent illisibles.
     static let contentMaxWidth: CGFloat = 1180
+#if os(macOS)
     static let windowMinWidth: CGFloat = 1000
     static let windowMinHeight: CGFloat = 680
     /// Largeur de la colonne « Aujourd'hui » de l'accueil et de la liste
     /// maître des séances.
     static let sideColumnWidth: CGFloat = 300
+#else
+    static let sideColumnWidth: CGFloat = 260
+#endif
 }
 
 enum HCType {
@@ -70,6 +74,13 @@ enum HCState {
         self = severity == .warning ? .caution : .neutral
     }
 
+    /// Fraîcheur d'une synchronisation, mêmes seuils sur le Mac (pied de la
+    /// barre latérale) et sur l'iPhone (envoi au Mac) : bon sous 36 h,
+    /// vigilance sous 4 jours, alerte au-delà.
+    init(syncAge age: TimeInterval) {
+        self = age < 36 * 3600 ? .good : (age < 4 * 86_400 ? .caution : .alert)
+    }
+
     var color: Color {
         switch self {
         case .good: return HCColor.good
@@ -84,6 +95,7 @@ enum HCColor {
     /// Vert posé plutôt que le vert système, trop saturé à côté des teintes
     /// de métriques ; chaque variante garde un contraste suffisant sur fond
     /// clair comme sur fond sombre.
+#if os(macOS)
     static let good = Color(nsColor: NSColor(name: nil) { appearance in
         appearance.isDark ? NSColor(red: 0.36, green: 0.78, blue: 0.52, alpha: 1)
                           : NSColor(red: 0.16, green: 0.60, blue: 0.38, alpha: 1)
@@ -102,13 +114,38 @@ enum HCColor {
     static let cardFill = Color(nsColor: .controlBackgroundColor)
     static let cardStroke = Color(nsColor: .separatorColor)
     static let insetFill = Color(nsColor: .quaternarySystemFill)
+    /// Fond d'écran : la fenêtre macOS garde son fond par défaut.
+    static let screenBackground = Color.clear
+#else
+    static let good = adaptive(light: (0.16, 0.60, 0.38), dark: (0.36, 0.78, 0.52))
+    static let caution = adaptive(light: (0.88, 0.54, 0.08), dark: (0.98, 0.70, 0.30))
+    static let alert = adaptive(light: (0.82, 0.24, 0.26), dark: (0.96, 0.44, 0.44))
+    /// La teinte de l'app : celle de l'entraînement, du plan et de la
+    /// sélection. Un seul bleu-vert, jamais deux.
+    static let brand = Color.teal
+    static let cardFill = Color(uiColor: .secondarySystemGroupedBackground)
+    static let cardStroke = Color(uiColor: .separator)
+    static let insetFill = Color(uiColor: .tertiarySystemFill)
+    /// Fond d'écran : le fond groupé d'iOS, sur lequel les cartes ressortent.
+    static let screenBackground = Color(uiColor: .systemGroupedBackground)
+
+    private static func adaptive(light: (CGFloat, CGFloat, CGFloat),
+                                 dark: (CGFloat, CGFloat, CGFloat)) -> Color {
+        Color(uiColor: UIColor { traits in
+            let c = traits.userInterfaceStyle == .dark ? dark : light
+            return UIColor(red: c.0, green: c.1, blue: c.2, alpha: 1)
+        })
+    }
+#endif
 }
 
+#if os(macOS)
 private extension NSAppearance {
     var isDark: Bool {
         bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
     }
 }
+#endif
 
 enum HCFormat {
     static let locale = Locale(identifier: "fr_FR")
@@ -149,6 +186,34 @@ extension EnvironmentValues {
         set { self[StaticRenderKey.self] = newValue }
     }
 }
+
+// MARK: - Mise en page large
+
+private struct WideLayoutKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    /// Vrai quand l'écran qui contient la vue a la place de deux colonnes.
+    /// Publié par `measuringWideLayout()` côté iOS ; toujours faux sur macOS.
+    var isWideLayout: Bool {
+        get { self[WideLayoutKey.self] }
+        set { self[WideLayoutKey.self] = newValue }
+    }
+}
+
+#if !os(macOS)
+private struct HCScreenIOS: ViewModifier {
+    @Environment(\.isWideLayout) private var isWide
+
+    func body(content: Content) -> some View {
+        content
+            .padding(isWide ? HCSpacing.xl : HCSpacing.lg)
+            .frame(maxWidth: HCLayout.contentMaxWidth, alignment: .leading)
+            .frame(maxWidth: .infinity)
+    }
+}
+#endif
 
 // MARK: - Chrome des cartes
 
@@ -197,9 +262,13 @@ extension View {
     /// Mise en page commune à toutes les sections : défilement, marges,
     /// largeur de lecture bornée et centrée.
     func hcScreen() -> some View {
+#if os(macOS)
         self.padding(HCSpacing.xl)
             .frame(maxWidth: HCLayout.contentMaxWidth, alignment: .leading)
             .frame(maxWidth: .infinity)
+#else
+        modifier(HCScreenIOS())
+#endif
     }
 
     /// Libellé en capitales espacées.

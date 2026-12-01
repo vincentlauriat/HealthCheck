@@ -147,8 +147,7 @@ struct ContentView: View {
             return SyncStatus(title: "Aucune synchronisation", detail: "Importez un export ou appairez l'iPhone",
                               state: .neutral)
         }
-        let age = Date.now.timeIntervalSince(freshest.1)
-        let state: HCState = age < 36 * 3600 ? .good : (age < 4 * 86_400 ? .caution : .alert)
+        let state = HCState(syncAge: Date.now.timeIntervalSince(freshest.1))
         return SyncStatus(title: "Synchronisé \(HCFormat.relative(freshest.1))",
                           detail: "\(freshest.0) · \(HCFormat.shortDate(freshest.1))",
                           state: state)

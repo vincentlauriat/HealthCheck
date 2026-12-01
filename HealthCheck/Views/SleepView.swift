@@ -7,18 +7,6 @@ import Charts
 struct SleepView: View {
     @ObservedObject var viewModel: SleepViewModel
 
-    /// Les trois phases gardent leurs teintes historiques : ce sont des
-    /// identités de métrique, pas des jugements, donc pas des couleurs d'état.
-    static let deepColor = Color(red: 0.22, green: 0.20, blue: 0.65)
-    static let remColor = Color.purple
-    static let coreColor = Color(red: 0.45, green: 0.62, blue: 0.95)
-
-    private static let phaseColors: KeyValuePairs<String, Color> = [
-        "Profond": deepColor,
-        "REM": remColor,
-        "Léger": coreColor
-    ]
-
     private let averageColumns = [GridItem(.adaptive(minimum: 190, maximum: 280), spacing: HCSpacing.md)]
 
     var body: some View {
@@ -74,7 +62,7 @@ struct SleepView: View {
         case .caution: verdict = "Nuit moyenne"
         case .alert, .neutral: verdict = "Nuit courte ou agitée"
         }
-        return "\(verdict) : \(Self.formatHours(night.asleepHours)) de sommeil, score \(Int(night.score.rounded()))."
+        return "\(verdict) : \(SleepPhaseStyle.formatHours(night.asleepHours)) de sommeil, score \(Int(night.score.rounded()))."
     }
 
     private var headlineTint: Color {
@@ -103,8 +91,8 @@ struct SleepView: View {
                         Text("Cible 8 h").font(.caption2).foregroundStyle(.secondary)
                     }
             }
-            .chartForegroundStyleScale(Self.phaseColors)
-            .chartHoverReadout(points: hoverPoints, tint: MetricStyle.sleep.tint, format: Self.formatHours)
+            .chartForegroundStyleScale(SleepPhaseStyle.phaseColors)
+            .chartHoverReadout(points: hoverPoints, tint: MetricStyle.sleep.tint, format: SleepPhaseStyle.formatHours)
         }
     }
 
@@ -119,7 +107,7 @@ struct SleepView: View {
     private var averagesGrid: some View {
         LazyVGrid(columns: averageColumns, alignment: .leading, spacing: HCSpacing.md) {
             if let avg = viewModel.averageHours {
-                StatTile(style: .sleep, value: Self.formatHours(avg))
+                StatTile(style: .sleep, value: SleepPhaseStyle.formatHours(avg))
             }
             if let score = viewModel.averageScore {
                 StatTile(
@@ -129,25 +117,19 @@ struct SleepView: View {
             }
             if let deep = viewModel.averageDeepShare {
                 StatTile(
-                    style: MetricStyle(title: "Sommeil profond", unit: "", systemImage: "moon.fill", tint: Self.deepColor),
+                    style: MetricStyle(title: "Sommeil profond", unit: "", systemImage: "moon.fill", tint: SleepPhaseStyle.deepColor),
                     value: deep.formatted(.percent.precision(.fractionLength(0)))
                 )
             }
             if let rem = viewModel.averageRemShare {
                 StatTile(
-                    style: MetricStyle(title: "Sommeil REM", unit: "", systemImage: "sparkles", tint: Self.remColor),
+                    style: MetricStyle(title: "Sommeil REM", unit: "", systemImage: "sparkles", tint: SleepPhaseStyle.remColor),
                     value: rem.formatted(.percent.precision(.fractionLength(0)))
                 )
             }
         }
     }
 
-    /// « 7 h 42 ». Partagée avec les autres écrans qui affichent une durée de
-    /// sommeil.
-    static func formatHours(_ hours: Double) -> String {
-        let totalMinutes = Int((hours * 60).rounded())
-        return "\(totalMinutes / 60) h \(String(format: "%02d", totalMinutes % 60))"
-    }
 }
 
 /// La carte héros du sommeil : l'anneau à gauche, la répartition des phases
@@ -159,12 +141,12 @@ private struct LastNightCard: View {
 
     private var segments: [PhaseSegment] {
         [
-            PhaseSegment(label: "Profond", value: night.deepHours, color: SleepView.deepColor,
-                         valueText: SleepView.formatHours(night.deepHours)),
-            PhaseSegment(label: "REM", value: night.remHours, color: SleepView.remColor,
-                         valueText: SleepView.formatHours(night.remHours)),
-            PhaseSegment(label: "Léger", value: night.coreHours, color: SleepView.coreColor,
-                         valueText: SleepView.formatHours(night.coreHours))
+            PhaseSegment(label: "Profond", value: night.deepHours, color: SleepPhaseStyle.deepColor,
+                         valueText: SleepPhaseStyle.formatHours(night.deepHours)),
+            PhaseSegment(label: "REM", value: night.remHours, color: SleepPhaseStyle.remColor,
+                         valueText: SleepPhaseStyle.formatHours(night.remHours)),
+            PhaseSegment(label: "Léger", value: night.coreHours, color: SleepPhaseStyle.coreColor,
+                         valueText: SleepPhaseStyle.formatHours(night.coreHours))
         ]
     }
 
@@ -188,7 +170,7 @@ private struct LastNightCard: View {
             VStack(alignment: .leading, spacing: HCSpacing.lg) {
                 PhaseBar(segments: segments)
                 HStack(spacing: HCSpacing.xl) {
-                    fact("Durée totale", SleepView.formatHours(night.asleepHours))
+                    fact("Durée totale", SleepPhaseStyle.formatHours(night.asleepHours))
                     fact("Profond", share(night.deepHours))
                     fact("REM", share(night.remHours))
                     fact("Réveils", "\(night.awakeCount)")
