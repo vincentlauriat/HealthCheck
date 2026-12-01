@@ -24,7 +24,9 @@ struct CorrelationsBlock: CompanionScrollAnchor {
     }
 
     private static func index(in rawValue: String) -> Int? {
-        guard rawValue.hasPrefix("card-"), let index = Int(rawValue.dropFirst(5)), index >= 0 else { return nil }
+        let suffix = rawValue.dropFirst(5)
+        guard rawValue.hasPrefix("card-"), let index = Int(suffix), index >= 0,
+              String(index) == suffix else { return nil }
         return index
     }
 
@@ -71,12 +73,21 @@ struct CorrelationsContent: View {
         return stride(from: 0, to: indices.count, by: 2).map { Array(indices[$0..<min($0 + 2, indices.count)]) }
     }
 
+    /// « +0,42 », « −0,14 » : le vrai signe moins, comme `BodyContent.signedKg`.
+    static func signedR(_ r: Double) -> String {
+        (r >= 0 ? "+" : "−") + abs(r).formatted(.number.precision(.fractionLength(2)))
+    }
+
+    /// La lecture du view model (partagé avec le Mac), avec le même signe
+    /// moins que la jauge : « (r = -0,14) » devient « (r = −0,14) ».
+    static func displayReading(_ reading: String) -> String {
+        reading.replacingOccurrences(of: "r = -", with: "r = −")
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: HCSpacing.xl) {
             VStack(alignment: .leading, spacing: HCSpacing.xl) {
-                CompanionScreenHeader(section: .correlations,
-                                      verdict: "La corrélation mesure un lien statistique, pas une cause.",
-                                      tint: HCColor.brand)
+                CompanionScreenHeader(section: .correlations)
                 SectionHeader("Questions",
                               subtitle: "Sur tes \(CorrelationsViewModel.windowDays) derniers jours. La corrélation mesure un lien statistique, pas une cause : un r fort peut venir d'un facteur commun (saison, routine, maladie).")
             }
@@ -112,7 +123,7 @@ private struct CorrelationCardView: View {
                 Text(card.question)
                     .font(.headline)
                     .fixedSize(horizontal: false, vertical: true)
-                Text(card.reading)
+                Text(CorrelationsContent.displayReading(card.reading))
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -170,7 +181,7 @@ private struct StrengthMeter: View {
 
     var body: some View {
         HStack(alignment: .center, spacing: HCSpacing.lg) {
-            Text("r = \(r.formatted(.number.sign(strategy: .always()).precision(.fractionLength(2))))")
+            Text("r = \(CorrelationsContent.signedR(r))")
                 .font(HCType.metricSmall)
                 .monospacedDigit()
                 .foregroundStyle(tint)
@@ -189,6 +200,6 @@ private struct StrengthMeter: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Coefficient r \(r.formatted(.number.precision(.fractionLength(2))))")
+        .accessibilityLabel("Coefficient r \(r.formatted(.number.precision(.fractionLength(2)))), corrélation \(CorrelationEngine.strengthLabel(r))")
     }
 }

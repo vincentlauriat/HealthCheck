@@ -211,12 +211,14 @@ struct SeriesStatsStrip: View {
                     .font(.callout.weight(.semibold))
                     .monospacedDigit()
                 if !unit.isEmpty {
-                    Text(unit).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    // L'unité cède la première : la colonne garde son tiers
+                    // de carte, quelle que soit la longueur de « ml/kg/min ».
+                    Text(unit).font(.caption).foregroundStyle(.secondary)
+                        .lineLimit(1).minimumScaleFactor(0.7)
                 }
             }
-            .fixedSize()
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
     }
 #endif
 

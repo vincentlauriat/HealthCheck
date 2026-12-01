@@ -167,24 +167,57 @@ struct BodyContent: View {
         .hcHeroCard(tint: verdictTint, padding: HCSpacing.lg)
     }
 
-    /// Comme sur le Mac (`BodyHeroCard`) : pour un poids, monter n'est pas
-    /// une bonne nouvelle — la hausse prend la couleur d'alerte, la baisse
-    /// celle du bon. En kilos, pas en pourcentage : c'est ainsi qu'un poids
-    /// se lit.
+    /// En kilos, pas en pourcentage : c'est ainsi qu'un poids se lit. La
+    /// couleur suit `deltaTone` : elle ne juge que face à un objectif.
     @ViewBuilder
     private func deltaLine(_ delta: Double?, label: String) -> some View {
-        if let delta {
+        if let delta, let latest = viewModel.latest {
+            let tone = Self.deltaTone(delta: delta, latestKg: latest.weight,
+                                      targetKg: viewModel.weightGoal?.targetWeightKg)
             HStack(spacing: 4) {
-                Image(systemName: delta >= 0 ? "arrow.up.right" : "arrow.down.right")
-                    .font(.caption2.weight(.bold))
-                Text(Self.signedKg(delta))
+                if tone != .unchanged {
+                    Image(systemName: delta >= 0 ? "arrow.up.right" : "arrow.down.right")
+                        .font(.caption2.weight(.bold))
+                }
+                Text(tone == .unchanged ? Self.kg(0) : Self.signedKg(delta))
                     .font(.caption.weight(.semibold))
                     .monospacedDigit()
                 Text(label).font(.caption).foregroundStyle(Color.secondary)
             }
-            .foregroundStyle(delta > 0 ? HCColor.alert : HCColor.good)
+            .foregroundStyle(tone.color)
             .accessibilityElement(children: .combine)
         }
+    }
+
+    /// Ce que dit une variation de poids.
+    enum DeltaTone: Equatable {
+        /// Moins de 0,05 kg : s'affiche « 0,0 kg », sans flèche.
+        case unchanged
+        /// Une variation, sans objectif pour la juger.
+        case neutral
+        /// Rapproche de l'objectif.
+        case towardGoal
+        /// Éloigne de l'objectif : vigilance, pas alerte.
+        case awayFromGoal
+
+        var color: Color {
+            switch self {
+            case .unchanged, .neutral: return .secondary
+            case .towardGoal: return HCColor.good
+            case .awayFromGoal: return HCColor.caution
+            }
+        }
+    }
+
+    /// Sans objectif, prendre ou perdre du poids n'est ni bon ni mauvais :
+    /// la variation reste neutre. Avec un objectif, elle est bonne si le
+    /// poids d'aujourd'hui en est plus proche que celui d'avant
+    /// (`latestKg - delta`), en vigilance sinon.
+    static func deltaTone(delta: Double, latestKg: Double, targetKg: Double?) -> DeltaTone {
+        guard abs(delta) >= 0.05 else { return .unchanged }
+        guard let targetKg else { return .neutral }
+        let before = latestKg - delta
+        return abs(targetKg - latestKg) < abs(targetKg - before) ? .towardGoal : .awayFromGoal
     }
 
     // MARK: - Composition
@@ -325,7 +358,7 @@ struct BodyContent: View {
         (delta >= 0 ? "+" : "−") + abs(delta).formatted(.number.precision(.fractionLength(1))) + " kg"
     }
 
-    private static func kg(_ value: Double) -> String {
+    static func kg(_ value: Double) -> String {
         "\(value.formatted(.number.precision(.fractionLength(1)))) kg"
     }
 }

@@ -156,7 +156,10 @@ struct TrendsContent: View {
 
     // MARK: - Cartes
 
-    /// Deux cartes côte à côte, à la même hauteur.
+    /// Deux cartes côte à côte, à la même hauteur. Chaque carte prend la
+    /// moitié de la rangée quel que soit son contenu (`minWidth: 0`) : sans
+    /// cela, la plus chargée s'élargit et les gouttières ne s'alignent plus
+    /// d'une rangée à l'autre.
     private func row<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         HStack(alignment: .top, spacing: HCSpacing.lg) { content() }
             .fixedSize(horizontal: false, vertical: true)
@@ -165,6 +168,7 @@ struct TrendsContent: View {
     private func card(_ style: MetricStyle, _ points: [TrendPoint], precision: Int = 1) -> some View {
         // En large, les deux cartes d'une rangée ont la même hauteur.
         TrendSeriesCard(style: style, points: points, precision: precision, fillsHeight: isWide)
+            .frame(minWidth: 0, maxWidth: .infinity)
     }
 }
 

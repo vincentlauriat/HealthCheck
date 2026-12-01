@@ -147,6 +147,9 @@ final class CompanionScrollMemoryTests: XCTestCase {
         XCTAssertNil(CorrelationsBlock.restored(from: "card-", wide: false))
         XCTAssertNil(CorrelationsBlock.restored(from: "card--1", wide: false))
         XCTAssertNil(CorrelationsBlock.restored(from: "insights", wide: true))
+        // Une seule écriture par rang : « card-01 » n'est pas « card-1 ».
+        XCTAssertNil(CorrelationsBlock.restored(from: "card-01", wide: false))
+        XCTAssertNil(CorrelationsBlock.restored(from: "card-+1", wide: false))
     }
 
     // MARK: - Corps
