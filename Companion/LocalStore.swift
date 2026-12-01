@@ -44,6 +44,12 @@ extension LocalStore {
         let marker = base.appendingPathComponent("HC_FIXTURE_DONE")
         guard !fileManager.fileExists(atPath: marker.path) else { return }
 
+        let source = URL(fileURLWithPath: database)
+        // Une variable mal orthographiée ne doit pas coûter la base locale :
+        // on ne supprime rien tant que la source n'est pas lisible.
+        guard fileManager.isReadableFile(atPath: source.path) else {
+            throw CocoaError(.fileReadNoSuchFile, userInfo: [NSFilePathErrorKey: database])
+        }
         let store = base.appendingPathComponent("health.sqlite")
         // Le journal WAL et la mémoire partagée de l'ancienne base ne doivent
         // pas survivre à côté de la nouvelle : SQLite les rejouerait dessus.
@@ -51,7 +57,7 @@ extension LocalStore {
             let url = URL(fileURLWithPath: store.path + suffix)
             if fileManager.fileExists(atPath: url.path) { try fileManager.removeItem(at: url) }
         }
-        try fileManager.copyItem(at: URL(fileURLWithPath: database), to: store)
+        try fileManager.copyItem(at: source, to: store)
 
         if let routes = environment["HC_FIXTURE_ROUTES"] {
             let destination = base.appendingPathComponent("routes", isDirectory: true)

@@ -131,13 +131,16 @@ struct CompanionRootView: View {
                 .onGeometryChange(for: CGFloat.self) { proxy in
                     proxy.size.width
                 } action: { width in
+                    // Visibilité et largeur dans la même transaction : à
+                    // 900 points et plus, la barre est ouverte dès le premier
+                    // rendu au lieu d'apparaître en glissant.
+                    let old = windowWidth.map { CompanionLayout.shell(width: $0) }
+                    let new = CompanionLayout.shell(width: width)
+                    if new != old, case .sidebar(let visibleByDefault) = new {
+                        columnVisibility = visibleByDefault ? .all : .detailOnly
+                    }
                     windowWidth = width
                 }
-        }
-        .onChange(of: shell, initial: true) { _, shell in
-            if case .sidebar(let visibleByDefault) = shell {
-                columnVisibility = visibleByDefault ? .all : .detailOnly
-            }
         }
         .environment(\.companionSyncStatus, syncStatus)
         .sheet(isPresented: $showingSettings) {
@@ -198,6 +201,10 @@ struct CompanionRootView: View {
                 screen(for: section)
             }
         }
+        // Le choix est déjà fait sur la largeur mesurée : en classe compacte
+        // (iPhone en paysage), la vue scindée se replierait sinon en pile et
+        // ignorerait `columnVisibility`.
+        .environment(\.horizontalSizeClass, .regular)
     }
 
     /// Repliée par défaut, la barre latérale se referme sur le choix fait :
@@ -252,9 +259,9 @@ struct CompanionRootView: View {
                 CompanionBodyView(viewModel: bodyViewModel)
             }
         }
-        // Sur écran large, `CompanionScreenHeader` porte le titre ; sur écran
-        // étroit, le titre reste, en ligne, pour la navigation arrière.
-        .navigationTitle(shell == .tabs ? section.title : "")
+        // Toujours un titre, en ligne : `CompanionScreenHeader` porte la
+        // phrase de l'écran, la barre garde le nom pour s'orienter et revenir.
+        .navigationTitle(section.title)
         .navigationBarTitleDisplayMode(.inline)
         .background(HCColor.screenBackground)
     }

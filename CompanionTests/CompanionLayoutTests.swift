@@ -55,7 +55,8 @@ final class CompanionLayoutTests: XCTestCase {
         XCTAssertEqual(CompanionSyncStatus.paired(lastSync: nil).state(relativeTo: now), .caution)
         XCTAssertEqual(CompanionSyncStatus.paired(lastSync: now.addingTimeInterval(-35 * 3600)).state(relativeTo: now), .good)
         XCTAssertEqual(CompanionSyncStatus.paired(lastSync: now.addingTimeInterval(-37 * 3600)).state(relativeTo: now), .caution)
-        XCTAssertEqual(CompanionSyncStatus.paired(lastSync: now.addingTimeInterval(-5 * 86_400)).state(relativeTo: now), .alert)
+        XCTAssertEqual(CompanionSyncStatus.paired(lastSync: now.addingTimeInterval(-3.9 * 86_400)).state(relativeTo: now), .caution)
+        XCTAssertEqual(CompanionSyncStatus.paired(lastSync: now.addingTimeInterval(-4.1 * 86_400)).state(relativeTo: now), .alert)
     }
 
     // MARK: - Rotation
