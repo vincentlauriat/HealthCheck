@@ -1,0 +1,19 @@
+contrast	Contrast nearly passed	48	VOLUME HEBDOMADAIRE	
+contrast	Contrast nearly passed	48	Minutes par activité sur les 12 dernières semaines.	
+contrast	Contrast nearly passed	48	SEMAINE DU 12 OCT.	
+contrast	Contrast failed	48	SEMAINE DU 5 OCT.	
+contrast	Contrast nearly passed	48	MARDI 1 DÉCEMBRE	
+contrast	Contrast nearly passed	48	CETTE SEMAINE	
+contrast	Contrast nearly passed	48	SÉANCES	
+contrast	Contrast nearly passed	48	DURÉE	
+contrast	Contrast nearly passed	48	CALORIES	
+contrast	Contrast nearly passed	48	kcal	
+contrast	Contrast failed	48	Autre	
+contrast	Contrast failed	48	10 min	
+contrast	Contrast failed	48	lundi 06:05	
+dynamicType	Dynamic Type font sizes are unsupported	48	0	
+dynamicType	Dynamic Type font sizes are unsupported	48	0 min	
+dynamicType	Dynamic Type font sizes are unsupported	48	0	
+textClipped	Text clipped	48	VOLUME HEBDOMADAIRE	
+textClipped	Text clipped	48	CETTE SEMAINE	
+textClipped	Text clipped	48	MARDI 1 DÉCEMBRE	

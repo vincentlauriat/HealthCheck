@@ -1,0 +1,20 @@
+dynamicType	Dynamic Type font sizes are unsupported	48	r = −0,14	
+dynamicType	Dynamic Type font sizes are partially unsupported	48	modérée	
+dynamicType	Dynamic Type font sizes are partially unsupported	48	faible	
+dynamicType	Dynamic Type font sizes are partially unsupported	48	forte	
+dynamicType	Dynamic Type font sizes are partially unsupported	48	faible	
+dynamicType	Dynamic Type font sizes are partially unsupported	48	modérée	
+dynamicType	Dynamic Type font sizes are partially unsupported	48	forte	
+dynamicType	Dynamic Type font sizes are unsupported	48	r = +0,06	
+textClipped	Text clipped	48	MARDI 1 DÉCEMBRE	
+contrast	Contrast nearly passed	48	QUESTIONS	
+contrast	Contrast nearly passed	48	Sur tes 180 derniers jours. La corrélation mesure un lien statistique, pas une cause : un r fort peut venir d'un facteur commun (saison, routine, maladie).	
+contrast	Contrast nearly passed	48	MARDI 1 DÉCEMBRE	
+contrast	Contrast nearly passed	48	Aucun lien mesurable sur 24 jours (r = −0,14).	
+contrast	Contrast nearly passed	48	Aucun lien mesurable sur 25 jours (r = 0,06).	
+contrast	Contrast nearly passed	48	faible	
+contrast	Contrast nearly passed	48	modérée	
+contrast	Contrast nearly passed	48	forte	
+contrast	Contrast nearly passed	48	faible	
+contrast	Contrast nearly passed	48	modérée	
+contrast	Contrast nearly passed	48	forte	

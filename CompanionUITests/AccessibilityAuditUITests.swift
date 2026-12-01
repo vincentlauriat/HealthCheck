@@ -5,24 +5,45 @@ import XCTest
 /// (`a11y-audit-<écran>`) et recopiés dans
 /// `docs/superpowers/a11y-baseline-2026-12.md`.
 final class AccessibilityAuditUITests: CompanionUITestCase {
-    func testAuditTodayScreens() {
+    // Un test par écran : un audit qui n'aboutit pas (Corrélations) ne
+    // prive plus les écrans suivants de leur relevé. Chaque écran est
+    // attendu sur l'identifiant de son en-tête, jamais sur un texte qui
+    // dépend de la date de la base de capture.
+
+    func testAuditHome() {
+        launch(section: "home")
+        waitForScreen("home")
+        // L'en-tête paraît avant le premier calcul : on attend sa fin.
+        let computing = app.staticTexts["Calcul en cours…"]
+        if computing.exists {
+            XCTAssertTrue(computing.waitForNonExistence(timeout: loadTimeout), "L'Accueil n'a pas chargé.")
+        }
+        Thread.sleep(forTimeInterval: 3)
+        audit("home")
+    }
+
+    func testAuditCorrelations() {
         launch(section: "correlations")
-        waitFor(app.navigationBars["Corrélations"], "Corrélations ne s'est pas ouvert.")
+        waitForScreen("correlations")
         Thread.sleep(forTimeInterval: 3)
         audit("correlations")
+    }
 
-        app.navigationBars.buttons["BackButton"].tap()
-        waitFor(app.navigationBars["Accueil"], "L'Accueil ne s'est pas ouvert.", timeout: 30)
-        waitFor(app.staticTexts["Forme du jour"], "L'Accueil n'a pas chargé.")
-        audit("home")
+    func testAuditActivity() { auditTab("activity") }
+    func testAuditSleep() { auditTab("sleep") }
+    func testAuditTraining() { auditTab("training") }
+    func testAuditBody() { auditTab("body") }
 
-        for (tab, name, bar) in [("Activité", "activity", "Activité"), ("Sommeil", "sleep", "Sommeil"),
-                                 ("Entraînement", "training", "Entraînement"), ("Corps", "body", "Corps")] {
-            tabBar.buttons[tab].tap()
-            waitFor(app.navigationBars[bar], "\(tab) ne s'est pas ouvert.", timeout: 30)
-            Thread.sleep(forTimeInterval: 5)
-            audit(name)
-        }
+    private func auditTab(_ section: String) {
+        launch(section: section)
+        waitForScreen(section)
+        Thread.sleep(forTimeInterval: 5)
+        audit(section)
+    }
+
+    private func waitForScreen(_ section: String) {
+        waitFor(app.descendants(matching: .any)["screen.header.\(section)"].firstMatch,
+                "L'écran \(section) ne s'est pas ouvert.")
     }
 
     func testAuditWorkouts() {

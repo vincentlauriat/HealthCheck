@@ -22,6 +22,10 @@ struct CompanionScreenHeader: View {
                          title: verdict ?? section.title,
                          tint: tint)
         }
+        // Repère des tests d'interface : l'écran est ouvert, quelle que soit
+        // la date de la base ou la phrase du jour.
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("screen.header.\(section.rawValue)")
     }
 
     private func todayEyebrow(at now: Date) -> String {

@@ -1,0 +1,25 @@
+contrast	Contrast nearly passed	48	FORME DU JOUR	
+contrast	Contrast failed	48	0 % de données réunies — le score s'affiche à partir de 50 %.	
+contrast	Contrast nearly passed	48	MARDI 1 DÉCEMBRE · NON APPAIRÉ	
+contrast	Contrast failed	48	réunis	
+contrast	Contrast nearly passed	48	Sommeil	
+contrast	Contrast failed	48	à débloquer	
+contrast	Contrast failed	48	C'est la plus grosse part du score : elle s'ajoute dès qu'une nuit est enregistrée.	
+contrast	Contrast failed	48	Aucune nuit enregistrée depuis hier · poids 35 % réparti sur les autres composantes.	
+contrast	Contrast nearly passed	48	FC repos	
+contrast	Contrast failed	48	à débloquer	
+contrast	Contrast failed	48	Une mesure au repos, souvent prise pendant le sommeil, débloque cette part.	
+contrast	Contrast failed	48	Aucune fréquence au repos aujourd'hui · poids 30 % réparti sur les autres composantes.	
+contrast	Contrast nearly passed	48	Variabilité cardiaque	
+contrast	Contrast failed	48	à débloquer	
+contrast	Contrast failed	48	Une mesure au calme, souvent prise pendant le sommeil, débloque cette part.	
+contrast	Contrast failed	48	Aucune mesure de VFC aujourd'hui · poids 25 % réparti sur les autres composantes.	
+contrast	Contrast nearly passed	48	Équilibre d'activité	
+contrast	Contrast failed	48	à débloquer	
+contrast	Contrast failed	48	Bougez : la marche compte autant qu'une séance, vos pas suffisent.	
+contrast	Contrast failed	48	Pas de journée d'activité complète avant aujourd'hui · poids 10 % réparti sur les autres composantes.	
+contrast	Contrast failed	48	Comment ce score est calculé	
+dynamicType	Dynamic Type font sizes are unsupported	48	0 %	
+dynamicType	Dynamic Type font sizes are partially unsupported	48	Aucune mesure de VFC aujourd'hui · poids 25 % réparti sur les autres composantes.	
+dynamicType	Dynamic Type font sizes are partially unsupported	48	Aucune nuit enregistrée depuis hier · poids 35 % réparti sur les autres composantes.	
+dynamicType	Dynamic Type font sizes are partially unsupported	48	Aucune fréquence au repos aujourd'hui · poids 30 % réparti sur les autres composantes.	
