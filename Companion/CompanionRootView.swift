@@ -77,6 +77,36 @@ enum CompanionSceneStorage {
     }
 }
 
+/// Ce que l'onglet Entraînement empile sur un écran étroit : Séances, puis la
+/// séance choisie.
+enum CompanionRoute: Hashable {
+    case workouts
+    /// Début de la séance, en `timeIntervalSinceReferenceDate`.
+    case workout(Double)
+}
+
+/// La pile de l'onglet Entraînement se déduit de ce que la scène garde (la
+/// section, la séance choisie), et inversement. Replier le téléphone sur une
+/// séance ouverte en grand la retrouve donc poussée sous Entraînement ›
+/// Séances, et non à la racine de l'onglet.
+enum CompanionNavigation {
+    /// `workout` est la séance choisie quand elle existe dans la liste
+    /// chargée : une séance introuvable n'est pas poussée.
+    static func trainingPath(section: CompanionSection, workout: Double?) -> [CompanionRoute] {
+        guard section == .workouts else { return [] }
+        return [.workouts] + (workout.map { [.workout($0)] } ?? [])
+    }
+
+    /// L'état de scène après un retour arrière (ou une poussée) dans la pile.
+    static func state(after path: [CompanionRoute]) -> (section: CompanionSection, workout: Double?) {
+        guard path.first == .workouts else { return (.training, nil) }
+        if path.count > 1, case .workout(let time) = path[1] {
+            return (.workouts, time)
+        }
+        return (.workouts, nil)
+    }
+}
+
 /// Racine de l'app : des onglets sur un écran étroit (iPhone en portrait,
 /// écran extérieur d'un pliable), une barre latérale sur un écran large
 /// (iPhone en paysage, écran intérieur déplié, iPad). Le choix se fait sur la
@@ -99,6 +129,9 @@ struct CompanionRootView: View {
     @ObservedObject var bodyViewModel: BodyViewModel
 
     @SceneStorage(CompanionSceneStorage.section) private var sectionRawValue = CompanionSection.home.rawValue
+    /// Séance choisie dans Séances : gardée ici, à la racine, parce que la
+    /// pile de l'onglet Entraînement en dépend autant que l'écran large.
+    @SceneStorage(CompanionSceneStorage.selectedWorkout) private var selectedWorkoutTime: Double?
     @State private var showingSettings = false
     /// Largeur de la fenêtre, marges de sécurité comprises ; `nil` tant
     /// qu'elle n'a pas été mesurée, pour ne pas construire une navigation
@@ -145,20 +178,13 @@ struct CompanionRootView: View {
                     if new != old, case .sidebar(let visibleByDefault) = new {
                         columnVisibility = visibleByDefault ? .all : .detailOnly
                     }
+#if DEBUG
+                    if windowWidth == nil { applyFixtureLaunchOptions() }
+#endif
                     windowWidth = width
                 }
         }
         .environment(\.companionSyncStatus, syncStatus)
-#if DEBUG
-        // Captures au simulateur : `simctl` ne sait pas toucher un onglet.
-        // `SIMCTL_CHILD_HC_FIXTURE_SECTION=sleep` ouvre directement la
-        // section voulue. Rien de cela en Release.
-        .onAppear {
-            if let raw = ProcessInfo.processInfo.environment["HC_FIXTURE_SECTION"] {
-                sectionRawValue = raw
-            }
-        }
-#endif
         .sheet(isPresented: $showingSettings) {
             NavigationStack {
                 CompanionSyncView(viewModel: viewModel)
@@ -170,6 +196,26 @@ struct CompanionRootView: View {
         }
     }
 
+#if DEBUG
+    /// Captures au simulateur : `simctl` ne sait ni toucher un onglet ni
+    /// choisir une séance. `SIMCTL_CHILD_HC_FIXTURE_SECTION=sleep` ouvre la
+    /// section voulue, `SIMCTL_CHILD_HC_FIXTURE_WORKOUT=route` choisit la
+    /// séance la plus récente qui a une trace GPS. Appliqué avant le premier
+    /// rendu de la navigation, comme une scène restaurée après un pli. Rien
+    /// de cela en Release.
+    private func applyFixtureLaunchOptions() {
+        let environment = ProcessInfo.processInfo.environment
+        if let raw = environment["HC_FIXTURE_SECTION"] {
+            sectionRawValue = raw
+        }
+        if environment["HC_FIXTURE_WORKOUT"] == "route" {
+            if !workoutsViewModel.hasLoaded { try? workoutsViewModel.load() }
+            selectedWorkoutTime = workoutsViewModel.recentWorkouts
+                .first { $0.routeURL != nil }?.startDate.timeIntervalSinceReferenceDate
+        }
+    }
+#endif
+
     // MARK: - Écran étroit : onglets
 
     private var tabLayout: some View {
@@ -179,12 +225,47 @@ struct CompanionRootView: View {
         TabView(selection: Binding(get: { section.selection(in: .tabs) },
                                    set: { sectionRawValue = $0.rawValue })) {
             ForEach(CompanionSection.tabs) { tab in
-                NavigationStack {
+                NavigationStack(path: tab == .training ? trainingPath : .constant([])) {
                     screen(for: tab)
+                        .navigationDestination(for: CompanionRoute.self) { route in
+                            switch route {
+                            case .workouts:
+                                screen(for: .workouts)
+                            case .workout:
+                                pushedWorkout
+                            }
+                        }
                 }
                 .tabItem { Label(tab.title, systemImage: tab.systemImage) }
                 .tag(tab)
             }
+        }
+    }
+
+    /// La pile de l'onglet Entraînement, lue et écrite dans la scène. La
+    /// séance n'est poussée qu'une fois retrouvée dans la liste chargée.
+    private var trainingPath: Binding<[CompanionRoute]> {
+        Binding(
+            get: {
+                let workout = workoutsViewModel.workout(startingAt: selectedWorkoutTime)
+                return CompanionNavigation.trainingPath(
+                    section: section, workout: workout?.startDate.timeIntervalSinceReferenceDate)
+            },
+            set: { path in
+                let state = CompanionNavigation.state(after: path)
+                sectionRawValue = state.section.rawValue
+                selectedWorkoutTime = state.workout
+            }
+        )
+    }
+
+    @ViewBuilder
+    private var pushedWorkout: some View {
+        if let workout = workoutsViewModel.workout(startingAt: selectedWorkoutTime) {
+            WorkoutDetailView(workout: workout)
+                .navigationTitle(workout.label)
+                .navigationBarTitleDisplayMode(.inline)
+                .background(HCColor.screenBackground)
         }
     }
 
@@ -263,10 +344,16 @@ struct CompanionRootView: View {
             case .sleep:
                 CompanionSleepView(viewModel: sleepViewModel)
             case .training:
-                CompanionTrainingView(viewModel: trainingViewModel, planViewModel: viewModel,
-                                      workoutsViewModel: workoutsViewModel)
+                // Séances est une section : y aller la retient dans la scène,
+                // poussée sous des onglets, choisie dans la barre latérale.
+                CompanionTrainingView(viewModel: trainingViewModel, planViewModel: viewModel) {
+                    sectionRawValue = CompanionSection.workouts.rawValue
+                }
             case .workouts:
-                CompanionWorkoutsView(viewModel: workoutsViewModel)
+                // Sous des onglets, la pile de la racine pousse la séance ;
+                // dans la barre latérale, un détail étroit la pousse lui-même.
+                CompanionWorkoutsView(viewModel: workoutsViewModel, selection: $selectedWorkoutTime,
+                                      pushesSelection: shell != .tabs)
             case .trends:
                 CompanionTrendsView(viewModel: trendsViewModel)
             case .correlations:

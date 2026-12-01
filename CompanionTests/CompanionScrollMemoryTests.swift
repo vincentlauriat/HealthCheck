@@ -79,4 +79,31 @@ final class CompanionScrollMemoryTests: XCTestCase {
             XCTAssertEqual(SleepBlock.restored(from: block.rawValue, wide: true), block)
         }
     }
+
+    // MARK: - Entraînement
+
+    func test_trainingBlock_narrowRestoresEveryBlockToItself() {
+        for block in TrainingBlock.allCases {
+            XCTAssertEqual(TrainingBlock.restored(from: block.rawValue, wide: false), block)
+        }
+    }
+
+    /// L'Entraînement large pose la charge et le VO₂max à côté des séances de
+    /// la semaine : pas de bloc « charge » à lui seul.
+    func test_trainingBlock_loadResolvesToTheWeekRowWhenWide() {
+        XCTAssertEqual(TrainingBlock.restored(from: TrainingBlock.load.rawValue, wide: true), .week)
+        for block in TrainingBlock.allCases where block != .load {
+            XCTAssertEqual(TrainingBlock.restored(from: block.rawValue, wide: true), block)
+        }
+    }
+
+    // MARK: - Séances
+
+    /// Séances ne garde son défilement que sur l'écran étroit, où chaque
+    /// bloc existe tel quel.
+    func test_workoutsBlock_restoresEveryBlockToItself() {
+        for block in WorkoutsBlock.allCases {
+            XCTAssertEqual(WorkoutsBlock.restored(from: block.rawValue, wide: false), block)
+        }
+    }
 }

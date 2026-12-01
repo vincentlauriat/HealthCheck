@@ -51,4 +51,46 @@ final class CompanionSectionTests: XCTestCase {
         }
         XCTAssertEqual(CompanionSection.restored(from: "inconnue"), .home)
     }
+
+    // MARK: - Pile de l'onglet Entraînement
+
+    /// Replier le téléphone sur une séance ouverte en grand : sous des
+    /// onglets, Entraînement › Séances › la séance, pas la racine de l'onglet.
+    func test_trainingPath_foldedOnASelectedWorkoutPushesSeancesThenTheWorkout() {
+        XCTAssertEqual(CompanionNavigation.trainingPath(section: .workouts, workout: 42),
+                       [.workouts, .workout(42)])
+    }
+
+    func test_trainingPath_foldedOnSeancesWithoutSelectionPushesSeancesOnly() {
+        XCTAssertEqual(CompanionNavigation.trainingPath(section: .workouts, workout: nil), [.workouts])
+    }
+
+    /// Une séance choisie ne pousse rien hors de la section Séances.
+    func test_trainingPath_otherSectionsPushNothing() {
+        XCTAssertEqual(CompanionNavigation.trainingPath(section: .training, workout: 42), [])
+        XCTAssertEqual(CompanionNavigation.trainingPath(section: .home, workout: nil), [])
+    }
+
+    /// Revenir en arrière défait la sélection : la séance d'abord, puis
+    /// Séances — et un dépli montre alors la vue d'ensemble, pas la séance.
+    func test_trainingPathState_poppingClearsSelectionThenSection() {
+        let full = CompanionNavigation.state(after: [.workouts, .workout(42)])
+        XCTAssertEqual(full.section, .workouts)
+        XCTAssertEqual(full.workout, 42)
+
+        let seances = CompanionNavigation.state(after: [.workouts])
+        XCTAssertEqual(seances.section, .workouts)
+        XCTAssertNil(seances.workout)
+
+        let root = CompanionNavigation.state(after: [])
+        XCTAssertEqual(root.section, .training)
+        XCTAssertNil(root.workout)
+    }
+
+    func test_trainingPath_roundTripsThroughState() {
+        for path: [CompanionRoute] in [[], [.workouts], [.workouts, .workout(7)]] {
+            let state = CompanionNavigation.state(after: path)
+            XCTAssertEqual(CompanionNavigation.trainingPath(section: state.section, workout: state.workout), path)
+        }
+    }
 }

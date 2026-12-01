@@ -37,6 +37,16 @@ final class WorkoutsViewModel: ObservableObject {
         self.now = now
     }
 
+    /// La séance gardée en scène, retrouvée par son début
+    /// (`timeIntervalSinceReferenceDate`, deux séances ne commencent pas à la
+    /// même seconde). `nil` quand rien n'est choisi ou que la séance n'est
+    /// plus parmi les 25 dernières : l'écran montre alors la vue d'ensemble,
+    /// jamais une autre séance à sa place.
+    func workout(startingAt time: Double?) -> WorkoutItem? {
+        guard let time else { return nil }
+        return recentWorkouts.first { $0.startDate.timeIntervalSinceReferenceDate == time }
+    }
+
     /// Vrai après le premier chargement — les vues ne rechargent pas à
     /// chaque passage de section, seulement via les onChange d'import/synchro.
     @Published private(set) var hasLoaded = false

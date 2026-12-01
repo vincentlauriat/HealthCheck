@@ -1,5 +1,17 @@
 import SwiftUI
 
+/// Les blocs de l'Entraînement auxquels le défilement peut revenir après une
+/// rotation ou un pli (`scrollMemory`).
+enum TrainingBlock: String, CompanionScrollAnchor, CaseIterable {
+    case header, hero, week, load, upcoming, link
+
+    /// Sur l'écran large, la charge et le VO₂max partagent la rangée des
+    /// séances de la semaine : c'est elle qu'on retrouve en tête.
+    func resolved(wide: Bool) -> TrainingBlock {
+        wide && self == .load ? .week : self
+    }
+}
+
 /// Onglet « Entraînement ». Deux sources, chacune à sa place : la charge et
 /// le VO2max sont calculés localement par `TrainingViewModel` sur la base de
 /// l'iPhone, le plan vient du cache alimenté par le Mac
@@ -10,206 +22,189 @@ import SwiftUI
 ///
 /// Le plan en cache vivait dans l'écran Synchro jusqu'au SP3. Il a déménagé
 /// ici : l'appairage est une configuration, le plan est un contenu quotidien.
+/// Il reste en lecture seule sur l'iPhone.
 struct CompanionTrainingView: View {
     @ObservedObject var viewModel: TrainingViewModel
     @ObservedObject var planViewModel: CompanionViewModel
-    @ObservedObject var workoutsViewModel: WorkoutsViewModel
+    /// Ouvre Séances : la racine en fait la section courante, pour qu'une
+    /// rotation ou un pli la retrouve.
+    let showWorkouts: () -> Void
 
     var body: some View {
         ScrollView {
-            // Écran large : la charge et le VO2max à gauche, le plan à droite.
-            AdaptiveColumns {
-                if let assessment = viewModel.assessment {
-                    loadCard(assessment)
-                }
-                if let status = viewModel.vo2MaxStatus, status.trend != nil || status.alert != nil {
-                    vo2Card(status)
-                }
-                if viewModel.assessment == nil && viewModel.vo2MaxStatus?.trend == nil {
-                    ContentUnavailableView(
-                        "Pas encore de séance enregistrée",
-                        systemImage: "figure.run",
-                        description: Text("Vos sorties apparaîtront ici dès qu'elles seront enregistrées dans Santé.")
-                    )
-                    .padding(.top, 40)
-                }
-
-                NavigationLink {
-                    CompanionWorkoutsView(viewModel: workoutsViewModel)
-                        .navigationTitle("Séances")
-                        .navigationBarTitleDisplayMode(.inline)
-                } label: {
-                    Label("Voir mes séances", systemImage: "list.bullet")
-                        .font(.callout)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding()
-                        .background(.background, in: RoundedRectangle(cornerRadius: 8))
-                }
-                .buttonStyle(.plain)
-            } trailing: {
-                planSection
-            }
-            .padding()
-            .frame(maxWidth: .infinity)
+            TrainingContent(viewModel: viewModel, planViewModel: planViewModel, showWorkouts: showWorkouts)
+                .hcScreen()
         }
-        .measuringWideLayout()
-        .background(Color(.systemGroupedBackground))
+        .scrollMemory(TrainingBlock.self, key: CompanionSceneStorage.scroll(.training),
+                      isReady: viewModel.hasLoaded)
         .task { if !viewModel.hasLoaded { try? viewModel.load() } }
         .refreshable { try? viewModel.load() }
     }
+}
 
-    // MARK: - Charge et VO2max (calcul local)
+/// Le contenu de l'Entraînement, sans la `ScrollView` ni les rafraîchissements.
+///
+/// Étroit : en-tête, plan (course et compte à rebours), séances de la
+/// semaine, charge et VO₂max, semaines à venir, lien vers Séances. Large :
+/// le plan sur toute la largeur, puis les séances de la semaine à côté de la
+/// charge et du VO₂max, comme sur le Mac.
+struct TrainingContent: View {
+    @ObservedObject var viewModel: TrainingViewModel
+    @ObservedObject var planViewModel: CompanionViewModel
+    let showWorkouts: () -> Void
 
-    private func loadCard(_ assessment: LoadAssessment) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Label("Charge d'entraînement", systemImage: "chart.line.uptrend.xyaxis")
-                .font(.headline)
-            LabeledContent("7 derniers jours",
-                           value: "\(assessment.acuteKm.formatted(.number.precision(.fractionLength(1)))) km")
-            LabeledContent("Moyenne hebdomadaire",
-                           value: "\(assessment.chronicWeeklyKm.formatted(.number.precision(.fractionLength(1)))) km")
-            if let acwr = assessment.acwr {
-                LabeledContent("Rapport aigu/chronique",
-                               value: acwr.formatted(.number.precision(.fractionLength(2))))
-            }
-            ForEach(Array(assessment.alerts.enumerated()), id: \.offset) { _, alert in
-                alertLabel(alert)
-            }
-        }
-        .font(.callout)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding()
-        .background(.background, in: RoundedRectangle(cornerRadius: 8))
-    }
-
-    private func vo2Card(_ status: VO2MaxStatus) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Label("VO2max", systemImage: "lungs.fill")
-                .font(.headline)
-            if let trend = status.trend {
-                Text("\(trend.recentAverage.formatted(.number.precision(.fractionLength(1)))) mL/min·kg")
-                    .font(.callout.weight(.semibold))
-                    .monospacedDigit()
-                    .accessibilityLabel("VO2max, moyenne sur 30 jours, \(trend.recentAverage.formatted(.number.precision(.fractionLength(1)))) millilitres par minute et par kilo")
-                // Sans cette ligne le nombre se lit comme la dernière mesure,
-                // alors que Tendances en affiche une autre sous le même
-                // libellé : les deux sont justes, ce sont deux grandeurs.
-                Text("Moyenne des 30 derniers jours")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            if let alert = status.alert {
-                alertLabel(alert)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding()
-        .background(.background, in: RoundedRectangle(cornerRadius: 8))
-    }
-
-    private func alertLabel(_ alert: LoadAlert) -> some View {
-        Label(alert.message,
-              systemImage: alert.severity == .warning ? "exclamationmark.triangle.fill" : "info.circle.fill")
-            .font(.callout)
-            .foregroundStyle(alert.severity == .warning ? Color.orange : Color.secondary)
-            .fixedSize(horizontal: false, vertical: true)
-            .accessibilityElement(children: .combine)
-    }
-
-    // MARK: - Plan d'entraînement (cache alimenté par le Mac)
+    @Environment(\.isWideLayout) private var isWide
 
     /// Le plan n'a de sens qu'appairé : c'est le Mac qui le calcule. Non
     /// appairé, l'onglet reste utile — la charge et le VO2max, eux, ne
     /// dépendent de rien d'extérieur.
-    @ViewBuilder
-    private var planSection: some View {
-        if planViewModel.isPaired {
-            trainingPlanContent
+    private var plan: TrainingPlanResponse? {
+        planViewModel.isPaired ? planViewModel.trainingPlan : nil
+    }
+
+    private var hasLoadSignals: Bool {
+        viewModel.assessment != nil || viewModel.vo2MaxStatus?.trend != nil
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: HCSpacing.xl) {
+            CompanionScreenHeader(section: .training, verdict: verdict,
+                                  tint: plan?.goal == nil ? nil : HCColor.brand)
+                .id(TrainingBlock.header)
+
+            if planViewModel.isPaired {
+                planHero.id(TrainingBlock.hero)
+            }
+
+            if isWide {
+                wideRow.id(TrainingBlock.week)
+            } else {
+                if let week = currentWeek {
+                    weekCard(week).id(TrainingBlock.week)
+                }
+                loadColumn.id(TrainingBlock.load)
+            }
+
+            if !upcomingWeeks.isEmpty {
+                upcomingSection.id(TrainingBlock.upcoming)
+            }
+
+            workoutsLink.id(TrainingBlock.link)
+        }
+        .scrollTargetLayout()
+    }
+
+    // MARK: - En-tête
+
+    /// « Trail des Lacs dans 42 jours. » — sans objectif, le nom de la
+    /// section en tient lieu.
+    private var verdict: String? {
+        guard let goal = plan?.goal else { return nil }
+        return goal.name + Self.countdownSentence(days: daysToRace(goal)) + "."
+    }
+
+    static func countdownSentence(days: Int) -> String {
+        switch days {
+        case ..<0: return " il y a \(-days) jour\(days < -1 ? "s" : "")"
+        case 0: return ", c'est aujourd'hui"
+        case 1: return " demain"
+        default: return " dans \(days) jours"
         }
     }
 
-    private var currentWeek: TrainingWeekSummary? {
-        guard let plan = planViewModel.trainingPlan else { return nil }
-        let currentMonday = monday(of: Date())
-        return plan.weeks.first { Calendar.current.isDate($0.monday, inSameDayAs: currentMonday) }
-            ?? plan.weeks.first { $0.monday >= currentMonday }
-            ?? plan.weeks.last
+    private func daysToRace(_ goal: TrainingGoalSummary) -> Int {
+        let calendar = Calendar.current
+        return calendar.dateComponents([.day], from: calendar.startOfDay(for: Date()),
+                                       to: calendar.startOfDay(for: goal.raceDate)).day ?? 0
     }
 
-    private var visibleWeeks: [TrainingWeekSummary] {
-        guard let plan = planViewModel.trainingPlan else { return [] }
-        let currentMonday = monday(of: Date())
-        return plan.weeks
-            .filter { $0.monday >= currentMonday }
-            .prefix(12)
-            .map { $0 }
-    }
+    // MARK: - Plan (cache alimenté par le Mac)
 
-    private var trainingPlanContent: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack {
-                Text("Plan d'entraînement")
-                    .font(.title3.weight(.semibold))
-                Spacer()
-                if planViewModel.isLoadingTrainingPlan {
-                    ProgressView()
-                } else {
-                    Button {
-                        Task { await planViewModel.refreshTrainingPlan() }
-                    } label: {
-                        Label("Actualiser", systemImage: "arrow.clockwise")
-                            .labelStyle(.iconOnly)
-                    }
-                    .buttonStyle(.borderless)
-                    .accessibilityLabel("Actualiser le plan d'entraînement")
-                }
-            }
-
-            if let plan = planViewModel.trainingPlan {
+    @ViewBuilder
+    private var planHero: some View {
+        if let plan = planViewModel.trainingPlan {
+            VStack(alignment: .leading, spacing: HCSpacing.lg) {
+                SectionHeader("Plan d'entraînement") { refreshButton }
                 if let goal = plan.goal {
                     goalSummary(goal)
                 }
-
                 if let message = plan.message {
                     Text(message)
                         .font(.callout)
                         .foregroundStyle(.secondary)
-                        .padding()
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(.background, in: RoundedRectangle(cornerRadius: 8))
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-
-                if let week = currentWeek {
-                    weekCard(week, title: "Cette semaine", expanded: true)
-                }
-
-                let otherWeeks = visibleWeeks.filter { week in
-                    guard let currentWeek else { return true }
-                    return !Calendar.current.isDate(week.monday, inSameDayAs: currentWeek.monday)
-                }
-
-                if !otherWeeks.isEmpty {
-                    LazyVStack(alignment: .leading, spacing: 10) {
-                        Text("Prochaines semaines")
-                            .font(.headline)
-                        ForEach(otherWeeks, id: \.monday) { week in
-                            weekCard(week, title: nil, expanded: false)
-                        }
-                    }
-                }
-            } else {
-                emptyPlanCard
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .hcHeroCard(tint: HCColor.brand, padding: HCSpacing.lg)
+        } else {
+            emptyPlanCard
         }
     }
 
+    @ViewBuilder
+    private var refreshButton: some View {
+        if planViewModel.isLoadingTrainingPlan {
+            ProgressView()
+        } else {
+            Button {
+                Task { await planViewModel.refreshTrainingPlan() }
+            } label: {
+                Label("Actualiser", systemImage: "arrow.clockwise")
+                    .labelStyle(.iconOnly)
+            }
+            .buttonStyle(.borderless)
+            .accessibilityLabel("Actualiser le plan d'entraînement")
+        }
+    }
+
+    /// La course : le compte à rebours en grand, puis son nom, sa date, ses
+    /// chiffres et la semaine du plan en cours.
+    private func goalSummary(_ goal: TrainingGoalSummary) -> some View {
+        HStack(alignment: .top, spacing: HCSpacing.xl) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("jours").hcEyebrow()
+                Text("J\u{2212}\(max(daysToRace(goal), 0))")
+                    .font(HCType.display)
+                    .monospacedDigit()
+                    .foregroundStyle(HCColor.brand)
+                    .lineLimit(1)
+                    .fixedSize()
+            }
+            VStack(alignment: .leading, spacing: HCSpacing.sm) {
+                Text(goal.name)
+                    .font(HCType.sectionTitle)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(goal.raceDate.formatted(.dateTime.day().month(.wide).year().locale(HCFormat.locale)))
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: HCSpacing.md) { goalFacts(goal) }
+                    VStack(alignment: .leading, spacing: HCSpacing.xs) { goalFacts(goal) }
+                }
+                if let week = currentWeek {
+                    StatText("\(week.role) · \(WorkoutText.distance(week.targetKm))", systemImage: "calendar")
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder
+    private func goalFacts(_ goal: TrainingGoalSummary) -> some View {
+        StatText(WorkoutText.distance(goal.distanceKm), systemImage: "figure.run")
+        StatText("D+ \(Int(goal.elevationGainM.rounded())) m", systemImage: "mountain.2.fill")
+    }
+
     private var emptyPlanCard: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: HCSpacing.md) {
             Label("Aucun plan local", systemImage: "calendar.badge.exclamationmark")
                 .font(.headline)
             Text("Actualisez le plan quand le Mac est ouvert. Le dernier plan reçu restera ensuite disponible hors ligne.")
                 .font(.callout)
                 .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
             Button {
                 Task { await planViewModel.refreshTrainingPlan() }
             } label: {
@@ -218,59 +213,73 @@ struct CompanionTrainingView: View {
             .disabled(planViewModel.isLoadingTrainingPlan)
             .buttonStyle(.borderedProminent)
         }
-        .padding()
-        .background(.background, in: RoundedRectangle(cornerRadius: 8))
-    }
-
-    private func goalSummary(_ goal: TrainingGoalSummary) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(goal.name)
-                .font(.headline)
-            Text(goal.raceDate.formatted(.dateTime.day().month(.wide).year().locale(Locale(identifier: "fr_FR"))))
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-            HStack(spacing: 12) {
-                Label(goal.distanceKm.formatted(.number.precision(.fractionLength(1))) + " km", systemImage: "figure.run")
-                Label("D+ \(Int(goal.elevationGainM.rounded())) m", systemImage: "mountain.2.fill")
-            }
-            .font(.caption)
-            .foregroundStyle(.secondary)
-        }
-        .padding()
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.background, in: RoundedRectangle(cornerRadius: 8))
-        .accessibilityElement(children: .combine)
+        .hcCard()
     }
 
-    private func weekCard(_ week: TrainingWeekSummary, title: String?, expanded: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title ?? week.monday.formatted(.dateTime.day().month(.wide).locale(Locale(identifier: "fr_FR"))))
-                    .font(.headline)
-                HStack(spacing: 8) {
-                    Text(week.role)
-                    Text(week.targetKm.formatted(.number.precision(.fractionLength(1))) + " km")
-                        .monospacedDigit()
-                }
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            }
+    // MARK: - Semaines du plan
 
-            if expanded {
-                sessionList(week)
-            } else {
-                DisclosureGroup("\(week.sessions.count) séance(s)") {
-                    sessionList(week)
+    private var currentWeek: TrainingWeekSummary? {
+        guard let plan else { return nil }
+        let currentMonday = monday(of: Date())
+        return plan.weeks.first { Calendar.current.isDate($0.monday, inSameDayAs: currentMonday) }
+            ?? plan.weeks.first { $0.monday >= currentMonday }
+            ?? plan.weeks.last
+    }
+
+    /// Les douze semaines suivantes, sans celle qui est affichée en tête.
+    private var upcomingWeeks: [TrainingWeekSummary] {
+        guard let plan else { return [] }
+        let currentMonday = monday(of: Date())
+        return plan.weeks
+            .filter { $0.monday >= currentMonday }
+            .prefix(12)
+            .filter { week in
+                guard let currentWeek else { return true }
+                return !Calendar.current.isDate(week.monday, inSameDayAs: currentWeek.monday)
+            }
+    }
+
+    /// L'en-tête hors de la carte, comme « Charge » et « VO₂max » : en
+    /// large, les deux colonnes partent de la même hauteur.
+    private func weekCard(_ week: TrainingWeekSummary) -> some View {
+        VStack(alignment: .leading, spacing: HCSpacing.md) {
+            SectionHeader("Cette semaine",
+                          subtitle: "\(week.role) · \(WorkoutText.distance(week.targetKm))")
+            sessionList(week)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .hcCard(padding: HCSpacing.md)
+        }
+    }
+
+    private var upcomingSection: some View {
+        VStack(alignment: .leading, spacing: HCSpacing.md) {
+            SectionHeader("Prochaines semaines")
+            VStack(alignment: .leading, spacing: HCSpacing.sm) {
+                ForEach(upcomingWeeks, id: \.monday) { week in
+                    DisclosureGroup {
+                        sessionList(week)
+                            .padding(.top, HCSpacing.sm)
+                    } label: {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(week.monday.formatted(.dateTime.day().month(.wide).locale(HCFormat.locale)))
+                                .font(.callout.weight(.semibold))
+                                .foregroundStyle(.primary)
+                            Text("\(week.role) · \(WorkoutText.distance(week.targetKm)) · \(week.sessions.count) séance(s)")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .monospacedDigit()
+                        }
+                    }
+                    .tint(.secondary)
+                    .hcCard(padding: HCSpacing.md)
                 }
-                .font(.callout)
             }
         }
-        .padding()
-        .background(.background, in: RoundedRectangle(cornerRadius: 8))
     }
 
     private func sessionList(_ week: TrainingWeekSummary) -> some View {
-        VStack(spacing: 0) {
+        VStack(alignment: .leading, spacing: HCSpacing.sm) {
             if week.sessions.isEmpty {
                 Text("Aucune séance cible cette semaine.")
                     .font(.callout)
@@ -278,26 +287,24 @@ struct CompanionTrainingView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             } else {
                 ForEach(Array(week.sessions.enumerated()), id: \.offset) { index, session in
-                    let id = planViewModel.trainingSessionID(week: week, session: session, index: index)
-                    sessionRow(session, id: id)
-                    if index < week.sessions.count - 1 {
-                        Divider().padding(.leading, 44)
-                    }
+                    sessionRow(session, id: planViewModel.trainingSessionID(week: week, session: session, index: index))
                 }
             }
         }
     }
 
+    /// Une séance prévue : la case « fait » se coche à la main, le plan,
+    /// lui, ne se modifie que sur le Mac.
     private func sessionRow(_ session: TrainingSessionSummary, id: String) -> some View {
         let isCompleted = planViewModel.isTrainingSessionCompleted(id: id)
 
-        return HStack(alignment: .top, spacing: 12) {
+        return HStack(alignment: .top, spacing: HCSpacing.md) {
             Button {
                 planViewModel.toggleTrainingSessionCompleted(id: id)
             } label: {
                 Image(systemName: isCompleted ? "checkmark.circle.fill" : "circle")
                     .font(.title3)
-                    .foregroundStyle(isCompleted ? .green : .secondary)
+                    .foregroundStyle(isCompleted ? HCColor.brand : .secondary)
                     .frame(width: 32, height: 32)
             }
             .buttonStyle(.plain)
@@ -307,7 +314,7 @@ struct CompanionTrainingView: View {
                 HStack(alignment: .firstTextBaseline) {
                     Text(session.kind)
                         .font(.callout.weight(.semibold))
-                    Spacer()
+                    Spacer(minLength: HCSpacing.sm)
                     Text(session.targetText)
                         .font(.callout.monospacedDigit())
                 }
@@ -319,13 +326,102 @@ struct CompanionTrainingView: View {
                     .foregroundStyle(.secondary)
                 if !session.rationale.isEmpty {
                     Text(session.rationale)
-                        .font(.caption2)
-                        .foregroundStyle(.tertiary)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
             }
+            .fixedSize(horizontal: false, vertical: true)
             .opacity(isCompleted ? 0.58 : 1)
         }
-        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .hcInset()
+    }
+
+    // MARK: - Charge et VO2max (calcul local)
+
+    /// Écran large : les séances de la semaine à côté de la charge et du
+    /// VO₂max (260 points) ; sans plan, la charge et le VO₂max côte à côte.
+    @ViewBuilder
+    private var wideRow: some View {
+        if let week = currentWeek {
+            HStack(alignment: .top, spacing: HCSpacing.lg) {
+                weekCard(week)
+                    .frame(maxWidth: .infinity, alignment: .topLeading)
+                loadColumn
+                    .frame(width: HCLayout.sideColumnWidth, alignment: .topLeading)
+            }
+        } else {
+            loadColumn
+        }
+    }
+
+    @ViewBuilder
+    private var loadColumn: some View {
+        if hasLoadSignals {
+            VStack(alignment: .leading, spacing: HCSpacing.lg) {
+                if let assessment = viewModel.assessment {
+                    loadCard(assessment)
+                }
+                if let status = viewModel.vo2MaxStatus {
+                    if let trend = status.trend {
+                        HomeVO2Card(trend: trend, alert: status.alert)
+                    } else if let alert = status.alert {
+                        VStack(alignment: .leading, spacing: HCSpacing.md) {
+                            SectionHeader("VO₂max")
+                            InlineAlert(alert).hcCard()
+                        }
+                    }
+                }
+            }
+        } else {
+            EmptyState(title: "Pas encore de séance enregistrée",
+                       message: "Vos sorties apparaîtront ici dès qu'elles seront enregistrées dans Santé.",
+                       systemImage: "figure.run")
+        }
+    }
+
+    /// Charge aiguë, chronique et leur ratio, l'une sous l'autre : trois
+    /// tuiles côte à côte ne tiennent pas dans 370 points.
+    private func loadCard(_ assessment: LoadAssessment) -> some View {
+        VStack(alignment: .leading, spacing: HCSpacing.md) {
+            SectionHeader("Charge")
+            VStack(alignment: .leading, spacing: HCSpacing.md) {
+                StatTile(style: .acuteLoad,
+                         value: assessment.acuteKm.formatted(.number.precision(.fractionLength(1))),
+                         layout: .compact)
+                StatTile(style: .chronicLoad,
+                         value: assessment.chronicWeeklyKm.formatted(.number.precision(.fractionLength(1))),
+                         layout: .compact)
+                if let acwr = assessment.acwr {
+                    StatTile(style: .loadRatio,
+                             value: acwr.formatted(.number.precision(.fractionLength(2))),
+                             layout: .compact)
+                }
+                ForEach(Array(assessment.alerts.enumerated()), id: \.offset) { _, alert in
+                    InlineAlert(alert)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .hcCard()
+        }
+    }
+
+    // MARK: - Lien vers Séances
+
+    private var workoutsLink: some View {
+        Button(action: showWorkouts) {
+            HStack(spacing: HCSpacing.md) {
+                IconBadge(systemImage: "list.bullet", tint: HCColor.brand)
+                Text("Voir mes séances").font(.callout)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+            }
+            .contentShape(Rectangle())
+            .hcCard(padding: HCSpacing.md)
+        }
+        .buttonStyle(.plain)
     }
 
     private func monday(of date: Date) -> Date {
