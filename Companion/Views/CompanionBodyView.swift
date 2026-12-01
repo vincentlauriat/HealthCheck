@@ -24,18 +24,25 @@ enum BodyBlock: String, CompanionScrollAnchor, CaseIterable {
 /// valeur du jour serait le vrai défaut.
 struct CompanionBodyView: View {
     @ObservedObject var viewModel: BodyViewModel
-    @State private var period: TrendPeriod = .threeMonths
+
+    /// Le sélecteur lit la période réellement chargée, jamais un état
+    /// local : un état local repartirait de sa valeur par défaut à chaque
+    /// reconstruction de l'écran (rotation, pli, retour sur l'onglet) alors
+    /// que le view model garde son historique.
+    private var period: Binding<TrendPeriod> {
+        Binding(get: { BodyContent.shownPeriod(loaded: viewModel.loadedPeriod) },
+                set: { try? viewModel.load(period: $0) })
+    }
 
     var body: some View {
         ScrollView {
-            BodyContent(viewModel: viewModel, period: $period)
+            BodyContent(viewModel: viewModel, period: period)
                 .hcScreen()
         }
         .scrollMemory(BodyBlock.self, key: CompanionSceneStorage.scroll(.body),
                       isReady: viewModel.hasLoaded)
-        .task { if !viewModel.hasLoaded { try? viewModel.load(period: period) } }
-        .onChange(of: period) { _, newPeriod in try? viewModel.load(period: newPeriod) }
-        .refreshable { try? viewModel.load(period: period) }
+        .task { if !viewModel.hasLoaded { try? viewModel.load(period: period.wrappedValue) } }
+        .refreshable { try? viewModel.load(period: period.wrappedValue) }
     }
 }
 
@@ -54,6 +61,12 @@ struct BodyContent: View {
     /// (`BodyView`) : la graisse orange, le maigre cyan. Pas des jugements.
     static let fatColor = Color.orange
     static let leanColor = Color.cyan
+
+    /// La période affichée : celle de l'historique chargé, trois mois avant
+    /// le premier chargement.
+    static func shownPeriod(loaded: TrendPeriod?) -> TrendPeriod {
+        loaded ?? .threeMonths
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: HCSpacing.xl) {

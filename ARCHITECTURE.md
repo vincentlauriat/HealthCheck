@@ -459,7 +459,7 @@ manuel.
   n'est pas un nettoyage optionnel : sans elle, le premier import
   d'export zip après le changement de clé ne reconnaîtrait plus aucune
   ligne existante et redoublerait la base entière.
-- **Répartition simulateur/appareil des tests** : les 205 cas XCTest du
+- **Répartition simulateur/appareil des tests** : les 206 cas XCTest du
   compagnon (mapper, persistance, moteur de synchro, stub client Mac,
   formatage d'endpoint Bonjour, fusion des réveils concurrents,
   protocole partagé, view model, view model de conseils/forme, règles de
@@ -779,7 +779,7 @@ l'outillage d'accessibilité) ; les vues de l'écran Entraînement restent
 minces et non testées comme tous les autres écrans, seul le view model
 est couvert.
 
-iOS (`HealthCheckCompanion`) : 205 cas XCTest — dont seuils de mise en page, navigation déduite de l'état de scène et correspondance des ancres de défilement lors d'une rotation ou d'un pli, lecture tactile des graphiques, formats partagés ; mapping HealthKit avec
+iOS (`HealthCheckCompanion`) : 206 cas XCTest — dont seuils de mise en page, navigation déduite de l'état de scène et correspondance des ancres de défilement lors d'une rotation ou d'un pli, lecture tactile des graphiques, formats partagés ; mapping HealthKit avec
 unités épinglées, persistance des ancres/du trousseau, découpage en
 batchs et avancement des ancres conditionné à l'ack du moteur de
 synchro, stub HTTP du client Mac (mémorisation/invalidation/rattrapage

@@ -47,9 +47,14 @@ final class BodyViewModel: ObservableObject {
     /// Vrai après le premier chargement — les vues ne rechargent pas à
     /// chaque passage de section, seulement via les onChange d'import/synchro.
     @Published private(set) var hasLoaded = false
+    /// La période de l'historique chargé, `nil` avant le premier chargement.
+    /// L'iPhone en dérive son sélecteur : l'écran peut être reconstruit
+    /// (rotation, pli) sans que le view model, lui, ne recharge.
+    @Published private(set) var loadedPeriod: TrendPeriod?
 
     func load(period: TrendPeriod) throws {
         hasLoaded = true
+        loadedPeriod = period
         let end = now()
         // L'historique complet reste petit (~4 000 pesées) : on le charge en
         // entier pour que la dernière pesée et les deltas ne dépendent pas de

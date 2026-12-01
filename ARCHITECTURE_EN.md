@@ -424,7 +424,7 @@ to the Mac receiver above — HealthKit on the phone, no manual export.
   optional cleanup: without it, the first zip-export import after the
   key change would recognise no existing row and duplicate the entire
   database.
-- **Sim-vs-device test split**: the 205 companion XCTest cases (mapper,
+- **Sim-vs-device test split**: the 206 companion XCTest cases (mapper,
   persistence, sync engine, Mac client stub, Bonjour endpoint
   formatting, concurrent-wake coalescing, shared protocol, view model,
   advisor view model, layout and navigation rules) run fully on an
@@ -727,7 +727,7 @@ history-window coverage). UI is verified visually (Swift Charts is
 invisible to accessibility tooling); training screen views stay thin
 and untested like every other screen, only the view model is covered.
 
-iOS (`HealthCheckCompanion`): 205 XCTest cases — among them layout thresholds, scene-state navigation and scroll-anchor mapping for rotation/fold, chart readout, shared formats; HealthKit mapping
+iOS (`HealthCheckCompanion`): 206 XCTest cases — among them layout thresholds, scene-state navigation and scroll-anchor mapping for rotation/fold, chart readout, shared formats; HealthKit mapping
 against pinned units, anchor/keychain persistence, sync engine
 batching and ack-gated anchor advance, Mac client HTTP stub (endpoint
 caching/invalidation/retry, authenticated request without a token),
