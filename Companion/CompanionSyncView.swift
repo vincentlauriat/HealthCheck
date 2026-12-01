@@ -44,6 +44,8 @@ struct CompanionSyncView: View {
 
                 if let error = viewModel.errorMessage {
                     InlineAlert(severity: .warning, message: error)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(error)
                 }
 
                 VStack(alignment: .leading, spacing: HCSpacing.md) {
@@ -69,6 +71,8 @@ struct CompanionSyncView: View {
 
                     VStack(alignment: .leading, spacing: HCSpacing.md) {
                         StatusPill(text: "Non appairé", state: .neutral, systemImage: "macbook.and.iphone")
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel("Non appairé")
 
                         TextField("Code à 6 chiffres", text: $code)
                             .keyboardType(.numberPad)
@@ -89,6 +93,8 @@ struct CompanionSyncView: View {
 
                 if let error = viewModel.errorMessage {
                     InlineAlert(severity: .warning, message: error)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(error)
                 }
             }
             .hcScreen()
@@ -100,6 +106,8 @@ struct CompanionSyncView: View {
         VStack(alignment: .leading, spacing: HCSpacing.md) {
             HStack(alignment: .center) {
                 StatusPill(text: "Appairé", state: .good, systemImage: "macbook.and.iphone")
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Appairé")
                 Spacer()
                 if viewModel.isSyncing {
                     ProgressView()
@@ -108,8 +116,10 @@ struct CompanionSyncView: View {
 
             if let last = viewModel.lastSyncDate {
                 LabeledContent("Dernier envoi") {
-                    StatusPill(text: last.formatted(.relative(presentation: .named)),
-                               state: HCState(syncAge: Date.now.timeIntervalSince(last)))
+                    let relative = last.formatted(.relative(presentation: .named))
+                    StatusPill(text: relative, state: HCState(syncAge: Date.now.timeIntervalSince(last)))
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(relative)
                 }
                 .font(.callout)
             }
