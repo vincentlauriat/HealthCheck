@@ -112,12 +112,13 @@ plié), barre latérale à partir de 600 points (repliée par défaut, visible
 260 points). L'app tourne librement (portrait, paysage gauche et droite) ;
 tourner, plier ou déplier garde la section, la séance choisie et la
 position de défilement. Les graphiques affichent la valeur sous le doigt
-(glissement horizontal). *Vu au simulateur en portrait et sur le Duo plié
-seulement ; restent à vérifier sur appareil : le paysage, le Duo déplié,
-les gestes tactiles, la séance choisie conservée dans la barre latérale
-avec un détail étroit (changement de section, barre ouverte puis fermée,
-pli), et sa restauration au lancement à froid avant la fin du chargement
-des séances.*
+(appui maintenu puis glissement ; un glissement vertical parti d'un
+graphique fait défiler l'écran). *Vérifié au simulateur par les tests
+d'interface (voir [Tests](#tests)) : iPhone 18 Pro en portrait et dans les
+deux paysages, iPhone 18 Pro Max en paysage, rotation, mémoire des onglets,
+relance à froid, gestes sur les graphiques. Restent à vérifier sur
+appareil : le geste physique du pli et le Duo déplié, VoiceOver écouté à
+l'oreille, la découverte Bonjour et la livraison en arrière-plan.*
 
 ## Compiler depuis les sources
 
@@ -149,6 +150,35 @@ xcodebuild test -scheme HealthCheck -destination 'platform=macOS' CODE_SIGNING_A
 # iOS : remplacer <simulateur> par un nom listé par `xcrun simctl list devices available`
 xcodebuild test -scheme HealthCheckCompanion -destination 'platform=iOS Simulator,name=<simulateur>'
 ```
+
+Tests d'interface iOS (XCUITest), dans leur propre scheme pour que les
+tests unitaires ne paient pas le chargement de la base (~35 s par
+lancement de l'app) :
+
+```bash
+TEST_RUNNER_HC_FIXTURE_DB=<copie de health.sqlite> \
+TEST_RUNNER_HC_FIXTURE_ROUTES=<copie du dossier routes/> \
+xcodebuild test -scheme HealthCheckCompanionUITests \
+    -destination 'platform=iOS Simulator,name=<simulateur>' \
+    -collect-test-diagnostics never
+```
+
+`xcodebuild` transmet les variables `TEST_RUNNER_*` au lanceur de tests,
+qui les passe à l'app (crochets DEBUG `HC_FIXTURE_*`, voir
+[ARCHITECTURE](ARCHITECTURE.md)). Sans base, les tests sont sautés. Ils
+couvrent : la coquille en paysage (barre latérale repliée à 600–899 points,
+ouverte à partir de 900), la séance, le défilement de l'Accueil et la
+période des Tendances gardés à la rotation, la mémoire des onglets, la
+restauration de la séance à la relance à froid, la feuille des Réglages,
+les gestes sur un graphique (glissé vertical rapide et lent, sur et hors
+graphique ; appui maintenu puis glissé horizontal), et un audit
+d'accessibilité en simple relevé
+([docs/superpowers/a11y-baseline-2026-12.md](docs/superpowers/a11y-baseline-2026-12.md)).
+Les tests liés à une largeur se sautent eux-mêmes sur un autre appareil :
+ceux de la barre repliée sur un iPhone 18 Pro, celui de la barre ouverte
+sur un Pro Max. Chaque état est joint en capture au `.xcresult`
+(`xcrun xcresulttool export attachments`) ; les captures en paysage sortent
+pivotées d'un quart de tour. Compter une vingtaine de minutes.
 
 Côté Mac le drapeau `CODE_SIGNING_ALLOWED=NO` est nécessaire (la
 signature se fait à part dans `Scripts/release.sh`) ; côté iOS il ne
@@ -209,6 +239,7 @@ HealthCheck/
 │   └── Design/          # Système de design commun : thème, composants (tuiles, anneaux, cartes de graphique)
 ├── HealthCheckTests/    # 363 tests (moteurs + store + mapping + synchro compagnon + entraînement)
 ├── Companion/            # App iOS (HealthKit, synchro, appairage, UI)
+├── CompanionUITests/     # tests d'interface XCUITest (scheme HealthCheckCompanionUITests)
 ├── CompanionTests/       # 206 tests (mapping HealthKit, ancres, synchro, stockage local, view models, mise en page, navigation)
 ├── Scripts/release.sh   # Release signée + notarisée
 ├── docs/                # Guides + specs de conception

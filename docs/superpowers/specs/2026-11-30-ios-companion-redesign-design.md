@@ -128,7 +128,15 @@ macOS-specific today and change:
   `ScrollView`. This must be checked first in the simulator inside a
   scrolling screen. If it captures vertical drags, fall back to
   **press-and-hold then drag** (the Santé/Bourse pattern) through a custom
-  `chartGesture`; a plain tap-to-show is not acceptable (author's call). Extract the shared part — choosing the nearest point to a
+  `chartGesture`; a plain tap-to-show is not acceptable (author's call).
+  *Outcome (2026-12-01, XCUITest, fresh simulator; on-chart vertical drags
+  that did not scroll):* SwiftUI `chartGesture` (long press sequenced
+  before a drag) 2 in 2; default gesture 1 in 12; the shipped
+  press-and-hold, a `UILongPressGestureRecognizer` through
+  `UIGestureRecognizerRepresentable` on a `chartOverlay` (iOS 18+; iOS 17
+  keeps the default), 1 in 19. Earlier runs on a degraded simulator showed
+  the default at 2 in 7. The default and the shipped gesture are not
+  statistically distinct: whether to keep press-and-hold is open. Extract the shared part — choosing the nearest point to a
   date — into a pure function so it can be unit-tested once for both
   platforms. Builder's call: one modifier with `#if os` inside, or two
   modifiers behind one name.

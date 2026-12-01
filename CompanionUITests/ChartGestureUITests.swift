@@ -50,7 +50,10 @@ final class ChartGestureUITests: CompanionUITestCase {
         start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -250)),
                     withVelocity: velocity, thenHoldForDuration: 0.1)
         Thread.sleep(forTimeInterval: 1.5)
-        XCTAssertLessThan(below.frame.minY, before - 100, "\(what) n'a pas fait défiler l'écran.")
+        let dy = before - below.frame.minY
+        // Une lecture ouverte dit que le graphique a pris le geste.
+        let readout = app.staticTexts["chart.lastReadout"].exists
+        XCTAssertGreaterThan(dy, 100, "\(what) n'a pas fait défiler l'écran (dy=\(dy), lecture=\(readout)).")
     }
 
     /// Appui maintenu au-delà de `ChartReadout.holdDuration` (0,3 s).

@@ -707,8 +707,22 @@ manuel.
 - **Écrans.** Chaque écran commence par `CompanionScreenHeader` (eyebrow de
   date, rafraîchi chaque minute par une `TimelineView`, puis le verdict de
   l'écran). Les graphiques affichent la valeur sous le doigt
-  (`chartReadout`) : un glissement horizontal parcourt la courbe, un
-  glissement vertical doit faire défiler l'écran. Réglages prend le même
+  (`chartReadout`) : un appui maintenu (0,3 s, `ChartReadout.holdDuration`)
+  puis un glissement parcourt la courbe ; un glissement vertical qui
+  commence sur un graphique fait défiler l'écran. Sur iOS 18 et plus,
+  l'appui est un `UILongPressGestureRecognizer` (`HoldToScrubGesture`, un
+  `UIGestureRecognizerRepresentable` posé sur un `chartOverlay`) : il
+  échoue dès que le doigt bouge de plus de 10 pt avant la fin de l'appui,
+  et rend alors le glissement à la `ScrollView`. Mesuré par XCUITest sur
+  un simulateur fraîchement démarré (glissés verticaux partis du graphique
+  qui n'ont pas fait défiler) : `chartGesture` SwiftUI avec un appui
+  enchaîné à un `DragGesture`, 2 sur 2 ; `chartXSelection` par défaut, 1
+  sur 12 ; ce geste UIKit, 1 sur 19. Les deux derniers ne se distinguent
+  pas statistiquement, et le témoin hors graphique n'a jamais échoué
+  (~14 glissés) : la preuve que le geste par défaut capture les glissés
+  verticaux est faible, et garder l'appui maintenu reste une décision
+  produit ouverte. iOS 17 garde `chartXSelection` par défaut. Un simple
+  toucher ne montre rien. Réglages prend le même
   habillage : sections en petites capitales, une `StatusPill` pour l'état
   d'appairage et pour la fraîcheur du dernier envoi, `InlineAlert` pour les
   erreurs ; textes inchangés.
@@ -720,15 +734,48 @@ manuel.
   `HC_FIXTURE_SECTION` (valeur brute d'une `CompanionSection`, appliquée
   avant le premier rendu de la navigation, comme une scène restaurée) et
   `HC_FIXTURE_WORKOUT=route` (choisit la séance la plus récente avec une
-  trace GPS). Avec une fixture de 1,7 Go, l'app montre l'Accueil ~25–35 s
+  trace GPS ; `=none` efface la séance gardée par la scène).
+  `HC_UITEST_READOUT` garde la dernière lecture d'un graphique exposée dans
+  un texte invisible `chart.lastReadout` à la racine de l'app : la bulle
+  disparaît quand le doigt se lève, et XCUITest ne sait rien vérifier
+  pendant un geste. Avec une fixture de 1,7 Go, l'app montre l'Accueil ~25–35 s
   avant que la section s'applique ; attendre ~40 s avant une capture.
-- **Pas encore vu à l'écran.** `simctl` ne sait ni tourner ni plier, et
-  Simulator.app n'est pas installé sur la machine de build : le paysage, le
-  Duo déplié, la coquille à barre latérale et tous les gestes tactiles
-  (glissement vertical qui commence sur un graphique, lecture tactile,
-  défilement retrouvé après une rotation ou un pli, changement d'onglet) ne
-  sont couverts que par les tests unitaires et des rendus à largeur forcée,
-  et restent à vérifier sur appareil.
+- **Tests d'interface** (`CompanionUITests/`, scheme
+  `HealthCheckCompanionUITests`, jamais dans le scheme des tests
+  unitaires). XCUITest tourne sans écran sous `xcodebuild test`, fait
+  pivoter l'appareil (`XCUIDevice.shared.orientation`), touche et glisse.
+  La base vient de `TEST_RUNNER_HC_FIXTURE_DB` / `_ROUTES` (xcodebuild
+  retire le préfixe pour le lanceur), et chaque lancement la transmet à
+  l'app, relance à froid comprise, puisque c'est aussi elle qui écarte la
+  feuille d'autorisation Santé ; sans elle, les tests sont sautés. Chaque
+  test fixe `HC_FIXTURE_SECTION` et `HC_FIXTURE_WORKOUT` et remet
+  l'orientation et le défilement à zéro, faute de quoi la scène restaurée
+  par le test précédent déciderait de l'écran de départ. Les tests liés à
+  une largeur se sautent sur le mauvais appareil (barre repliée :
+  600–899 pt ; barre ouverte : ≥ 900 pt). Les vérifications portent sur la
+  structure (barres de navigation, `accessibilityIdentifier` :
+  `workout.row`, `workout.detail.<début>`, `trends.chart.<bloc>`), avec une
+  capture jointe par état. Les identifiants ne changent ni le texte visible
+  ni les étiquettes VoiceOver. Vu au simulateur : paysage gauche et droit
+  sur l'iPhone 18 Pro (874 pt, barre repliée, pas d'onglets), l'iPhone 18
+  Pro Max en paysage (un lancement), rotation, mémoire des onglets,
+  restauration à la relance à froid, Réglages, gestes sur les graphiques.
+  Constats laissés ouverts : après une rotation portrait → paysage sur une
+  séance choisie, Séances montre la séance poussée en pleine largeur avec un
+  bouton retour au lieu des deux volets d'un lancement en paysage ; la
+  position de défilement de l'Accueil reste loin du haut mais tombe un bloc
+  plus bas en paysage (la mise en page large ordonne les blocs autrement) ;
+  sur l'iPhone 18 Pro Max lancé en paysage (956 × 440 pt), la barre
+  latérale est apparue repliée avec son bouton, et non ouverte comme le
+  veut la règle des 900 pt (un seul essai ; Séances en deux volets, le
+  détail à 634 pt à côté de la liste de 260 pt, mis en page étroit).
+  Environ 3 lancements sur 35 sont restés bloqués plus de 160 s dans
+  « Setting up automation session », alors que le même lancement par
+  `simctl` est au repos en 40 s : c'est l'environnement, pas un échec
+  d'assertion.
+- **Pas encore vu.** Le geste physique du pli et le Duo déplié, VoiceOver
+  écouté à l'oreille, la découverte Bonjour et la livraison en arrière-plan
+  demandent un appareil.
 
 ## Structure de l'interface
 

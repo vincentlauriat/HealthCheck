@@ -661,8 +661,21 @@ to the Mac receiver above — HealthKit on the phone, no manual export.
   that is not open.
 - **Screens.** Every screen opens with `CompanionScreenHeader` (date eyebrow,
   refreshed every minute by a `TimelineView`, plus the screen's verdict).
-  Charts show a touch readout (`chartReadout`): a horizontal drag scrubs,
-  a vertical drag is meant to scroll the screen. Réglages uses the same
+  Charts show a touch readout (`chartReadout`): touch and hold (0.3 s,
+  `ChartReadout.holdDuration`), then drag to scrub; a vertical drag that
+  starts on a chart scrolls the screen. On iOS 18+ the hold is a
+  `UILongPressGestureRecognizer` (`HoldToScrubGesture`, a
+  `UIGestureRecognizerRepresentable` on a `chartOverlay`): it fails as soon
+  as the finger moves more than 10 pt before the hold ends, which hands the
+  drag back to the `ScrollView`. Measured with XCUITest on a freshly booted
+  simulator (on-chart vertical drags that did not scroll): SwiftUI
+  `chartGesture` with a long press sequenced before a `DragGesture`, 2 in
+  2; default `chartXSelection`, 1 in 12; this recognizer, 1 in 19. The
+  last two are not statistically distinct, and the off-chart control never
+  failed (~14 drags): the evidence that the default gesture traps vertical
+  drags is weak, and keeping the press-and-hold is a product decision
+  still open. iOS 17 keeps the default `chartXSelection`. A plain tap
+  shows nothing. Réglages uses the same
   chrome: section eyebrows, a `StatusPill` for the pairing state and for the
   last sync's freshness, `InlineAlert` for errors; texts unchanged.
 - **DEBUG-only fixture hooks** (none compile in Release), read at launch and
@@ -673,14 +686,43 @@ to the Mac receiver above — HealthKit on the phone, no manual export.
   `HC_FIXTURE_SECTION` (a `CompanionSection` raw value applied before the
   first navigation render, like a restored scene) and
   `HC_FIXTURE_WORKOUT=route` (selects the most recent workout with a GPS
-  route). With a 1.7 GB fixture the app shows Accueil for ~25–35 s before
+  route; `=none` clears the selection kept by the scene).
+  `HC_UITEST_READOUT` keeps the last chart readout exposed as an invisible
+  `chart.lastReadout` text at the root of the app: the bubble disappears
+  when the finger lifts and XCUITest cannot assert during a gesture. With a
+  1.7 GB fixture the app shows Accueil for ~25–35 s before
   the section applies; wait ~40 s before a capture.
-- **Not yet seen on screen.** `simctl` can neither rotate nor fold, and
-  Simulator.app is not installed on the build machine: landscape, the
-  unfolded Duo, the sidebar shell and every touch gesture (vertical drag
-  starting on a chart, readout, scroll restore after a rotation or fold, tab
-  switching) are covered by unit tests and forced-width renders only, and
-  remain to be checked on a device.
+- **UI tests** (`CompanionUITests/`, scheme `HealthCheckCompanionUITests`,
+  never part of the unit scheme). XCUITest runs headless under `xcodebuild
+  test`, rotates (`XCUIDevice.shared.orientation`), taps and drags. The
+  fixture comes from `TEST_RUNNER_HC_FIXTURE_DB` / `_ROUTES` (xcodebuild
+  strips the prefix for the runner), and every launch passes it to the app,
+  the cold relaunch included, since it is also what skips the Santé
+  permission sheet; without it the tests skip. Every test sets
+  `HC_FIXTURE_SECTION` and `HC_FIXTURE_WORKOUT` explicitly and resets the
+  orientation and the scroll position, because the scene restored by the
+  previous test would otherwise decide the starting screen. Width-dependent
+  tests skip themselves on the wrong device (collapsed sidebar: 600–899 pt;
+  visible sidebar: ≥ 900 pt). Assertions are structural (navigation bars,
+  `accessibilityIdentifier`s: `workout.row`, `workout.detail.<start>`,
+  `trends.chart.<block>`), with a screenshot attached per state. Identifiers
+  never change visible text or VoiceOver labels. Seen on the simulator:
+  landscape left/right on the iPhone 18 Pro (874 pt, collapsed sidebar, no
+  tab bar), the iPhone 18 Pro Max in landscape (one launch), rotation,
+  tab memory, cold-launch restore, Réglages, chart gestures. Findings kept
+  open: after a portrait → landscape rotation on a selected workout, Séances
+  shows the workout pushed full width with a back button instead of the
+  two panes a landscape launch gives; the Home scroll position is kept away
+  from the top but lands one block lower in landscape (the wide layout
+  orders blocks differently); on the iPhone 18 Pro Max launched in
+  landscape (956 × 440 pt) the sidebar showed collapsed with its toggle,
+  not open as the ≥ 900 pt rule says (one sample; Séances two panes, the
+  detail pane 634 pt beside the 260 pt list, laid out narrow). About 3 launches in 35 hung for more than
+  160 s in "Setting up automation session" while the same `simctl` launch
+  idles within 40 s; they are environmental, not assertion failures.
+- **Not yet seen.** The physical fold gesture and the unfolded Duo,
+  VoiceOver listened to by ear, Bonjour discovery and background delivery
+  need a device.
 
 ## UI structure
 
