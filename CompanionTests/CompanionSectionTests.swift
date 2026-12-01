@@ -134,6 +134,15 @@ final class CompanionSectionTests: XCTestCase {
     /// « Voir mes séances » ouvre la liste : une séance choisie plus tôt
     /// n'est pas poussée par-dessus.
     func test_workoutsLink_opensTheListWithoutAStaleSelection() {
+        let state = CompanionNavigation.openingWorkoutsList(from: 42)
+        XCTAssertEqual(state.section, .workouts)
+        XCTAssertNil(state.workout)
+        XCTAssertEqual(CompanionNavigation.trainingPath(section: state.section, workout: state.workout), [.workouts])
+    }
+
+    /// Revenir de la séance à la liste (pile `[.workouts]`) défait la
+    /// sélection.
+    func test_trainingPathState_poppingToSeancesClearsTheSelection() {
         let state = CompanionNavigation.state(after: [.workouts])
         XCTAssertEqual(state.section, .workouts)
         XCTAssertNil(state.workout)

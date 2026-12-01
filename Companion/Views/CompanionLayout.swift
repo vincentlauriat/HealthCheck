@@ -108,7 +108,9 @@ struct AdaptiveColumns<Leading: View, Trailing: View>: View {
 }
 
 /// L'une ou l'autre vue selon la largeur mesurée plus haut par
-/// `measuringWideLayout()` ; aucune des deux avant la mesure.
+/// `measuringWideLayout()` ; aucune des deux avant la mesure. À poser
+/// sous `measuringWideLayout()` exclusivement : `scrollMemory` ne publie
+/// pas la mesure, et sous lui `WideOrNarrow` resterait vide.
 struct WideOrNarrow<Wide: View, Narrow: View>: View {
     @Environment(\.isWideLayout) private var isWide
     @Environment(\.isWideLayoutMeasured) private var isMeasured

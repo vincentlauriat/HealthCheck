@@ -117,9 +117,14 @@ enum CompanionNavigation {
         return updated
     }
 
+    /// L'état de scène après « Voir mes séances » : la liste, toujours. Une
+    /// séance choisie plus tôt (`selectedWorkout`) n'est pas rouverte — elle
+    /// ne revient qu'avec l'onglet, une rotation ou un pli.
+    static func openingWorkoutsList(from selectedWorkout: Double?) -> (section: CompanionSection, workout: Double?) {
+        (.workouts, nil)
+    }
+
     /// L'état de scène après un retour arrière (ou une poussée) dans la pile.
-    /// « Voir mes séances » est la pile `[.workouts]` : il ouvre toujours la
-    /// liste, jamais une séance choisie plus tôt.
     static func state(after path: [CompanionRoute]) -> (section: CompanionSection, workout: Double?) {
         guard path.first == .workouts else { return (.training, nil) }
         if path.count > 1, case .workout(let time) = path[1] {
@@ -381,7 +386,7 @@ struct CompanionRootView: View {
                 // Le lien ouvre toujours la liste : une séance choisie plus
                 // tôt ne revient qu'avec l'onglet, une rotation ou un pli.
                 CompanionTrainingView(viewModel: trainingViewModel, planViewModel: viewModel) {
-                    let state = CompanionNavigation.state(after: [.workouts])
+                    let state = CompanionNavigation.openingWorkoutsList(from: selectedWorkoutTime)
                     sectionRawValue = state.section.rawValue
                     selectedWorkoutTime = state.workout
                 }
