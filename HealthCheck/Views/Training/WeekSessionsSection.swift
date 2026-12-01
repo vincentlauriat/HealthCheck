@@ -179,6 +179,7 @@ struct WeekSessionsList: View {
 /// Une séance prévue et ce qui a été couru en face : état, cible, zone,
 /// allure, puis la sortie appariée et le « Pourquoi ? » de la séance.
 struct MatchedSessionRow: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let matched: MatchedSession
     /// `lundi-index`, pour que le « Pourquoi ? » déplié survive au
     /// rafraîchissement de la liste.
@@ -226,7 +227,7 @@ struct MatchedSessionRow: View {
                     .padding(.leading, detailIndent)
             }
             Button {
-                withAnimation(.snappy) { expandedRationale = isExpanded ? nil : id }
+                withAnimation(HCMotion.animation(.snappy, reduceMotion: reduceMotion)) { expandedRationale = isExpanded ? nil : id }
             } label: {
                 Label(isExpanded ? "Masquer" : "Pourquoi ?",
                       systemImage: isExpanded ? "chevron.up" : "questionmark.circle")

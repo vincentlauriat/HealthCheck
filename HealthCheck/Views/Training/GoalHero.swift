@@ -4,6 +4,7 @@ import SwiftUI
 /// en grand, les chiffres de l'objectif, puis ce que le plan ne peut pas
 /// promettre et comment il est construit.
 struct GoalHero: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let goal: RaceGoal
     let plan: TrainingPlan
     @Binding var showingPlanExplainer: Bool
@@ -138,7 +139,7 @@ struct GoalHero: View {
     @ViewBuilder
     private var planExplainerDisclosure: some View {
         Button {
-            withAnimation(.snappy) { showingPlanExplainer.toggle() }
+            withAnimation(HCMotion.animation(.snappy, reduceMotion: reduceMotion)) { showingPlanExplainer.toggle() }
         } label: {
             HStack(spacing: 4) {
                 Text("Comment ce plan est construit").font(.caption)

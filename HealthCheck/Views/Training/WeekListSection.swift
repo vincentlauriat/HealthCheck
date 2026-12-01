@@ -31,6 +31,7 @@ struct UpcomingWeeksSection: View {
 }
 
 struct UpcomingWeekRow: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let week: PlannedWeek
     let rampFactor: Double
     let hrMax: Double
@@ -43,7 +44,7 @@ struct UpcomingWeekRow: View {
         let isExpanded = expandedWeeks.contains(week.monday)
         VStack(alignment: .leading, spacing: HCSpacing.md) {
             Button {
-                withAnimation(.snappy) { expandedWeeks.toggle(week.monday) }
+                withAnimation(HCMotion.animation(.snappy, reduceMotion: reduceMotion)) { expandedWeeks.toggle(week.monday) }
             } label: {
                 HStack(spacing: HCSpacing.md) {
                     VStack(alignment: .leading, spacing: 2) {
@@ -156,6 +157,7 @@ struct PastWeeksSection: View {
 }
 
 struct PastWeekRow: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let review: WeekReview
     let hrMax: Double
     let paceGuide: PaceGuide?
@@ -171,7 +173,7 @@ struct PastWeekRow: View {
         let allDone = progress.requiredDoneCount == progress.requiredCount
         VStack(alignment: .leading, spacing: HCSpacing.md) {
             Button {
-                withAnimation(.snappy) { expandedWeeks.toggle(week.monday) }
+                withAnimation(HCMotion.animation(.snappy, reduceMotion: reduceMotion)) { expandedWeeks.toggle(week.monday) }
             } label: {
                 HStack(spacing: HCSpacing.md) {
                     VStack(alignment: .leading, spacing: 2) {

@@ -51,13 +51,18 @@ struct ScoreRing: View {
 
     @State private var animatedProgress: Double = 0
     @Environment(\.hcStaticRender) private var isStatic
+    /// « Réduire les animations » : l'anneau se dessine d'emblée à sa valeur.
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Suit la taille du texte, dans les bornes de `HCDynamicType.ringRange`.
     @ScaledMetric(relativeTo: .title) private var rawScale: CGFloat = 1
 
     private var scale: CGFloat { HCDynamicType.ringScale(rawScale) }
     private var lineWidth: CGFloat { size.lineWidth * scale }
     private var ringTint: Color { tint ?? HCState(score: score).color }
-    private var progress: Double { isStatic ? score / 100 : animatedProgress }
+    private var progress: Double {
+        HCMotion.ringProgress(target: score / 100, animated: animatedProgress,
+                              isStatic: isStatic, reduceMotion: reduceMotion)
+    }
 
     var body: some View {
         ZStack {
@@ -91,10 +96,14 @@ struct ScoreRing: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Self.accessibilityText(label: label, score: score))
         .onAppear {
-            withAnimation(.easeOut(duration: 0.8)) { animatedProgress = score / 100 }
+            withAnimation(HCMotion.animation(.easeOut(duration: 0.8), reduceMotion: reduceMotion)) {
+                animatedProgress = score / 100
+            }
         }
         .onChange(of: score) { _, newScore in
-            withAnimation(.easeOut(duration: 0.5)) { animatedProgress = newScore / 100 }
+            withAnimation(HCMotion.animation(.easeOut(duration: 0.5), reduceMotion: reduceMotion)) {
+                animatedProgress = newScore / 100
+            }
         }
     }
 }
@@ -115,6 +124,7 @@ struct ProgressRing: View {
 
     @State private var animatedProgress: Double = 0
     @Environment(\.hcStaticRender) private var isStatic
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .title) private var rawScale: CGFloat = 1
 
     private var scale: CGFloat { HCDynamicType.ringScale(rawScale) }
@@ -125,7 +135,8 @@ struct ProgressRing: View {
             Circle()
                 .stroke(HCColor.insetFill, lineWidth: lineWidth)
             Circle()
-                .trim(from: 0, to: isStatic ? fraction : animatedProgress)
+                .trim(from: 0, to: HCMotion.ringProgress(target: fraction, animated: animatedProgress,
+                                                         isStatic: isStatic, reduceMotion: reduceMotion))
                 .stroke(HCColor.brand, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 .rotationEffect(.degrees(-90))
             VStack(spacing: 0) {
@@ -146,10 +157,14 @@ struct ProgressRing: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Self.accessibilityText(label: label, fraction: fraction))
         .onAppear {
-            withAnimation(.easeOut(duration: 0.8)) { animatedProgress = fraction }
+            withAnimation(HCMotion.animation(.easeOut(duration: 0.8), reduceMotion: reduceMotion)) {
+                animatedProgress = fraction
+            }
         }
         .onChange(of: fraction) { _, newValue in
-            withAnimation(.easeOut(duration: 0.5)) { animatedProgress = newValue }
+            withAnimation(HCMotion.animation(.easeOut(duration: 0.5), reduceMotion: reduceMotion)) {
+                animatedProgress = newValue
+            }
         }
     }
 }

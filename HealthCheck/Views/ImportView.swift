@@ -5,6 +5,7 @@ import UniformTypeIdentifiers
 /// Hébergée par `SourcesView`, qui gère les marges — ici, aucun retrait
 /// extérieur.
 struct ImportView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ObservedObject var viewModel: ImportViewModel
     @State private var isTargeted = false
 
@@ -86,7 +87,7 @@ struct ImportView: View {
                     style: StrokeStyle(lineWidth: 1.5, dash: [7, 5])
                 )
         )
-        .animation(.easeInOut(duration: 0.15), value: isTargeted)
+        .animation(HCMotion.animation(.easeInOut(duration: 0.15), reduceMotion: reduceMotion), value: isTargeted)
         .onDrop(of: [UTType.zip], isTargeted: $isTargeted) { providers in
             guard let provider = providers.first else { return false }
             provider.loadInPlaceFileRepresentation(forTypeIdentifier: UTType.zip.identifier) { url, _, _ in
