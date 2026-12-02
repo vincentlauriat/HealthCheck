@@ -156,4 +156,47 @@ final class ContrastTokensMacTests: XCTestCase {
             }
         }
     }
+
+    /// Les trois phases de sommeil, dans les quatre apparences.
+    func test_sleepTokens_reachGraphicContrast_inEveryAppearance() {
+        for (appearanceName, variant, name) in appearances {
+            for (tokenName, token) in HCColor.Sleep.all {
+                assertGraphicContrast(tokenName, rgba(token, variant, name), appearanceName, name)
+            }
+        }
+    }
+
+    /// Les phases empilées dans une même barre doivent se distinguer entre
+    /// elles : ΔE76 ≥ 20 pour chaque paire, dans chaque apparence. Assombrir
+    /// tout en contraste élevé peut rapprocher le profond et le REM.
+    func test_sleepPhases_stayApartFromEachOther() {
+        let phases = HCColor.Sleep.all
+        for variant in HCColor.Variant.allCases {
+            for i in phases.indices {
+                for j in phases.indices where j > i {
+                    let distance = Self.deltaE(phases[i].token.hex(variant), phases[j].token.hex(variant))
+                    XCTAssertGreaterThanOrEqual(distance, 20,
+                                                "\(phases[i].name) / \(phases[j].name) (\(variant)) : ΔE \(String(format: "%.1f", distance))")
+                }
+            }
+        }
+    }
+
+    /// CIELAB (D65) d'une couleur sRGB `0xRRGGBB`, puis distance ΔE76.
+    private static func deltaE(_ a: UInt32, _ b: UInt32) -> Double {
+        func lab(_ hex: UInt32) -> (Double, Double, Double) {
+            func linear(_ c: UInt32) -> Double {
+                let v = Double(c & 0xFF) / 255
+                return v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4)
+            }
+            let r = linear(hex >> 16), g = linear(hex >> 8), b = linear(hex)
+            let x = (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047
+            let y = 0.2126 * r + 0.7152 * g + 0.0722 * b
+            let z = (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883
+            func f(_ t: Double) -> Double { t > 0.008856 ? cbrt(t) : 7.787 * t + 16.0 / 116 }
+            return (116 * f(y) - 16, 500 * (f(x) - f(y)), 200 * (f(y) - f(z)))
+        }
+        let (l1, a1, b1) = lab(a), (l2, a2, b2) = lab(b)
+        return ((l1 - l2) * (l1 - l2) + (a1 - a2) * (a1 - a2) + (b1 - b2) * (b1 - b2)).squareRoot()
+    }
 }

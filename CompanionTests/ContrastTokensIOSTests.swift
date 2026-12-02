@@ -141,4 +141,13 @@ final class ContrastTokensIOSTests: XCTestCase {
             }
         }
     }
+
+    /// Les trois phases de sommeil, dans les quatre apparences.
+    func test_sleepTokens_reachGraphicContrast_inEveryAppearance() {
+        for appearance in appearances {
+            for (name, token) in HCColor.Sleep.all {
+                assertGraphicContrast(name, token.color, appearance)
+            }
+        }
+    }
 }
