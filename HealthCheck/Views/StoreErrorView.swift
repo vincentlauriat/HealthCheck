@@ -18,7 +18,7 @@ struct StoreErrorView: View {
         VStack(spacing: 18) {
             Image(systemName: "exclamationmark.triangle.fill")
                 .font(.system(size: 44))
-                .foregroundStyle(.orange)
+                .foregroundStyle(HCColor.caution)
 
             Text("Base de données inaccessible")
                 .font(.title2.bold())

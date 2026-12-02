@@ -47,7 +47,7 @@ struct BodyChartsSection: View {
                 Label {
                     Text("Eau corporelle : \(water.formatted(.number.precision(.fractionLength(1)))) kg (\((water / sankey.totalKg).formatted(.percent.precision(.fractionLength(0))))) — transversale : contenue dans le muscle et les organes, elle ne s'additionne pas aux compartiments ci-dessus.")
                 } icon: {
-                    Image(systemName: "drop.fill").foregroundStyle(.blue)
+                    Image(systemName: "drop.fill").foregroundStyle(HCColor.Metric.blue)
                 }
                 .font(.caption)
                 .foregroundStyle(HCColor.secondaryText)

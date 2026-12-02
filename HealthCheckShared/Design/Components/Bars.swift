@@ -160,9 +160,9 @@ struct PhaseBar: View {
     VStack(alignment: .leading, spacing: 24) {
         ZoneBars(minutes: [42, 25, 12, 6, 0])
         PhaseBar(segments: [
-            PhaseSegment(label: "Profond", value: 1.4, color: Color(red: 0.22, green: 0.20, blue: 0.65), valueText: "1 h 24"),
-            PhaseSegment(label: "REM", value: 1.8, color: .purple, valueText: "1 h 48"),
-            PhaseSegment(label: "Léger", value: 4.1, color: Color(red: 0.45, green: 0.62, blue: 0.95), valueText: "4 h 06")
+            PhaseSegment(label: "Profond", value: 1.4, color: SleepPhaseStyle.deepColor, valueText: "1 h 24"),
+            PhaseSegment(label: "REM", value: 1.8, color: SleepPhaseStyle.remColor, valueText: "1 h 48"),
+            PhaseSegment(label: "Léger", value: 4.1, color: SleepPhaseStyle.coreColor, valueText: "4 h 06")
         ])
     }
     .padding()

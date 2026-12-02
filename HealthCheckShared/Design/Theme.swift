@@ -196,6 +196,27 @@ enum HCColor {
         ]
     }
 
+    /// Phases de sommeil : profond (indigo sombre), REM (violet), léger
+    /// (bleu clair). Empilées dans une même barre, elles doivent aussi se
+    /// distinguer entre elles — ΔE ≥ 20 dans chaque apparence
+    /// (`ContrastTokensMacTests.test_sleepPhases_stayApartFromEachOther`).
+    enum Sleep {
+        static let deepValues = Token(light: 0x3833A6, dark: 0x7F7BF6, lightHigh: 0x2B2785, darkHigh: 0xA09CFA)
+        /// Le violet de `Metric.purpleValues`, sauf en sombre contrasté : D797F7
+        /// y restait à ΔE 19,5 du profond (sous le seuil de 20), DA8EF8 donne 23,9.
+        static let remValues = Token(light: 0xA44DD1, dark: 0xC364F3, lightHigh: 0x823DA4, darkHigh: 0xDA8EF8)
+        static let coreValues = Token(light: 0x3D7BE0, dark: 0x73A2F5, lightHigh: 0x2F62B8, darkHigh: 0x9DBFFA)
+
+        static let deep = deepValues.color
+        static let rem = remValues.color
+        static let core = coreValues.color
+
+        /// Tous les jetons, nommés, pour les tests.
+        static let all: [(name: String, token: Token)] = [
+            ("profond", deepValues), ("REM", remValues), ("léger", coreValues),
+        ]
+    }
+
     /// Les quatre apparences qu'un jeton distingue.
     enum Variant: CaseIterable {
         case light, dark, lightHigh, darkHigh

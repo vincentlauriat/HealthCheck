@@ -926,6 +926,14 @@ Spec `docs/superpowers/specs/2026-12-02-hig-wave2-design.md`.
   phases de sommeil, phases du plan et Sankey gardent leurs couleurs
   (vague 3). `ContrastTokensIOSTests` / `ContrastTokensMacTests` vérifient
   chaque teinte de `MetricStyle.all` et chaque jeton.
+- **Couleurs d'identité des graphiques.** `HCColor.Sleep` porte les trois
+  phases de sommeil (profond indigo, REM violet, léger bleu), quatre
+  variantes chacune, ≥ 3:1 et ΔE76 ≥ 20 deux à deux dans chaque apparence
+  (`test_sleepPhases_stayApartFromEachOther`). Les phases du plan (pic
+  `Metric.indigo`, affûtage `Metric.green` — la menthe restait à ΔE 15 de la
+  sarcelle de marque, `test_planPhases_stayApartFromEachOther`), le Sankey du
+  poids, la jauge de corrélation et l'icône d'erreur de la base passent par
+  des jetons testés : aucun graphique ne dessine avec une couleur système brute.
 
 ## Structure de l'interface
 
