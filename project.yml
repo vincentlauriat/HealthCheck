@@ -127,6 +127,7 @@ targets:
           - "**/*.entitlements"
           - "Info.plist"
           - "**/.omc/**"
+      - path: WidgetShared
       - path: HealthCheckShared
         excludes:
           - "**/.omc/**"
