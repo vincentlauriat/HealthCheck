@@ -50,6 +50,8 @@ struct CompanionOnboardingView: View {
     /// Une colonne de lecture, même déplié ou en paysage.
     private static let readableWidth: CGFloat = 600
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: HCSpacing.xl) {
@@ -84,6 +86,12 @@ struct CompanionOnboardingView: View {
                         + "local, sans compte ni cloud ; le poids et la composition corporelle ne quittent "
                         + "jamais l'iPhone. Vous pouvez changer l'accès à tout moment dans "
                         + "Réglages › Santé › Accès aux données.")
+
+                // Aux tailles d'accessibilité, un bas d'écran épinglé
+                // mangerait la moitié de l'écran : il suit alors le texte.
+                if dynamicTypeSize.isAccessibilitySize {
+                    footer
+                }
             }
             .padding(.horizontal, HCSpacing.xl)
             .padding(.top, HCSpacing.xxl)
@@ -92,28 +100,33 @@ struct CompanionOnboardingView: View {
             .frame(maxWidth: .infinity)
         }
         .safeAreaInset(edge: .bottom) {
-            VStack(spacing: HCSpacing.sm) {
-                Text("À l'étape suivante, iOS vous demande quelles données partager.")
-                    .font(.footnote)
-                    .foregroundStyle(HCColor.secondaryText)
-                    .multilineTextAlignment(.center)
-                Button(action: onContinue) {
-                    Text("Continuer")
-                        .font(.headline)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, HCSpacing.xs)
-                }
-                .buttonStyle(.borderedProminent)
-                .tint(HCColor.brand)
-                .accessibilityIdentifier("onboarding.continue")
+            if !dynamicTypeSize.isAccessibilitySize {
+                footer
+                    .padding(.horizontal, HCSpacing.xl)
+                    .padding(.vertical, HCSpacing.md)
+                    .frame(maxWidth: Self.readableWidth)
+                    .frame(maxWidth: .infinity)
+                    .background(.bar)
             }
-            .padding(.horizontal, HCSpacing.xl)
-            .padding(.vertical, HCSpacing.md)
-            .frame(maxWidth: Self.readableWidth)
-            .frame(maxWidth: .infinity)
-            .background(.bar)
         }
         .background(HCColor.screenBackground)
+    }
+
+    private var footer: some View {
+        VStack(spacing: HCSpacing.sm) {
+            Text("À l'étape suivante, iOS vous demande quelles données partager.")
+                .font(.footnote)
+                .foregroundStyle(HCColor.secondaryText)
+                .multilineTextAlignment(.center)
+            Button(action: onContinue) {
+                Text("Continuer")
+                    .font(.headline)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, HCSpacing.xs)
+            }
+            .buttonStyle(.borderedProminent)
+            .accessibilityIdentifier("onboarding.continue")
+        }
     }
 }
 
