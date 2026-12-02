@@ -32,15 +32,25 @@ enum CompanionOnboarding {
     /// Montrer l'écran d'accueil ? Pas une fois passé, et pas à qui a déjà
     /// répondu à la demande système (mise à jour depuis une version sans
     /// écran d'accueil) : HealthKit dit alors `.unnecessary`. Un état inconnu
-    /// (erreur de HealthKit) le montre : expliquer de trop vaut mieux que
-    /// demander sans dire pourquoi.
+    /// (erreur de HealthKit) le montre au premier plan : expliquer de trop
+    /// vaut mieux que demander sans dire pourquoi. Jamais en arrière-plan
+    /// (réveil par la livraison HealthKit) : personne ne le verrait, et
+    /// l'attendre priverait le processus d'ingestion et de synchro.
     static func shouldShow(completed: Bool, requestStatus: HKAuthorizationRequestStatus,
-                           fixture: Fixture) -> Bool {
+                           fixture: Fixture, isForeground: Bool = true) -> Bool {
         switch fixture {
         case .force: return true
         case .skip: return false
-        case .none: return !completed && requestStatus != .unnecessary
+        case .none: return isForeground && !completed && requestStatus != .unnecessary
         }
+    }
+
+    /// Mise à jour depuis une version sans écran d'accueil : la demande
+    /// système a déjà eu sa réponse, on retient l'écran comme passé pour ne
+    /// plus jamais dépendre de HealthKit à ce sujet.
+    static func shouldMarkCompleted(completed: Bool, requestStatus: HKAuthorizationRequestStatus,
+                                    fixture: Fixture) -> Bool {
+        fixture == .none && !completed && requestStatus == .unnecessary
     }
 }
 

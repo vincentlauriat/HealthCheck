@@ -115,7 +115,13 @@ struct CompanionApp: App {
         let status: HKAuthorizationRequestStatus = fixture == .none && !onboardingCompleted
             ? await reader.authorizationRequestStatus()
             : .unnecessary
-        if CompanionOnboarding.shouldShow(completed: onboardingCompleted, requestStatus: status, fixture: fixture) {
+        if CompanionOnboarding.shouldMarkCompleted(completed: onboardingCompleted, requestStatus: status,
+                                                   fixture: fixture) {
+            onboardingCompleted = true
+        }
+        let isForeground = UIApplication.shared.applicationState != .background
+        if CompanionOnboarding.shouldShow(completed: onboardingCompleted, requestStatus: status,
+                                          fixture: fixture, isForeground: isForeground) {
             showsOnboarding = true
         } else {
             await start()

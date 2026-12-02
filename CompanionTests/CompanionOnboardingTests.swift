@@ -26,6 +26,24 @@ final class CompanionOnboardingTests: XCTestCase {
         XCTAssertTrue(CompanionOnboarding.shouldShow(completed: true, requestStatus: .unnecessary, fixture: .force))
     }
 
+    /// Réveil en arrière-plan par la livraison HealthKit avec un état
+    /// inconnu : ne pas attendre un écran que personne ne verra, sinon ni
+    /// ingestion ni synchro pour toute la vie du processus.
+    func test_backgroundLaunch_neverWaitsOnTheOnboarding() {
+        XCTAssertFalse(CompanionOnboarding.shouldShow(completed: false, requestStatus: .unknown,
+                                                      fixture: .none, isForeground: false))
+        XCTAssertFalse(CompanionOnboarding.shouldShow(completed: false, requestStatus: .shouldRequest,
+                                                      fixture: .none, isForeground: false))
+    }
+
+    func test_alreadyAnsweredPrompt_isRememberedOnce() {
+        XCTAssertTrue(CompanionOnboarding.shouldMarkCompleted(completed: false, requestStatus: .unnecessary, fixture: .none))
+        XCTAssertFalse(CompanionOnboarding.shouldMarkCompleted(completed: false, requestStatus: .unknown, fixture: .none))
+        XCTAssertFalse(CompanionOnboarding.shouldMarkCompleted(completed: false, requestStatus: .shouldRequest, fixture: .none))
+        XCTAssertFalse(CompanionOnboarding.shouldMarkCompleted(completed: true, requestStatus: .unnecessary, fixture: .none))
+        XCTAssertFalse(CompanionOnboarding.shouldMarkCompleted(completed: false, requestStatus: .unnecessary, fixture: .skip))
+    }
+
     func test_fixture_readsTheEnvironment() {
         XCTAssertEqual(CompanionOnboarding.Fixture(environment: [:]), .none)
         XCTAssertEqual(CompanionOnboarding.Fixture(environment: ["HC_FIXTURE_DB": "/x"]), .skip)

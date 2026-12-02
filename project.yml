@@ -62,7 +62,10 @@ targets:
         excludes:
           - "**/*.entitlements"
           - "Info.plist"
+          - "**/.omc/**"
       - path: HealthCheckShared
+        excludes:
+          - "**/.omc/**"
     dependencies:
       - package: GRDB
         product: GRDB
@@ -123,7 +126,10 @@ targets:
         excludes:
           - "**/*.entitlements"
           - "Info.plist"
+          - "**/.omc/**"
       - path: HealthCheckShared
+        excludes:
+          - "**/.omc/**"
     dependencies:
       - package: GRDB
         product: GRDB
