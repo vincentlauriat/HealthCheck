@@ -56,7 +56,8 @@ chiffres. Les couleurs vert / ambre / rouge ne servent qu'à juger (anneaux,
 barres, badges), jamais à identifier une métrique. Les tuiles du jour portent
 une sparkline des sept derniers jours, les graphiques se lisent au survol
 (date et valeur), la fraîcheur de la dernière synchronisation est affichée en
-permanence sous la barre latérale, et ⌘1 à ⌘9 ouvrent les sections. Les
+permanence sous la barre latérale, ⌘1 à ⌘9 ouvrent les sections et ⌘, ouvre
+la fenêtre Réglages (sources connectées, mises à jour automatiques). Les
 composants vivent dans `HealthCheck/Views/Design/` ; mode clair et sombre sont
 tous deux pris en charge.
 

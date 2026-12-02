@@ -814,6 +814,14 @@ Spec `docs/superpowers/specs/2026-12-02-hig-wave2-design.md`.
   separated by its whiteness, then filled with the icon's pink-to-violet
   gradient over transparency (dark) or kept white over transparency (tinted,
   iOS applies the tint). Regenerate after any change of `icon_1024.png`.
+- **Mac Settings window.** A SwiftUI `Settings` scene (⌘,, application
+  menu « Réglages… ») exposes the settings that already existed elsewhere:
+  « Sources » reuses `WithingsCard` and `CompanionCard` on the app's view
+  models, « Mises à jour » binds Sparkle's own
+  `automaticallyChecksForUpdates` (stored by Sparkle in
+  `SUEnableAutomaticChecks`) and « Rechercher maintenant… » — Release only;
+  Debug builds have no Sparkle and say so. `SnapshotRunner` captures both
+  tabs (`HC_SNAPSHOT_ONLY=settings-sources,settings-updates`).
 
 ## UI structure
 

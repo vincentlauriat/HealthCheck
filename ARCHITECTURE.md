@@ -876,6 +876,14 @@ Spec `docs/superpowers/specs/2026-12-02-hig-wave2-design.md`.
   sur fond transparent (sombre) ou laissé blanc sur fond transparent
   (teintée, iOS y applique la teinte). À relancer après toute modification
   de `icon_1024.png`.
+- **Fenêtre Réglages du Mac.** Une scène SwiftUI `Settings` (⌘,, menu de
+  l'app « Réglages… ») regroupe les réglages qui existaient déjà ailleurs :
+  « Sources » reprend `WithingsCard` et `CompanionCard` sur les modèles de
+  l'app, « Mises à jour » pilote le réglage de Sparkle lui-même
+  (`automaticallyChecksForUpdates`, gardé par Sparkle dans
+  `SUEnableAutomaticChecks`) et « Rechercher maintenant… » — en Release
+  seulement ; un build Debug n'a pas Sparkle et le dit. `SnapshotRunner`
+  capture les deux onglets (`HC_SNAPSHOT_ONLY=settings-sources,settings-updates`).
 
 ## Structure de l'interface
 

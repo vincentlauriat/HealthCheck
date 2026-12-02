@@ -33,6 +33,15 @@ struct HealthCheckApp: App {
     )
     #endif
 
+    /// Sparkle pour la fenêtre Réglages ; `nil` en Debug, qui n'en a pas.
+    private var settingsUpdater: SPUUpdater? {
+        #if DEBUG
+        nil
+        #else
+        updaterController.updater
+        #endif
+    }
+
     init() {
         // Base illisible, disque plein, droits refusés : on ne crashe pas au
         // lancement. Le store de repli n'a pas de base sous-jacente et n'est
@@ -109,6 +118,21 @@ struct HealthCheckApp: App {
             }
             #endif
         }
+
+        // ⌘, : les réglages qui existent déjà (sources connectées, mises à
+        // jour), regroupés dans la fenêtre standard d'une app Mac.
+        Settings {
+            if storeError == nil {
+                SettingsView(withingsViewModel: withingsViewModel,
+                             companionViewModel: companionViewModel,
+                             updater: settingsUpdater)
+            } else {
+                Text("Réglages indisponibles : la base locale n'a pas pu être ouverte.")
+                    .foregroundStyle(HCColor.secondaryText)
+                    .padding(HCSpacing.xl)
+            }
+        }
+        .environment(\.locale, Locale(identifier: "fr_FR"))
     }
 }
 
