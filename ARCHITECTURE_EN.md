@@ -862,6 +862,13 @@ Spec `docs/superpowers/specs/2026-12-02-hig-wave2-design.md`.
   Sankey keep their colours (wave 3). `ContrastTokensIOSTests` /
   `ContrastTokensMacTests` check every `MetricStyle.all` tint and every
   token.
+- **Chart identity colours.** `HCColor.Sleep` holds the three sleep phases
+  (deep indigo, REM violet, core blue), four variants each, ≥ 3:1 and
+  pairwise ΔE76 ≥ 20 in every appearance (`test_sleepPhases_stayApartFromEachOther`).
+  Plan phases (peak `Metric.indigo`, taper `Metric.green` — mint sat at ΔE 15
+  from the brand teal, `test_planPhases_stayApartFromEachOther`), the weight
+  Sankey, the correlation meter and the store-error icon use tested tokens:
+  no chart draws with a raw system colour.
 
 ## UI structure
 
