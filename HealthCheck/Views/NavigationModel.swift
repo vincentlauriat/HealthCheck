@@ -59,14 +59,14 @@ enum SidebarSelection: String, Hashable, CaseIterable, Identifiable {
     /// phare de la section, pour que l'œil retrouve la section par sa couleur.
     var tint: Color {
         switch self {
-        case .home: return .pink
-        case .sleep: return .indigo
-        case .activity: return .orange
+        case .home: return HCColor.Metric.pink
+        case .sleep: return HCColor.Metric.indigo
+        case .activity: return HCColor.Metric.orange
         case .training: return HCColor.brand
-        case .workouts: return .green
-        case .body: return .purple
-        case .trends: return .blue
-        case .correlations: return .mint
+        case .workouts: return HCColor.Metric.green
+        case .body: return HCColor.Metric.purple
+        case .trends: return HCColor.Metric.blue
+        case .correlations: return HCColor.Metric.mint
         case .data: return .gray
         }
     }

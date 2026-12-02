@@ -100,4 +100,45 @@ final class ContrastTokensIOSTests: XCTestCase {
             }
         }
     }
+
+    // MARK: - Teintes de métrique
+
+    /// Une teinte de métrique se pose en glyphe sur la carte, sur l'écran, et
+    /// sur le fond de sa pastille (`IconBadge` : la teinte à 13 % sur la
+    /// carte). Repère graphique : 3:1 partout.
+    private func metricSurfaces(_ tint: RGBA, _ traits: UITraitCollection) -> [(String, RGBA)] {
+        let card = rgba(HCColor.cardFill, traits)
+        var wash = tint
+        wash.alpha = 0.13
+        return [("carte", card), ("écran", rgba(HCColor.screenBackground, traits)),
+                ("pastille", HCContrast.composite(wash, over: card))]
+    }
+
+    private func assertGraphicContrast(_ name: String, _ color: Color, _ appearance: Appearance,
+                                       file: StaticString = #filePath, line: UInt = #line) {
+        let tint = rgba(color, appearance.traits)
+        for (surfaceName, surface) in metricSurfaces(tint, appearance.traits) {
+            let ratio = HCContrast.ratio(tint, on: surface)
+            XCTAssertGreaterThanOrEqual(ratio, HCContrast.graphicMinimum,
+                                        "\(name) sur \(surfaceName) (\(appearance.name)) : \(String(format: "%.2f", ratio)):1",
+                                        file: file, line: line)
+        }
+    }
+
+    func test_metricStyleTints_reachGraphicContrast_inEveryAppearance() {
+        for appearance in appearances {
+            for style in MetricStyle.all {
+                assertGraphicContrast(style.title, style.tint, appearance)
+            }
+        }
+    }
+
+    /// Les jetons eux-mêmes, dans les quatre apparences.
+    func test_metricTokens_reachGraphicContrast_inEveryAppearance() {
+        for appearance in appearances {
+            for (name, token) in HCColor.Metric.all {
+                assertGraphicContrast(name, token.color, appearance)
+            }
+        }
+    }
 }

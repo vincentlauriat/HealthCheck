@@ -138,7 +138,7 @@ final class CompanionAdvisorViewModelTests: XCTestCase {
         XCTAssertEqual(viewModel.vo2Trend?.verdict, .stable)
         XCTAssertEqual(viewModel.vo2MaxAlert?.severity, .info)
         XCTAssertEqual(viewModel.vo2MaxAlert?.message,
-                      "VO2max stable malgré une charge d'entraînement soutenue — un palier normal, ou un signal pour varier l'intensité.")
+                      "VO₂max stable malgré une charge d'entraînement soutenue — un palier normal, ou un signal pour varier l'intensité.")
     }
 
     func test_refresh_storeUnavailable_setsFlagWithoutThrowing() async {

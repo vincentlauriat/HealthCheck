@@ -62,8 +62,8 @@ enum VO2MaxEngine {
         guard let trend, trend.verdict != .rising else { return nil }
         guard chronicKm >= TrainingLoadMonitor.meaningfulChronicKm else { return nil }
         if trend.verdict == .declining {
-            return LoadAlert(severity: .warning, message: "VO2max en baisse malgré une charge d'entraînement soutenue — signe possible de surentraînement ou de récupération insuffisante.")
+            return LoadAlert(severity: .warning, message: "VO₂max en baisse malgré une charge d'entraînement soutenue — signe possible de surentraînement ou de récupération insuffisante.")
         }
-        return LoadAlert(severity: .info, message: "VO2max stable malgré une charge d'entraînement soutenue — un palier normal, ou un signal pour varier l'intensité.")
+        return LoadAlert(severity: .info, message: "VO₂max stable malgré une charge d'entraînement soutenue — un palier normal, ou un signal pour varier l'intensité.")
     }
 }

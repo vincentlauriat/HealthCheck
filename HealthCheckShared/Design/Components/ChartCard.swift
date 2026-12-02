@@ -162,10 +162,14 @@ private struct ChartReadoutModifier: ViewModifier {
                     }
                 }
                 .onChange(of: selectedDate) { _, date in select(date) }
+                // Un cran à chaque nouveau point lu sous le doigt, comme Santé
+                // et Bourse ; rien quand le doigt se lève.
+                .sensoryFeedback(.selection, trigger: selected) { old, new in new != nil && new != old }
         } else {
             content
                 .chartXSelection(value: $selectedDate)
                 .onChange(of: selectedDate) { _, date in select(date) }
+                .sensoryFeedback(.selection, trigger: selected) { old, new in new != nil && new != old }
                 .chartOverlay { proxy in
                     GeometryReader { geo in
                         if let anchor = proxy.plotFrame {

@@ -58,9 +58,9 @@ struct BodyContent: View {
     @Environment(\.isWideLayout) private var isWide
 
     /// Couleurs d'identité des deux compartiments, comme sur le Mac
-    /// (`BodyView`) : la graisse orange, le maigre cyan. Pas des jugements.
-    static let fatColor = Color.orange
-    static let leanColor = Color.cyan
+    /// (`BodyView`) : la graisse magenta (loin de l'ambre « vigilance »), le maigre cyan. Pas des jugements.
+    static let fatColor = HCColor.Metric.magenta
+    static let leanColor = HCColor.Metric.cyan
 
     /// La période affichée : celle de l'historique chargé, trois mois avant
     /// le premier chargement.
@@ -105,7 +105,7 @@ struct BodyContent: View {
                 history.id(BodyBlock.history)
             } else {
                 EmptyState(title: "Aucune pesée",
-                           message: "Aucune pesée n'a été trouvée dans Santé. Vérifie que HealthCheck a bien l'autorisation de lire le poids, dans Réglages › Santé › Accès aux données.",
+                           message: "Aucune pesée n'a été trouvée dans Santé. Vérifiez que HealthCheck a bien l'autorisation de lire le poids, dans Réglages › Santé › Accès aux données.",
                            systemImage: "scalemass")
             }
         }
@@ -340,6 +340,9 @@ struct BodyContent: View {
         }
         .pickerStyle(.segmented)
         .labelsHidden()
+        // Un changement de période redessine tout l'écran : un cran léger le
+        // confirme. Le système le tait si les vibrations sont coupées.
+        .sensoryFeedback(.selection, trigger: period)
     }
 
     // MARK: - Libellés (ceux du Mac, `BodyView`, qui est propre au Mac)

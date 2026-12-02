@@ -92,7 +92,7 @@ final class InsightsEngineTests: XCTestCase {
 
         let insights = InsightsEngine.generate(from: inputs)
 
-        XCTAssertEqual(insights.first?.title, "VO₂ max en progression")
+        XCTAssertEqual(insights.first?.title, "VO₂max en progression")
         XCTAssertEqual(insights.first?.sentiment, .positive)
         XCTAssertEqual(insights.first?.message, "40.8 → 42.5 ml/kg/min (30 derniers jours vs. les 90 jours précédents) — votre capacité aérobie s'améliore.")
     }

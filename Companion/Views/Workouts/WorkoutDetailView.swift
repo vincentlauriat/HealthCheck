@@ -46,7 +46,7 @@ struct WorkoutDetailContent: View {
                 SectionHeader("Détail")
                 LazyVGrid(columns: columns, alignment: .leading, spacing: HCSpacing.md) {
                     if let minutes = workout.minutes {
-                        StatTile(style: MetricStyle(title: "Durée", unit: "", systemImage: "clock.fill", tint: .blue),
+                        StatTile(style: MetricStyle(title: "Durée", unit: "", systemImage: "clock.fill", tint: HCColor.Metric.blue),
                                  value: WorkoutFormat.duration(minutes))
                     }
                     if let distance = workout.distanceKm, distance > 0 {
@@ -54,15 +54,15 @@ struct WorkoutDetailContent: View {
                                  value: distance.formatted(.number.precision(.fractionLength(1))))
                     }
                     if let pace = WorkoutFormat.pace(workout) {
-                        StatTile(style: MetricStyle(title: "Allure", unit: "/km", systemImage: "speedometer", tint: .teal),
+                        StatTile(style: MetricStyle(title: "Allure", unit: "/km", systemImage: "speedometer", tint: HCColor.Metric.teal),
                                  value: PaceEngine.paceText(minutesPerKm: pace))
                     }
                     if let energy = workout.energyKcal, energy > 0 {
-                        StatTile(style: MetricStyle(title: "Calories", unit: "kcal", systemImage: "flame.fill", tint: .red),
+                        StatTile(style: MetricStyle(title: "Calories", unit: "kcal", systemImage: "flame.fill", tint: HCColor.Metric.red),
                                  value: energy.formatted(.number.precision(.fractionLength(0))))
                     }
                     if let heartRate = workout.averageHeartRate {
-                        StatTile(style: MetricStyle(title: "FC moyenne", unit: "bpm", systemImage: "heart.fill", tint: .pink),
+                        StatTile(style: MetricStyle(title: "FC moyenne", unit: "bpm", systemImage: "heart.fill", tint: HCColor.Metric.pink),
                                  value: heartRate.formatted(.number.precision(.fractionLength(0))))
                     }
                 }

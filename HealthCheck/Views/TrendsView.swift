@@ -18,7 +18,7 @@ struct TrendsView: View {
             VStack(alignment: .leading, spacing: HCSpacing.xl) {
                 ScreenHeader(
                     eyebrow: "Tendances",
-                    title: "FC repos, poids, VO₂ max et sommeil sur \(periodLabel).",
+                    title: "FC repos, poids, VO₂max et sommeil sur \(periodLabel).",
                     tint: HCColor.brand
                 )
 

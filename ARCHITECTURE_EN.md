@@ -772,14 +772,96 @@ audit in `docs/superpowers/a11y-baseline-2026-12.md`.
   makes the chart a container labelled with its title and valued with that
   summary, its marks keeping their own labels (`ChartAccessibilityUITests`);
   correlation scatter plots read as one element
-  (`ChartSummary.scatterLabel`). Mac charts without a readout (plan
-  overview, workouts volume) rely on their card header for now.
+  (`ChartSummary.scatterLabel`). The two Mac charts without a readout
+  got their summary in wave 2.
 - **Reduce Motion.** Every animation goes through
   `HCMotion.animation(_:reduceMotion:)` (nil when the setting is on); rings
   draw at their value at once (`HCMotion.ringProgress`).
 - **Audit harness.** `AccessibilityAuditUITests` audits each screen in its
   own test and waits for the `screen.header.<section>` identifier set by
   `CompanionScreenHeader`, never for date-dependent text.
+
+### HIG wave 2 (2026-12-02)
+
+Spec `docs/superpowers/specs/2026-12-02-hig-wave2-design.md`.
+
+- **Wording.** Vouvoiement everywhere; heart-rate variability is « VFC »
+  (long form « variabilité de la fréquence cardiaque » where there is room),
+  VO₂max is written with the subscript and no space. Identifiers keep
+  `hrv` / `vo2Max`. `UIStringLintTests` (Mac) reads every string literal of
+  `Companion/`, `HealthCheck/` and `HealthCheckShared/` (comments skipped,
+  `\u{…}` escapes and interpolations removed) and rejects « VO2max »,
+  « VO₂ max », « HRV », « variabilité cardiaque », the second-person-singular pronouns and a closed list
+  of sentence-initial singular imperatives. Plan labels cached on the iPhone
+  before this change keep « VO2max » until the next plan refresh.
+- **First launch.** `CompanionApp.launch()` shows `CompanionOnboardingView`
+  (what the app does, which Health data it reads, where the data goes) in a
+  full-screen cover before any HealthKit call; « Continuer » runs `start()`:
+  authorization, local ingest, then background delivery, in that order. The
+  pure `CompanionOnboarding.shouldShow(completed:requestStatus:fixture:)`
+  hides it once continued (`@AppStorage("companion.onboardingCompleted")`)
+  and for users who already answered the system prompt
+  (`statusForAuthorizationRequest` → `.unnecessary`). DEBUG: the fixture
+  database skips it, `HC_FIXTURE_ONBOARDING=1` forces it
+  (`OnboardingUITests`). On the Mac the sync server listens at launch only
+  when an iPhone is paired (`startServerIfPaired()`), otherwise from
+  `beginPairing()`: the macOS local-network prompt follows the user's
+  request instead of greeting every first launch. The Mac `Info.plist` now
+  declares `NSLocalNetworkUsageDescription` and `NSBonjourServices`.
+- **App icon appearances.** The iOS `AppIcon` has dark and tinted
+  variants (`appearances: luminosity dark / tinted`), derived from the light
+  1024 by `Scripts/make-icon-variants.py` (Pillow): the white artwork is
+  separated by its whiteness, then filled with the icon's pink-to-violet
+  gradient over transparency (dark) or kept white over transparency (tinted,
+  iOS applies the tint). Regenerate after any change of `icon_1024.png`.
+- **Mac Settings window.** A SwiftUI `Settings` scene (⌘,, application
+  menu « Réglages… ») exposes the settings that already existed elsewhere:
+  « Sources » reuses `WithingsCard` and `CompanionCard` on the app's view
+  models, « Mises à jour » binds Sparkle's own
+  `automaticallyChecksForUpdates` (stored by Sparkle in
+  `SUEnableAutomaticChecks`) and « Rechercher maintenant… » — Release only;
+  Debug builds have no Sparkle and say so. `SnapshotRunner` captures both
+  tabs (`HC_SNAPSHOT_ONLY=settings-sources,settings-updates`).
+- **Haptics (iOS).** Few and meaningful: `.sensoryFeedback(.selection)` on
+  the two segmented period pickers (Tendances, Corps) and on the
+  press-and-hold chart readout each time it snaps to a new point (not when
+  the finger lifts); success / error after a sync or a pairing, from
+  `CompanionViewModel.lastOutcome` (an `id` per outcome, so two failures in a
+  row both vibrate; a partial sync is a failure,
+  `CompanionViewModel.succeeded(_:)`). The system silences them when system
+  haptics are off.
+- **Privacy manifests.** `Companion/PrivacyInfo.xcprivacy` and
+  `HealthCheck/PrivacyInfo.xcprivacy` (picked up as resources through the
+  target source paths): no tracking, no tracking domains, no collected data
+  types — the iPhone sends to the user's own Mac over the local network and
+  Withings data only flows in — and one required-reason API,
+  `NSPrivacyAccessedAPICategoryUserDefaults` with `CA92.1` (the app's own
+  preferences and caches). No file-timestamp, boot-time, disk-space or
+  keyboard API is used by the app's code; GRDB and Sparkle ship their own
+  manifests. `PrivacyManifestIOSTests` / `PrivacyManifestMacTests` read the
+  manifest from the host app bundle. Never put one in `HealthCheckShared/`:
+  both targets would then copy two files to the same path.
+- **Mac charts summarised.** The workouts volume chart uses the same
+  `chartHoverReadout` as iOS (weekly totals, read at mid-week, announced by
+  their Monday). The plan overview is one VoiceOver element labelled « Vue
+  d'ensemble du plan » whose value is the pure
+  `PlanOverviewChart.accessibilitySummary` — plan length, the planned series
+  through `ChartSummary`, then kilometres run against planned on the weeks
+  already started — with a `SeriesChartDescriptor` audio graph of the
+  planned kilometres (`PlanOverviewSummaryTests`).
+- **Metric tints.** `HCColor.Metric` holds twelve tint tokens (orange,
+  mint, cyan, teal, green, red, pink, purple, indigo, blue, brown, gray) with
+  the same four variants. Light values are the system hues darkened toward
+  black until they reach 3:1 (with a 3.3 margin) on the card, the iOS
+  screen, the Mac window and the badge fill (`IconBadge`, tint at 13 % over
+  the card); increased-contrast values reach about 4.6:1; dark values are
+  the system ones, lightened where they fell short. System light values sat
+  between 1.9:1 (mint, teal, cyan) and 3:1 (red). `MetricStyle`, the metric
+  `StatTile`s built at call sites, the source badges, body fat / lean colours
+  and the Mac sidebar icons use them; sleep phases, plan phases and the
+  Sankey keep their colours (wave 3). `ContrastTokensIOSTests` /
+  `ContrastTokensMacTests` check every `MetricStyle.all` tint and every
+  token.
 
 ## UI structure
 

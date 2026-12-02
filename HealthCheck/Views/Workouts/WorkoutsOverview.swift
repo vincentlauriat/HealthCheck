@@ -25,9 +25,9 @@ struct WorkoutsOverview: View {
                         LazyVGrid(columns: columns, alignment: .leading, spacing: HCSpacing.md) {
                             StatTile(style: MetricStyle(title: "Séances", unit: "", systemImage: "figure.run", tint: WorkoutsView.tint),
                                      value: "\(viewModel.thisWeekCount)")
-                            StatTile(style: MetricStyle(title: "Durée", unit: "", systemImage: "clock.fill", tint: .blue),
+                            StatTile(style: MetricStyle(title: "Durée", unit: "", systemImage: "clock.fill", tint: HCColor.Metric.blue),
                                      value: WorkoutFormat.duration(viewModel.thisWeekMinutes))
-                            StatTile(style: MetricStyle(title: "Calories", unit: "kcal", systemImage: "flame.fill", tint: .red),
+                            StatTile(style: MetricStyle(title: "Calories", unit: "kcal", systemImage: "flame.fill", tint: HCColor.Metric.red),
                                      value: viewModel.thisWeekKcal.formatted(.number.precision(.fractionLength(0))))
                         }
                     }
@@ -57,6 +57,10 @@ struct WorkoutsOverview: View {
         return "\(sessions) cette semaine : \(parts.joined(separator: " et "))."
     }
 
+    /// Une barre par semaine : la lecture et le résumé VoiceOver se posent
+    /// en son milieu et annoncent le lundi.
+    private static let halfWeek: TimeInterval = 3.5 * 86_400
+
     private var volumeChart: some View {
         Chart {
             ForEach(viewModel.weeklyVolumes, id: \.weekStart) { week in
@@ -69,5 +73,12 @@ struct WorkoutsOverview: View {
                 }
             }
         }
+        .chartHoverReadout(points: viewModel.weeklyVolumes.map {
+                               HoverPoint(date: $0.weekStart.addingTimeInterval(Self.halfWeek), value: $0.totalMinutes)
+                           },
+                           tint: HCColor.brand,
+                           accessibilityTitle: "Volume hebdomadaire",
+                           dateFormat: { "Sem. du " + HCFormat.shortDate($0.addingTimeInterval(-Self.halfWeek)) },
+                           format: { "\(Int($0.rounded())) min" })
     }
 }

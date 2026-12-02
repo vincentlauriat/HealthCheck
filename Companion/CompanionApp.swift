@@ -18,6 +18,9 @@ struct CompanionApp: App {
     @StateObject private var trendsViewModel: TrendsViewModel
     @StateObject private var correlationsViewModel: CorrelationsViewModel
     @StateObject private var bodyViewModel: BodyViewModel
+    @AppStorage(CompanionOnboarding.completedKey) private var onboardingCompleted = false
+    /// L'écran d'accueil, présenté par `launch()` quand il a lieu d'être.
+    @State private var showsOnboarding = false
 
     init() {
         let store = HKHealthStore() // UNE seule instance pour le reader et le background delivery
@@ -85,31 +88,70 @@ struct CompanionApp: App {
                               correlationsViewModel: correlationsViewModel,
                               bodyViewModel: bodyViewModel)
                 .environment(\.locale, Locale(identifier: "fr_FR"))
-                .task {
-                    guard reader.isAvailable else { return }
-#if DEBUG
-                    // Captures au simulateur (`HC_FIXTURE_DB`, cf. `LocalStore`) :
-                    // la feuille d'autorisation Santé masquerait l'écran et
-                    // `simctl` ne sait pas la fermer ; la base de capture n'a
-                    // de toute façon rien à recevoir de HealthKit.
-                    guard ProcessInfo.processInfo.environment["HC_FIXTURE_DB"] == nil else {
-                        await advisorViewModel.refresh()
-                        return
+                .task { await launch() }
+                .fullScreenCover(isPresented: $showsOnboarding) {
+                    CompanionOnboardingView {
+                        onboardingCompleted = true
+                        showsOnboarding = false
+                        Task { await start() }
                     }
-#endif
-                    try? await reader.requestAuthorization()
-                    // Avant toute chose : remplir la base de l'iPhone. Sans
-                    // ceci, rien n'alimentait l'écran Conseils à l'ouverture —
-                    // ni le Mac ni l'appairage n'entrent en jeu, donc pas de
-                    // découverte Bonjour ni de timeout réseau à subir ici.
-                    await engine.ingestLocalData()
-                    await advisorViewModel.refresh()
-                    BackgroundSync.register(store: healthStore) { [engine, backgroundSyncCoalescer] in
-                        await backgroundSyncCoalescer.run {
-                            _ = await engine.syncAll()
-                        }
-                    }
+                    .interactiveDismissDisabled()
+                    .environment(\.locale, Locale(identifier: "fr_FR"))
                 }
+        }
+    }
+
+    /// Premier lancement : l'écran d'accueil d'abord, la demande d'accès à
+    /// Santé ensuite (`start()`, sur « Continuer »). Les lancements suivants
+    /// démarrent directement.
+    private func launch() async {
+        guard reader.isAvailable else { return }
+        var fixture = CompanionOnboarding.Fixture.none
+#if DEBUG
+        fixture = CompanionOnboarding.Fixture(environment: ProcessInfo.processInfo.environment)
+#endif
+        // Ni la base de capture ni un écran déjà passé n'ont besoin de
+        // demander à HealthKit où en est l'autorisation.
+        let status: HKAuthorizationRequestStatus = fixture == .none && !onboardingCompleted
+            ? await reader.authorizationRequestStatus()
+            : .unnecessary
+        if CompanionOnboarding.shouldMarkCompleted(completed: onboardingCompleted, requestStatus: status,
+                                                   fixture: fixture) {
+            onboardingCompleted = true
+        }
+        let isForeground = UIApplication.shared.applicationState != .background
+        if CompanionOnboarding.shouldShow(completed: onboardingCompleted, requestStatus: status,
+                                          fixture: fixture, isForeground: isForeground) {
+            showsOnboarding = true
+        } else {
+            await start()
+        }
+    }
+
+    /// Autorisation, base locale, synchro en arrière-plan — dans cet ordre :
+    /// rien ne se lit ni ne s'enregistre avant la réponse à la demande.
+    private func start() async {
+#if DEBUG
+        // Captures au simulateur (`HC_FIXTURE_DB`, cf. `LocalStore`) :
+        // la feuille d'autorisation Santé masquerait l'écran et
+        // `simctl` ne sait pas la fermer ; la base de capture n'a
+        // de toute façon rien à recevoir de HealthKit.
+        guard ProcessInfo.processInfo.environment["HC_FIXTURE_DB"] == nil else {
+            await advisorViewModel.refresh()
+            return
+        }
+#endif
+        try? await reader.requestAuthorization()
+        // Avant toute chose : remplir la base de l'iPhone. Sans
+        // ceci, rien n'alimentait l'écran Conseils à l'ouverture —
+        // ni le Mac ni l'appairage n'entrent en jeu, donc pas de
+        // découverte Bonjour ni de timeout réseau à subir ici.
+        await engine.ingestLocalData()
+        await advisorViewModel.refresh()
+        BackgroundSync.register(store: healthStore) { [engine, backgroundSyncCoalescer] in
+            await backgroundSyncCoalescer.run {
+                _ = await engine.syncAll()
+            }
         }
     }
 }

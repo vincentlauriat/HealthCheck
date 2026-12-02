@@ -222,8 +222,8 @@ transformée en score 0-100 (borné aux deux extrémités) :
 deviation = (aujourd'hui − moyenne) / moyenne
 score = clamp(100 − deviation × 600, 0...100)     // +5 % → 70 ; +10 % → 40
 
-// HRV (variabilité de la fréquence cardiaque, parfois abrégée VFC en
-// français — l'app et ce document utilisent HRV, l'abréviation anglaise) :
+// VFC (variabilité de la fréquence cardiaque, HRV en anglais — l'interface
+// dit « VFC », `UIStringLintTests` refuse « HRV » dans ses textes) :
 // au-dessus de la normale = bon signe
 score = clamp(100 + deviation × 300, 0...100)     // −10 % → 70
 
@@ -248,7 +248,7 @@ le panier de calcul, elle ne fait pas baisser la note :
 |---|---|
 | Sommeil | 0,35 |
 | FC repos | 0,30 |
-| HRV | 0,25 |
+| VFC | 0,25 |
 | Équilibre d'activité | 0,10 |
 
 (`HealthScoreEngine.swift:88-107`)

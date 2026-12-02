@@ -67,21 +67,34 @@ enum SnapshotRunner {
         ]
         let wanted = only
 
-        for (name, view) in screens where wanted.isEmpty || wanted.contains(name) {
+        // La fenêtre Réglages, à sa taille : jamais de synchro ni d'écoute
+        // réseau ici, les modèles ne font que lire leur état.
+        // Les onglets un à un : hors d'une scène `Settings`, un `TabView`
+        // ne prend pas l'allure d'une barre d'outils de réglages.
+        let sources = AnyView(SourcesSettingsTab(withingsViewModel: WithingsViewModel(store: store),
+                                                 companionViewModel: CompanionViewModel(store: store)))
+        let updates = AnyView(UpdatesSettingsTab(updater: nil))
+        let sized: [(String, AnyView, CGSize)] = screens.map { ($0.0, $0.1, CGSize(width: width, height: height)) }
+            + [("settings-sources", sources, CGSize(width: 760, height: 320)),
+               ("settings-updates", updates, CGSize(width: 760, height: 160))]
+
+        for (name, view, size) in sized where wanted.isEmpty || wanted.contains(name) {
             for (suffix, appearance) in [("light", NSAppearance.Name.aqua), ("dark", NSAppearance.Name.darkAqua)] {
-                await capture(view, to: directory.appendingPathComponent("\(name)-\(suffix).png"), appearance: appearance)
+                await capture(view, to: directory.appendingPathComponent("\(name)-\(suffix).png"),
+                              appearance: appearance, size: size)
             }
         }
     }
 
-    private static func capture(_ view: AnyView, to url: URL, appearance: NSAppearance.Name) async {
+    private static func capture(_ view: AnyView, to url: URL, appearance: NSAppearance.Name,
+                                size: CGSize) async {
         let root = view
-            .frame(width: width, height: height, alignment: .top)
+            .frame(width: size.width, height: size.height, alignment: .top)
             .background(Color(nsColor: .windowBackgroundColor))
             .environment(\.locale, HCFormat.locale)
             .environment(\.hcStaticRender, true)
         let hosting = NSHostingView(rootView: root)
-        hosting.frame = NSRect(x: 0, y: 0, width: width, height: height)
+        hosting.frame = NSRect(origin: .zero, size: size)
 
         let window = NSWindow(contentRect: hosting.frame, styleMask: [.borderless], backing: .buffered, defer: false)
         window.appearance = NSAppearance(named: appearance)

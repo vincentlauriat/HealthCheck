@@ -89,7 +89,7 @@ struct CorrelationsContent: View {
             VStack(alignment: .leading, spacing: HCSpacing.xl) {
                 CompanionScreenHeader(section: .correlations)
                 SectionHeader("Questions",
-                              subtitle: "Sur tes \(CorrelationsViewModel.windowDays) derniers jours. La corrélation mesure un lien statistique, pas une cause : un r fort peut venir d'un facteur commun (saison, routine, maladie).")
+                              subtitle: "Sur vos \(CorrelationsViewModel.windowDays) derniers jours. La corrélation mesure un lien statistique, pas une cause : un r fort peut venir d'un facteur commun (saison, routine, maladie).")
             }
             .id(CorrelationsBlock.header)
 

@@ -36,14 +36,14 @@ L'app est organisée en neuf sections :
 
 | Section | Contenu |
 |---|---|
-| **Accueil** | Score de forme quotidien 0-100 calculé sur vos baselines personnelles 30 j (sommeil 35 %, FC repos 30 %, HRV 25 %, activité 10 % — énergie active **et** nombre de pas, pour qu'une journée de marche compte sans séance). Le score n'est annoncé qu'au-delà de la moitié du panier réellement mesurée : en deçà, la carte montre sa progression et ce qui débloque chaque composante. Observations générées en français, cartes jour/semaine avec deltas honnêtes (comparaison à la même portion écoulée de la semaine précédente). |
+| **Accueil** | Score de forme quotidien 0-100 calculé sur vos baselines personnelles 30 j (sommeil 35 %, FC repos 30 %, VFC 25 %, activité 10 % — énergie active **et** nombre de pas, pour qu'une journée de marche compte sans séance). Le score n'est annoncé qu'au-delà de la moitié du panier réellement mesurée : en deçà, la carte montre sa progression et ce qui débloque chaque composante. Observations générées en français, cartes jour/semaine avec deltas honnêtes (comparaison à la même portion écoulée de la semaine précédente). |
 | **Sommeil** | Score de nuit 0-100 (durée vs cible 8 h, % profond, % REM, continuité), phases empilées sur 14 nuits, moyennes. |
 | **Effort** | Minutes par zone cardiaque Z1-Z5 (bornées sur la FC max réellement observée), score d'effort quotidien pondéré, historique 14 j coloré par intensité. |
 | **Séances** | Maître-détail : liste des 25 dernières séances groupées par semaine, et pour la séance choisie sa trace GPS sur carte MapKit avec durée, distance, allure, kcal et FC moyenne ; sans sélection, le volume hebdomadaire par activité sur 12 semaines. |
 | **Entraînement** | Saison de courses : une course principale et des courses de préparation (nom, date, distance, dénivelé, plafond hebdomadaire optionnel) → plan hebdomadaire généré (volume, sortie longue avec dénivelé en trail, côtes, endurance), cycles 3 + 1 avec semaines allégées, semaines de course de préparation et récupération après les grosses courses ; rapprochement automatique des séances courues, moniteur de charge aiguë/chronique avec alertes relatives au plan. Vue d'ensemble du plan (prévu contre couru), chaque séance détaillée (jour, distance, durée, allure, FC moyenne comparée à la zone, D+ mesuré contre D+ prescrit), semaines à venir et passées dépliables. Courses modifiables sur place sans redémarrer le plan ; temps visé optionnel avec prédiction et allures cibles calculées sur vos meilleurs efforts récents. |
 | **Corps** | Composition corporelle complète : poids, masses grasse/maigre, muscle, eau, os, graisse viscérale ; deltas 30 j / 1 an ancrés sur la dernière pesée ; diagramme de Sankey de la répartition du poids ; courbes poids/maigre avec bande de graisse. |
-| **Corrélations** | 5 questions sur 180 j (ex. « mieux dormir améliore-t-il votre HRV du lendemain ? ») — Pearson avec garde-fous : minimum 10 paires, variance nulle refusée, avertissement corrélation ≠ causalité. |
-| **Tendances** | FC repos, poids, VO₂ max, sommeil — aire + moyenne mobile 7 j, périodes 1 sem → tout. |
+| **Corrélations** | 5 questions sur 180 j (ex. « mieux dormir améliore-t-il votre VFC du lendemain ? ») — Pearson avec garde-fous : minimum 10 paires, variance nulle refusée, avertissement corrélation ≠ causalité. |
+| **Tendances** | FC repos, poids, VO₂max, sommeil — aire + moyenne mobile 7 j, périodes 1 sem → tout. |
 | **Données** | Import de l'export Apple Santé (bouton ou glisser-déposer), connexion/synchro Withings, et appairage compagnon iPhone (récepteur Mac, réseau local). |
 
 ### Interface
@@ -56,7 +56,8 @@ chiffres. Les couleurs vert / ambre / rouge ne servent qu'à juger (anneaux,
 barres, badges), jamais à identifier une métrique. Les tuiles du jour portent
 une sparkline des sept derniers jours, les graphiques se lisent au survol
 (date et valeur), la fraîcheur de la dernière synchronisation est affichée en
-permanence sous la barre latérale, et ⌘1 à ⌘9 ouvrent les sections. Les
+permanence sous la barre latérale, ⌘1 à ⌘9 ouvrent les sections et ⌘, ouvre
+la fenêtre Réglages (sources connectées, mises à jour automatiques). Les
 composants vivent dans `HealthCheck/Views/Design/` ; mode clair et sombre sont
 tous deux pris en charge.
 
@@ -280,6 +281,16 @@ iPhone passe exclusivement par le réseau local (découverte Bonjour,
 `_healthcheck._tcp`) — jamais par Internet. Rien n'est committé : les
 identifiants et jetons vivent hors du dépôt.
 
+Au premier lancement, le compagnon iPhone explique ce qu'il lit dans Santé et
+où vont les données avant que iOS ne demande l'accès. Sur le Mac, le serveur
+de synchronisation n'écoute le réseau local qu'une fois un iPhone appairé, ou
+quand vous lancez un appairage : l'invite d'accès au réseau local de macOS
+n'apparaît donc qu'à ce moment-là.
+
+Les deux apps embarquent un manifeste de confidentialité
+(`PrivacyInfo.xcprivacy`) : aucun pistage, aucune donnée collectée, et la
+seule API à justifier est `UserDefaults`, pour les préférences de l'app.
+
 ## Licence
 
 Ce projet est distribué sous licence MIT — voir [LICENSE](LICENSE).
@@ -306,3 +317,4 @@ Ce projet est distribué sous licence MIT — voir [LICENSE](LICENSE).
 - [x] Entraînement lisible — vue d'ensemble, détail de chaque séance, semaines passées ; courses modifiables sur place ; allures cibles pour un temps visé (`PaceEngine`) ; D+ mesuré lu et vérifié
 - [x] Release v1.3.0 — interface Mac redessinée sur un système de design commun, entraînement détaillé, allures cibles, D+ mesuré, compagnon sur grand écran
 - [x] Compagnon iOS sur le système de design du Mac — mise en page selon la largeur, rotation libre, iPhone Duo plié/déplié, lecture tactile des graphiques (validation sur appareil restante)
+- [x] Finitions HIG — accueil avant l'accès à Santé, rédaction homogène (vouvoiement, VFC, VO₂max), icône sombre et teintée, fenêtre Réglages du Mac, retours haptiques, manifestes de confidentialité, teintes de métrique à 3:1

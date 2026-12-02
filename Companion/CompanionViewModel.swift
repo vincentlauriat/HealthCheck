@@ -27,6 +27,26 @@ final class CompanionViewModel: ObservableObject {
     @Published private(set) var isLoadingTrainingPlan = false
     @Published private var completedTrainingSessionIDs: Set<String>
     @Published var errorMessage: String?
+    /// Issue de la dernière action de l'utilisateur — un envoi au Mac, un
+    /// appairage — pour le retour haptique de l'écran Réglages.
+    @Published private(set) var lastOutcome: Outcome?
+
+    /// `id` change à chaque issue : deux échecs de suite se signalent deux
+    /// fois.
+    struct Outcome: Equatable {
+        let id: Int
+        let succeeded: Bool
+    }
+
+    /// Un envoi ne réussit que s'il est complet : un échec partiel laisse
+    /// des types à relivrer, il se signale comme un échec.
+    nonisolated static func succeeded(_ report: SyncReport) -> Bool {
+        !report.needsPairing && report.failedTypes.isEmpty
+    }
+
+    private func record(succeeded: Bool) {
+        lastOutcome = Outcome(id: (lastOutcome?.id ?? 0) + 1, succeeded: succeeded)
+    }
 
     private static let lastSyncKey = "companionLastSyncDate"
     private static let trainingPlanCacheKey = "companionTrainingPlanCache"
@@ -115,12 +135,16 @@ final class CompanionViewModel: ObservableObject {
         do {
             try await pairer.pair(code: code)
             refreshPairedState()
+            record(succeeded: true)
             await refreshTrainingPlan()
         } catch MacClientError.pairingRejected {
+            record(succeeded: false)
             errorMessage = "Code refusé. Vérifiez le code affiché sur votre Mac (il expire après 2 minutes)."
         } catch MacClientError.unreachable {
+            record(succeeded: false)
             errorMessage = "Mac introuvable. Vérifiez que HealthCheck est ouvert sur votre Mac et que les deux appareils sont sur le même réseau."
         } catch {
+            record(succeeded: false)
             errorMessage = "Échec de l'appairage : \(error.localizedDescription)"
         }
     }
@@ -149,6 +173,7 @@ final class CompanionViewModel: ObservableObject {
         errorMessage = nil
         let report = await engine.syncAll()
         isSyncing = false
+        record(succeeded: Self.succeeded(report))
 
         if report.needsPairing {
             errorMessage = "Le Mac ne reconnaît pas encore cet iPhone. Ouvrez HealthCheck sur le Mac, puis réessayez ou utilisez Oublier ce Mac pour refaire l'appairage."

@@ -162,7 +162,7 @@ struct SleepContent: View {
                                       tint: MetricStyle.sleep.tint), SleepPhaseStyle.formatHours(hours)))
         }
         if let score = viewModel.averageScore {
-            tiles.append((MetricStyle(title: "Score moyen", unit: "/100", systemImage: "gauge.with.needle", tint: .indigo),
+            tiles.append((MetricStyle(title: "Score moyen", unit: "/100", systemImage: "gauge.with.needle", tint: HCColor.Metric.indigo),
                           score.formatted(.number.precision(.fractionLength(0)))))
         }
         if let deep = viewModel.averageDeepShare {

@@ -829,15 +829,103 @@ avant/après dans `docs/superpowers/a11y-baseline-2026-12.md`.
   maximum, dernière valeur, sens), et fait du graphique un conteneur nommé
   de son titre et dont la valeur est ce résumé, ses marques gardant leur
   propre libellé (`ChartAccessibilityUITests`) ; les nuages de points des
-  corrélations se lisent d'un bloc (`ChartSummary.scatterLabel`). Les
-  graphiques du Mac sans lecture (vue d'ensemble du plan, volume des
-  séances) s'en remettent pour l'instant au titre de leur carte.
+  corrélations se lisent d'un bloc (`ChartSummary.scatterLabel`). Les deux
+  graphiques du Mac sans lecture ont reçu leur résumé à la vague 2.
 - **Réduire les animations.** Toute animation passe par
   `HCMotion.animation(_:reduceMotion:)` (nil quand le réglage est actif) ;
   les anneaux se dessinent d'emblée à leur valeur (`HCMotion.ringProgress`).
 - **Banc d'audit.** `AccessibilityAuditUITests` audite chaque écran dans son
   propre test et attend l'identifiant `screen.header.<section>` posé par
   `CompanionScreenHeader`, jamais un texte qui dépend de la date.
+
+### Vague HIG 2 (2026-12-02)
+
+Spec `docs/superpowers/specs/2026-12-02-hig-wave2-design.md`.
+
+- **Rédaction.** Vouvoiement partout ; la variabilité de la fréquence
+  cardiaque s'appelle « VFC » (forme longue là où la place le permet),
+  VO₂max s'écrit avec l'indice et sans espace. Les identifiants gardent
+  `hrv` / `vo2Max`. `UIStringLintTests` (Mac) relit chaque littéral de
+  chaîne de `Companion/`, `HealthCheck/` et `HealthCheckShared/`
+  (commentaires ignorés, échappements `\u{…}` et interpolations retirés) et
+  refuse « VO2max », « VO₂ max », « HRV », « variabilité cardiaque », les pronoms de la deuxième
+  personne du singulier et une liste fermée d'impératifs singuliers en tête
+  de phrase. Les libellés de plan déjà en cache sur l'iPhone gardent
+  « VO2max » jusqu'au prochain rafraîchissement du plan.
+- **Premier lancement.** `CompanionApp.launch()` présente
+  `CompanionOnboardingView` (ce que fait l'app, les données Santé lues, où
+  vont les données) en plein écran avant tout appel à HealthKit ;
+  « Continuer » lance `start()` : autorisation, ingestion locale, puis
+  livraison en arrière-plan, dans cet ordre. La fonction pure
+  `CompanionOnboarding.shouldShow(completed:requestStatus:fixture:)` le
+  cache une fois passé (`@AppStorage("companion.onboardingCompleted")`) et
+  pour qui a déjà répondu à la demande système
+  (`statusForAuthorizationRequest` → `.unnecessary`). En DEBUG, la base de
+  capture l'écarte et `HC_FIXTURE_ONBOARDING=1` le force
+  (`OnboardingUITests`). Sur le Mac, le serveur de synchro n'écoute au
+  lancement que si un iPhone est appairé (`startServerIfPaired()`), sinon à
+  partir de `beginPairing()` : l'invite d'accès au réseau local de macOS
+  suit la demande de l'utilisateur au lieu d'accueillir chaque premier
+  lancement. L'`Info.plist` du Mac déclare désormais
+  `NSLocalNetworkUsageDescription` et `NSBonjourServices`.
+- **Apparences de l'icône.** L'`AppIcon` iOS a ses variantes sombre et
+  teintée (`appearances: luminosity dark / tinted`), dérivées de l'icône
+  claire 1024 par `Scripts/make-icon-variants.py` (Pillow) : le dessin blanc
+  est séparé par sa blancheur, puis rempli du dégradé rose-violet de l'icône
+  sur fond transparent (sombre) ou laissé blanc sur fond transparent
+  (teintée, iOS y applique la teinte). À relancer après toute modification
+  de `icon_1024.png`.
+- **Fenêtre Réglages du Mac.** Une scène SwiftUI `Settings` (⌘,, menu de
+  l'app « Réglages… ») regroupe les réglages qui existaient déjà ailleurs :
+  « Sources » reprend `WithingsCard` et `CompanionCard` sur les modèles de
+  l'app, « Mises à jour » pilote le réglage de Sparkle lui-même
+  (`automaticallyChecksForUpdates`, gardé par Sparkle dans
+  `SUEnableAutomaticChecks`) et « Rechercher maintenant… » — en Release
+  seulement ; un build Debug n'a pas Sparkle et le dit. `SnapshotRunner`
+  capture les deux onglets (`HC_SNAPSHOT_ONLY=settings-sources,settings-updates`).
+- **Retours haptiques (iOS).** Rares et porteurs de sens :
+  `.sensoryFeedback(.selection)` sur les deux sélecteurs de période
+  (Tendances, Corps) et sur la lecture d'un graphique à l'appui maintenu,
+  à chaque nouveau point (pas quand le doigt se lève) ; succès / échec après
+  un envoi ou un appairage, d'après `CompanionViewModel.lastOutcome` (un `id`
+  par issue : deux échecs de suite vibrent deux fois ; un envoi partiel est
+  un échec, `CompanionViewModel.succeeded(_:)`). Le système les tait quand
+  les vibrations système sont coupées.
+- **Manifestes de confidentialité.** `Companion/PrivacyInfo.xcprivacy` et
+  `HealthCheck/PrivacyInfo.xcprivacy` (repris comme ressources par les
+  chemins de sources des cibles) : aucun pistage, aucun domaine de pistage,
+  aucune donnée collectée — l'iPhone envoie au Mac de l'utilisateur par le
+  réseau local et les données Withings ne font qu'entrer — et une seule API
+  à justifier, `NSPrivacyAccessedAPICategoryUserDefaults` avec `CA92.1`
+  (préférences et caches de l'app elle-même). Le code de l'app n'utilise ni
+  horodatage de fichier, ni heure de démarrage, ni espace disque, ni
+  clavier ; GRDB et Sparkle embarquent leur propre manifeste.
+  `PrivacyManifestIOSTests` / `PrivacyManifestMacTests` lisent le manifeste
+  dans le paquet de l'app hôte. Jamais de manifeste dans
+  `HealthCheckShared/` : les deux cibles copieraient deux fichiers au même
+  endroit.
+- **Graphiques Mac résumés.** Le graphique de volume des séances reprend le
+  `chartHoverReadout` d'iOS (totaux hebdomadaires, lus en milieu de semaine,
+  annoncés par leur lundi). La vue d'ensemble du plan est un seul élément
+  VoiceOver, « Vue d'ensemble du plan », dont la valeur vient de la fonction
+  pure `PlanOverviewChart.accessibilitySummary` — durée du plan, série des
+  kilomètres prévus via `ChartSummary`, puis kilomètres courus contre prévus
+  sur les semaines commencées — avec le graphique audio des kilomètres
+  prévus (`SeriesChartDescriptor`, `PlanOverviewSummaryTests`).
+- **Teintes de métrique.** `HCColor.Metric` porte douze jetons de teinte
+  (orange, menthe, cyan, sarcelle, vert, rouge, rose, violet, indigo, bleu,
+  brun, gris) aux quatre mêmes variantes. Les valeurs claires sont les
+  teintes système assombries vers le noir jusqu'à 3:1 (marge à 3,3) sur la
+  carte, l'écran iOS, la fenêtre du Mac et le fond de la pastille
+  (`IconBadge`, teinte à 13 % sur la carte) ; les variantes contrastées
+  atteignent environ 4,6:1 ; les valeurs sombres sont celles du système,
+  éclaircies là où elles manquaient. Les teintes système claires allaient de
+  1,9:1 (menthe, sarcelle, cyan) à 3:1 (rouge). `MetricStyle`, les `StatTile`
+  de métrique construites sur place, les pastilles des sources, les couleurs
+  graisse / maigre et les icônes de la barre latérale du Mac les emploient ;
+  phases de sommeil, phases du plan et Sankey gardent leurs couleurs
+  (vague 3). `ContrastTokensIOSTests` / `ContrastTokensMacTests` vérifient
+  chaque teinte de `MetricStyle.all` et chaque jeton.
 
 ## Structure de l'interface
 

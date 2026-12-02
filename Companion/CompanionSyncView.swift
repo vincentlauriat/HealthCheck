@@ -32,6 +32,11 @@ struct CompanionSyncView: View {
         } message: {
             Text("L'appairage sera supprimé et la synchronisation s'arrêtera. Vous devrez saisir un nouveau code depuis votre Mac pour la reprendre.")
         }
+        // Succès ou échec d'un envoi ou d'un appairage : le résultat arrive
+        // après une attente réseau, souvent quand on ne regarde plus l'écran.
+        .sensoryFeedback(trigger: viewModel.lastOutcome) { _, outcome in
+            outcome.map { $0.succeeded ? .success : .error }
+        }
     }
 
     private var pairedContent: some View {

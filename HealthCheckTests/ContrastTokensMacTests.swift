@@ -116,4 +116,44 @@ final class ContrastTokensMacTests: XCTestCase {
             }
         }
     }
+
+    // MARK: - Teintes de métrique
+
+    /// Glyphe sur la carte, sur le fond de fenêtre, et sur le fond de sa
+    /// pastille (`IconBadge` : la teinte à 13 % sur la carte) : 3:1.
+    private func assertGraphicContrast(_ label: String, _ tint: RGBA, _ appearanceName: String,
+                                       _ name: NSAppearance.Name,
+                                       file: StaticString = #filePath, line: UInt = #line) {
+        let card = rgba(HCColor.cardFill, name)
+        var wash = tint
+        wash.alpha = 0.13
+        let surfaces: [(String, RGBA)] = [("carte", card), ("fenêtre", rgba(NSColor.windowBackgroundColor, name)),
+                                          ("pastille", HCContrast.composite(wash, over: card))]
+        for (surfaceName, surface) in surfaces {
+            let ratio = HCContrast.ratio(tint, on: surface)
+            XCTAssertGreaterThanOrEqual(ratio, HCContrast.graphicMinimum,
+                                        "\(label) sur \(surfaceName) (\(appearanceName)) : \(String(format: "%.2f", ratio)):1",
+                                        file: file, line: line)
+        }
+    }
+
+    /// Les styles tels que les écrans les emploient, résolus en clair et en
+    /// sombre.
+    func test_metricStyleTints_reachGraphicContrast() {
+        for (appearanceName, name) in [("clair", NSAppearance.Name.aqua), ("sombre", .darkAqua)] {
+            for style in MetricStyle.all {
+                assertGraphicContrast(style.title, rgba(style.tint, name), appearanceName, name)
+            }
+        }
+    }
+
+    /// Les jetons eux-mêmes, dans les quatre apparences (variantes
+    /// contrastées lues dans `Token.hex`, comme pour les jetons de texte).
+    func test_metricTokens_reachGraphicContrast_inEveryAppearance() {
+        for (appearanceName, variant, name) in appearances {
+            for (tokenName, token) in HCColor.Metric.all {
+                assertGraphicContrast(tokenName, rgba(token, variant, name), appearanceName, name)
+            }
+        }
+    }
 }

@@ -86,7 +86,7 @@ enum InsightsEngine {
         if let trend = inputs.vo2Trend, trend.verdict == .rising {
             insights.append(Insight(
                 systemImage: "lungs.fill",
-                title: "VO₂ max en progression",
+                title: "VO₂max en progression",
                 message: String(format: "%.1f → %.1f ml/kg/min (30 derniers jours vs. les 90 jours précédents) — votre capacité aérobie s'améliore.", trend.priorAverage, trend.recentAverage),
                 sentiment: .positive
             ))

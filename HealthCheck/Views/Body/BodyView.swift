@@ -10,10 +10,10 @@ struct BodyView: View {
     @State private var showingGoalSheet = false
 
     /// Couleurs d'identité des deux compartiments, partagées par la barre,
-    /// les tuiles et les graphiques : la graisse est orange, le maigre cyan,
+    /// les tuiles et les graphiques : la graisse est magenta, le maigre cyan,
     /// partout. Ce sont des identités, pas des jugements.
-    static let fatColor = Color.orange
-    static let leanColor = Color.cyan
+    static let fatColor = HCColor.Metric.magenta
+    static let leanColor = HCColor.Metric.cyan
 
     private let columns = [GridItem(.adaptive(minimum: 175, maximum: 260), spacing: HCSpacing.md)]
 
@@ -107,19 +107,19 @@ struct BodyView: View {
                     StatTile(style: .bmi, value: bmi.formatted(.number.precision(.fractionLength(1))))
                 }
                 if let muscle = viewModel.latestMuscleMass {
-                    StatTile(style: MetricStyle(title: "Muscle", unit: "kg", systemImage: "figure.strengthtraining.traditional", tint: .red),
+                    StatTile(style: MetricStyle(title: "Muscle", unit: "kg", systemImage: "figure.strengthtraining.traditional", tint: HCColor.Metric.red),
                              value: muscle.formatted(.number.precision(.fractionLength(1))))
                 }
                 if let water = viewModel.latestHydration {
-                    StatTile(style: MetricStyle(title: "Eau", unit: "kg", systemImage: "drop.fill", tint: .blue),
+                    StatTile(style: MetricStyle(title: "Eau", unit: "kg", systemImage: "drop.fill", tint: HCColor.Metric.blue),
                              value: water.formatted(.number.precision(.fractionLength(1))))
                 }
                 if let bone = viewModel.latestBoneMass {
-                    StatTile(style: MetricStyle(title: "Os", unit: "kg", systemImage: "figure.stand", tint: .gray),
+                    StatTile(style: MetricStyle(title: "Os", unit: "kg", systemImage: "figure.stand", tint: HCColor.Metric.gray),
                              value: bone.formatted(.number.precision(.fractionLength(1))))
                 }
                 if let visceral = viewModel.latestVisceralFat {
-                    StatTile(style: MetricStyle(title: "Graisse viscérale", unit: "", systemImage: "exclamationmark.circle", tint: .orange),
+                    StatTile(style: MetricStyle(title: "Graisse viscérale", unit: "", systemImage: "exclamationmark.circle", tint: Self.fatColor),
                              value: visceral.formatted(.number.precision(.fractionLength(1))))
                 }
             }
