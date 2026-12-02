@@ -1,4 +1,5 @@
 import Foundation
+import WidgetKit
 
 protocol Syncing {
     func syncAll() async -> SyncReport
@@ -49,6 +50,11 @@ final class CompanionViewModel: ObservableObject {
     }
 
     private static let lastSyncKey = "companionLastSyncDate"
+
+    /// Date du dernier envoi réussi, lue sans view model (résumé des widgets).
+    nonisolated static func storedLastSyncDate() -> Date? {
+        UserDefaults.standard.object(forKey: "companionLastSyncDate") as? Date
+    }
     private static let trainingPlanCacheKey = "companionTrainingPlanCache"
     private static let completedTrainingSessionIDsKey = "companionCompletedTrainingSessionIDs"
 
@@ -58,9 +64,22 @@ final class CompanionViewModel: ObservableObject {
     private let tokenStore: KeychainTokenStore
     private let anchors: AnchorStore
     private let defaults: UserDefaults
+    /// Prévenu après chaque envoi réussi : la date de synchro du widget.
+    private let onSynced: (Date) -> Void
+
+    /// Reporte la date dans le résumé déjà déposé, sans attendre le prochain calcul.
+    static func defaultOnSynced(_ date: Date) {
+        let store = WidgetSnapshotStore.shared
+        guard var snapshot = store.read() else { return }
+        snapshot.lastSync = date
+        try? store.write(snapshot)
+        WidgetCenter.shared.reloadAllTimelines()
+    }
 
     init(engine: Syncing, pairer: Pairing, tokenStore: KeychainTokenStore, anchors: AnchorStore,
-         planFetcher: TrainingPlanFetching, defaults: UserDefaults = .standard) {
+         planFetcher: TrainingPlanFetching, defaults: UserDefaults = .standard,
+         onSynced: @escaping (Date) -> Void = CompanionViewModel.defaultOnSynced) {
+        self.onSynced = onSynced
         self.engine = engine
         self.pairer = pairer
         self.planFetcher = planFetcher
@@ -184,6 +203,7 @@ final class CompanionViewModel: ObservableObject {
             // trivial d'un delta vide).
             lastSyncDate = Date()
             defaults.set(lastSyncDate, forKey: Self.lastSyncKey)
+            if let lastSyncDate { onSynced(lastSyncDate) }
             lastReportSummary = "\(report.pushedSamples) échantillons envoyés, \(report.insertedRows) nouveaux"
             await refreshTrainingPlan()
             return

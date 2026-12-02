@@ -1,4 +1,5 @@
 import Foundation
+import WidgetKit
 
 /// Ce que la passe détachée rapporte au `MainActor` : tout est calculé hors
 /// du fil principal, l'application du résultat n'est plus qu'une affectation.
@@ -15,6 +16,13 @@ struct CompanionHomeSnapshot {
     /// Les sept derniers jours, du plus ancien à aujourd'hui : les sparklines
     /// des tuiles « Aujourd'hui », comme sur l'accueil du Mac.
     let recentDays: [DaySummary]
+    /// La dernière nuit (deux jours lus), pour le widget Nuit.
+    var lastNight: NightSummary? = nil
+    /// Dernière moyenne journalière de poids sur 30 jours, et ce qui fait la
+    /// phrase de l'écran Corps (`BodyHeadline`) — pour les widgets et Siri.
+    var latestWeight: TrendPoint? = nil
+    var weightTrend: WeightTrend? = nil
+    var weightDelta30d: Double? = nil
 }
 
 /// Accueil du Companion : forme, conseil du jour, tendance VO2max, résumés du
@@ -50,16 +58,31 @@ final class CompanionAdvisorViewModel: ObservableObject {
     /// plan pendant un pull-to-refresh pourrait appliquer le résultat le plus
     /// ancien, simplement parce qu'il a fini en dernier.
     private var generation = 0
+    /// Dépose le résumé des widgets. Injecté par les tests ; en production,
+    /// le conteneur partagé puis le rechargement des widgets.
+    private let publishWidget: (WidgetSnapshot) -> Void
+    private let lastSync: () -> Date?
 
     init(store: HealthStore, resolver: SourcePriorityResolver,
          calendar: Calendar = .current, now: @escaping () -> Date = Date.init,
          compute: @escaping @Sendable (HealthStore, SourcePriorityResolver, Calendar, Date) throws -> CompanionHomeSnapshot
-            = CompanionAdvisorViewModel.defaultCompute) {
+            = CompanionAdvisorViewModel.defaultCompute,
+         publishWidget: @escaping (WidgetSnapshot) -> Void = CompanionAdvisorViewModel.defaultPublishWidget,
+         lastSync: @escaping () -> Date? = CompanionViewModel.storedLastSyncDate) {
         self.store = store
         self.resolver = resolver
         self.calendar = calendar
         self.now = now
         self.compute = compute
+        self.publishWidget = publishWidget
+        self.lastSync = lastSync
+    }
+
+    /// Écrit le résumé là où les widgets le lisent, puis leur demande de se
+    /// redessiner. Un échec d'écriture laisse l'ancien résumé en place.
+    static func defaultPublishWidget(_ snapshot: WidgetSnapshot) {
+        try? WidgetSnapshotStore.shared.write(snapshot)
+        WidgetCenter.shared.reloadAllTimelines()
     }
 
     /// Le poids est lu ici exactement comme dans `DashboardViewModel.load()` :
@@ -76,6 +99,8 @@ final class CompanionAdvisorViewModel: ObservableObject {
                                                       calendar: calendar, now: today)
         var weightDelta30d: Double?
         var weightAlert: LoadAlert?
+        var latestWeight: TrendPoint?
+        var weightTrend: WeightTrend?
         if let d30 = calendar.date(byAdding: .day, value: -30, to: today) {
             let weightDaily = DailyAggregator.averages(
                 resolver.resolve(try store.records(type: "HKQuantityTypeIdentifierBodyMass",
@@ -84,8 +109,10 @@ final class CompanionAdvisorViewModel: ObservableObject {
             if let first = weightDaily.first?.value, let last = weightDaily.last?.value {
                 weightDelta30d = last - first
             }
+            latestWeight = weightDaily.last
+            weightTrend = WeightEngine.trend(weights: weightDaily, today: today, calendar: calendar)
             weightAlert = WeightEngine.safetyAlert(
-                trend: WeightEngine.trend(weights: weightDaily, today: today, calendar: calendar),
+                trend: weightTrend,
                 trainingLoadElevated: wellness.loadAssessment.alerts.contains { $0.severity == .warning })
         }
 
@@ -104,7 +131,17 @@ final class CompanionAdvisorViewModel: ObservableObject {
             // accueils tracent les mêmes sept jours.
             recentDays: try PeriodSummaryEngine.lastDays(count: DashboardViewModel.recentDayCount,
                                                          store: store, resolver: resolver,
-                                                         calendar: calendar, now: today))
+                                                         calendar: calendar, now: today),
+            lastNight: try lastNight(store: store, resolver: resolver, calendar: calendar, today: today),
+            latestWeight: latestWeight, weightTrend: weightTrend, weightDelta30d: weightDelta30d)
+    }
+
+    /// Même lecture que `SleepViewModel.load()`, sur deux jours seulement.
+    nonisolated private static func lastNight(store: HealthStore, resolver: SourcePriorityResolver,
+                                              calendar: Calendar, today: Date) throws -> NightSummary? {
+        guard let start = calendar.date(byAdding: .day, value: -2, to: today) else { return nil }
+        return SleepScoreEngine.summarize(resolver.resolve(try store.sleepRecords(from: start, to: today)),
+                                          calendar: calendar).last
     }
 
     /// Ne lève jamais — contrairement à `DashboardViewModel.load()`, un
@@ -147,6 +184,7 @@ final class CompanionAdvisorViewModel: ObservableObject {
         switch outcome {
         case .success(let snapshot):
             apply(snapshot)
+            publishWidget(WidgetSnapshotBuilder.make(from: snapshot, generatedAt: asOf, lastSync: lastSync()))
             storeUnavailable = false
         case .failure:
             storeUnavailable = true
