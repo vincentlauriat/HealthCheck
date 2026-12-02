@@ -287,6 +287,10 @@ de synchronisation n'écoute le réseau local qu'une fois un iPhone appairé, ou
 quand vous lancez un appairage : l'invite d'accès au réseau local de macOS
 n'apparaît donc qu'à ce moment-là.
 
+Les deux apps embarquent un manifeste de confidentialité
+(`PrivacyInfo.xcprivacy`) : aucun pistage, aucune donnée collectée, et la
+seule API à justifier est `UserDefaults`, pour les préférences de l'app.
+
 ## Licence
 
 Ce projet est distribué sous licence MIT — voir [LICENSE](LICENSE).

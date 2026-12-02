@@ -892,6 +892,19 @@ Spec `docs/superpowers/specs/2026-12-02-hig-wave2-design.md`.
   par issue : deux échecs de suite vibrent deux fois ; un envoi partiel est
   un échec, `CompanionViewModel.succeeded(_:)`). Le système les tait quand
   les vibrations système sont coupées.
+- **Manifestes de confidentialité.** `Companion/PrivacyInfo.xcprivacy` et
+  `HealthCheck/PrivacyInfo.xcprivacy` (repris comme ressources par les
+  chemins de sources des cibles) : aucun pistage, aucun domaine de pistage,
+  aucune donnée collectée — l'iPhone envoie au Mac de l'utilisateur par le
+  réseau local et les données Withings ne font qu'entrer — et une seule API
+  à justifier, `NSPrivacyAccessedAPICategoryUserDefaults` avec `CA92.1`
+  (préférences et caches de l'app elle-même). Le code de l'app n'utilise ni
+  horodatage de fichier, ni heure de démarrage, ni espace disque, ni
+  clavier ; GRDB et Sparkle embarquent leur propre manifeste.
+  `PrivacyManifestIOSTests` / `PrivacyManifestMacTests` lisent le manifeste
+  dans le paquet de l'app hôte. Jamais de manifeste dans
+  `HealthCheckShared/` : les deux cibles copieraient deux fichiers au même
+  endroit.
 
 ## Structure de l'interface
 

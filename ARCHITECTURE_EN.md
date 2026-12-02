@@ -830,6 +830,17 @@ Spec `docs/superpowers/specs/2026-12-02-hig-wave2-design.md`.
   row both vibrate; a partial sync is a failure,
   `CompanionViewModel.succeeded(_:)`). The system silences them when system
   haptics are off.
+- **Privacy manifests.** `Companion/PrivacyInfo.xcprivacy` and
+  `HealthCheck/PrivacyInfo.xcprivacy` (picked up as resources through the
+  target source paths): no tracking, no tracking domains, no collected data
+  types — the iPhone sends to the user's own Mac over the local network and
+  Withings data only flows in — and one required-reason API,
+  `NSPrivacyAccessedAPICategoryUserDefaults` with `CA92.1` (the app's own
+  preferences and caches). No file-timestamp, boot-time, disk-space or
+  keyboard API is used by the app's code; GRDB and Sparkle ship their own
+  manifests. `PrivacyManifestIOSTests` / `PrivacyManifestMacTests` read the
+  manifest from the host app bundle. Never put one in `HealthCheckShared/`:
+  both targets would then copy two files to the same path.
 
 ## UI structure
 
