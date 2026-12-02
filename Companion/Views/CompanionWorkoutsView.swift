@@ -185,9 +185,9 @@ private struct WorkoutsOverviewContent: View {
     private var tiles: some View {
         StatTile(style: MetricStyle(title: "Séances", unit: "", systemImage: "figure.run", tint: MetricStyle.exercise.tint),
                  value: "\(viewModel.thisWeekCount)", layout: .compact)
-        StatTile(style: MetricStyle(title: "Durée", unit: "", systemImage: "clock.fill", tint: .blue),
+        StatTile(style: MetricStyle(title: "Durée", unit: "", systemImage: "clock.fill", tint: HCColor.Metric.blue),
                  value: WorkoutFormat.duration(viewModel.thisWeekMinutes), layout: .compact)
-        StatTile(style: MetricStyle(title: "Calories", unit: "kcal", systemImage: "flame.fill", tint: .red),
+        StatTile(style: MetricStyle(title: "Calories", unit: "kcal", systemImage: "flame.fill", tint: HCColor.Metric.red),
                  value: viewModel.thisWeekKcal.formatted(.number.precision(.fractionLength(0))), layout: .compact)
     }
 

@@ -849,6 +849,19 @@ Spec `docs/superpowers/specs/2026-12-02-hig-wave2-design.md`.
   through `ChartSummary`, then kilometres run against planned on the weeks
   already started — with a `SeriesChartDescriptor` audio graph of the
   planned kilometres (`PlanOverviewSummaryTests`).
+- **Metric tints.** `HCColor.Metric` holds twelve tint tokens (orange,
+  mint, cyan, teal, green, red, pink, purple, indigo, blue, brown, gray) with
+  the same four variants. Light values are the system hues darkened toward
+  black until they reach 3:1 (with a 3.3 margin) on the card, the iOS
+  screen, the Mac window and the badge fill (`IconBadge`, tint at 13 % over
+  the card); increased-contrast values reach about 4.6:1; dark values are
+  the system ones, lightened where they fell short. System light values sat
+  between 1.9:1 (mint, teal, cyan) and 3:1 (red). `MetricStyle`, the metric
+  `StatTile`s built at call sites, the source badges, body fat / lean colours
+  and the Mac sidebar icons use them; sleep phases, plan phases and the
+  Sankey keep their colours (wave 3). `ContrastTokensIOSTests` /
+  `ContrastTokensMacTests` check every `MetricStyle.all` tint and every
+  token.
 
 ## UI structure
 

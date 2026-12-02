@@ -317,3 +317,4 @@ Ce projet est distribué sous licence MIT — voir [LICENSE](LICENSE).
 - [x] Entraînement lisible — vue d'ensemble, détail de chaque séance, semaines passées ; courses modifiables sur place ; allures cibles pour un temps visé (`PaceEngine`) ; D+ mesuré lu et vérifié
 - [x] Release v1.3.0 — interface Mac redessinée sur un système de design commun, entraînement détaillé, allures cibles, D+ mesuré, compagnon sur grand écran
 - [x] Compagnon iOS sur le système de design du Mac — mise en page selon la largeur, rotation libre, iPhone Duo plié/déplié, lecture tactile des graphiques (validation sur appareil restante)
+- [x] Finitions HIG — accueil avant l'accès à Santé, rédaction homogène (vouvoiement, VFC, VO₂max), icône sombre et teintée, fenêtre Réglages du Mac, retours haptiques, manifestes de confidentialité, teintes de métrique à 3:1

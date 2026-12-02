@@ -8,7 +8,7 @@ struct WithingsCard: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: HCSpacing.md) {
-            IconBadge(systemImage: "scalemass.fill", tint: .cyan, size: 36)
+            IconBadge(systemImage: "scalemass.fill", tint: HCColor.Metric.cyan, size: 36)
 
             VStack(alignment: .leading, spacing: HCSpacing.xs) {
                 Text("Withings").font(.headline)

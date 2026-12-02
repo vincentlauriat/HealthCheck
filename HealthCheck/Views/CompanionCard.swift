@@ -8,7 +8,7 @@ struct CompanionCard: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: HCSpacing.md) {
-            IconBadge(systemImage: "iphone", tint: .blue, size: 36)
+            IconBadge(systemImage: "iphone", tint: HCColor.Metric.blue, size: 36)
 
             VStack(alignment: .leading, spacing: HCSpacing.xs) {
                 Text("iPhone").font(.headline)

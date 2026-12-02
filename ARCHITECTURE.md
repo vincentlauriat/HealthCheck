@@ -912,6 +912,20 @@ Spec `docs/superpowers/specs/2026-12-02-hig-wave2-design.md`.
   kilomètres prévus via `ChartSummary`, puis kilomètres courus contre prévus
   sur les semaines commencées — avec le graphique audio des kilomètres
   prévus (`SeriesChartDescriptor`, `PlanOverviewSummaryTests`).
+- **Teintes de métrique.** `HCColor.Metric` porte douze jetons de teinte
+  (orange, menthe, cyan, sarcelle, vert, rouge, rose, violet, indigo, bleu,
+  brun, gris) aux quatre mêmes variantes. Les valeurs claires sont les
+  teintes système assombries vers le noir jusqu'à 3:1 (marge à 3,3) sur la
+  carte, l'écran iOS, la fenêtre du Mac et le fond de la pastille
+  (`IconBadge`, teinte à 13 % sur la carte) ; les variantes contrastées
+  atteignent environ 4,6:1 ; les valeurs sombres sont celles du système,
+  éclaircies là où elles manquaient. Les teintes système claires allaient de
+  1,9:1 (menthe, sarcelle, cyan) à 3:1 (rouge). `MetricStyle`, les `StatTile`
+  de métrique construites sur place, les pastilles des sources, les couleurs
+  graisse / maigre et les icônes de la barre latérale du Mac les emploient ;
+  phases de sommeil, phases du plan et Sankey gardent leurs couleurs
+  (vague 3). `ContrastTokensIOSTests` / `ContrastTokensMacTests` vérifient
+  chaque teinte de `MetricStyle.all` et chaque jeton.
 
 ## Structure de l'interface
 

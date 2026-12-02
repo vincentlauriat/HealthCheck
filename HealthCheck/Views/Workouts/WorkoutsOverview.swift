@@ -25,9 +25,9 @@ struct WorkoutsOverview: View {
                         LazyVGrid(columns: columns, alignment: .leading, spacing: HCSpacing.md) {
                             StatTile(style: MetricStyle(title: "Séances", unit: "", systemImage: "figure.run", tint: WorkoutsView.tint),
                                      value: "\(viewModel.thisWeekCount)")
-                            StatTile(style: MetricStyle(title: "Durée", unit: "", systemImage: "clock.fill", tint: .blue),
+                            StatTile(style: MetricStyle(title: "Durée", unit: "", systemImage: "clock.fill", tint: HCColor.Metric.blue),
                                      value: WorkoutFormat.duration(viewModel.thisWeekMinutes))
-                            StatTile(style: MetricStyle(title: "Calories", unit: "kcal", systemImage: "flame.fill", tint: .red),
+                            StatTile(style: MetricStyle(title: "Calories", unit: "kcal", systemImage: "flame.fill", tint: HCColor.Metric.red),
                                      value: viewModel.thisWeekKcal.formatted(.number.precision(.fractionLength(0))))
                         }
                     }

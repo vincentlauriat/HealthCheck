@@ -148,6 +148,49 @@ enum HCColor {
     static let secondaryText = secondaryTextValues.color
     static let zones: [Color] = zoneValues.map(\.color)
 
+    /// Teintes de métrique (`MetricStyle`, pastilles d'icône, tracés) : elles
+    /// identifient, elles ne jugent pas. Repères graphiques, donc 3:1 — sur la
+    /// carte, l'écran, la fenêtre du Mac et le fond teinté de leur pastille
+    /// (`IconBadge`, teinte à 13 %) — dans les quatre apparences. Les couleurs
+    /// système claires (orange, menthe, cyan, sarcelle, vert, rouge…) restaient
+    /// entre 1,9:1 et 3:1 : mêmes teintes, assombries en clair, éclaircies en
+    /// sombre là où il le fallait (`ContrastTokensIOSTests`,
+    /// `ContrastTokensMacTests`).
+    enum Metric {
+        static let orangeValues = Token(light: 0xAB6400, dark: 0xFF9F0A, lightHigh: 0x874F00, darkHigh: 0xFFBC54)
+        static let mintValues = Token(light: 0x00837D, dark: 0x63E6E2, lightHigh: 0x006763, darkHigh: 0x92EEEB)
+        static let cyanValues = Token(light: 0x247EA8, dark: 0x64D2FF, lightHigh: 0x1D6485, darkHigh: 0x92E0FF)
+        static let tealValues = Token(light: 0x238091, dark: 0x40CBE0, lightHigh: 0x1C6673, darkHigh: 0x79DBE9)
+        static let greenValues = Token(light: 0x23873D, dark: 0x30D158, lightHigh: 0x1C6B30, darkHigh: 0x6EDF8A)
+        static let redValues = Token(light: 0xD93229, dark: 0xFF453A, lightHigh: 0xAD2821, darkHigh: 0xFF8F89)
+        static let pinkValues = Token(light: 0xDB2749, dark: 0xFF3D64, lightHigh: 0xB01F3B, darkHigh: 0xFF8DA4)
+        static let purpleValues = Token(light: 0xA44DD1, dark: 0xC364F3, lightHigh: 0x823DA4, darkHigh: 0xD797F7)
+        static let indigoValues = Token(light: 0x5856D6, dark: 0x8685EC, lightHigh: 0x4B49B6, darkHigh: 0xAAA9F2)
+        static let blueValues = Token(light: 0x0070EB, dark: 0x1E8EFF, lightHigh: 0x0059BA, darkHigh: 0x6CB5FF)
+        static let brownValues = Token(light: 0x8B7251, dark: 0xAC8E68, lightHigh: 0x6E5A40, darkHigh: 0xC2AD91)
+        static let grayValues = Token(light: 0x76767A, dark: 0x8F8F94, lightHigh: 0x5E5E61, darkHigh: 0xB0B0B3)
+
+        static let orange = orangeValues.color
+        static let mint = mintValues.color
+        static let cyan = cyanValues.color
+        static let teal = tealValues.color
+        static let green = greenValues.color
+        static let red = redValues.color
+        static let pink = pinkValues.color
+        static let purple = purpleValues.color
+        static let indigo = indigoValues.color
+        static let blue = blueValues.color
+        static let brown = brownValues.color
+        static let gray = grayValues.color
+
+        /// Tous les jetons, nommés, pour les tests de contraste.
+        static let all: [(name: String, token: Token)] = [
+            ("orange", orangeValues), ("mint", mintValues), ("cyan", cyanValues), ("teal", tealValues),
+            ("green", greenValues), ("red", redValues), ("pink", pinkValues), ("purple", purpleValues),
+            ("indigo", indigoValues), ("blue", blueValues), ("brown", brownValues), ("gray", grayValues),
+        ]
+    }
+
     /// Les quatre apparences qu'un jeton distingue.
     enum Variant: CaseIterable {
         case light, dark, lightHigh, darkHigh

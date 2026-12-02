@@ -112,7 +112,7 @@ struct SleepView: View {
             }
             if let score = viewModel.averageScore {
                 StatTile(
-                    style: MetricStyle(title: "Score moyen", unit: "/100", systemImage: "gauge.with.needle", tint: .indigo),
+                    style: MetricStyle(title: "Score moyen", unit: "/100", systemImage: "gauge.with.needle", tint: HCColor.Metric.indigo),
                     value: score.formatted(.number.precision(.fractionLength(0)))
                 )
             }

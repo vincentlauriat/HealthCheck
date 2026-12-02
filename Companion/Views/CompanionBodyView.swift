@@ -59,8 +59,8 @@ struct BodyContent: View {
 
     /// Couleurs d'identité des deux compartiments, comme sur le Mac
     /// (`BodyView`) : la graisse orange, le maigre cyan. Pas des jugements.
-    static let fatColor = Color.orange
-    static let leanColor = Color.cyan
+    static let fatColor = HCColor.Metric.orange
+    static let leanColor = HCColor.Metric.cyan
 
     /// La période affichée : celle de l'historique chargé, trois mois avant
     /// le premier chargement.
