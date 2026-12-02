@@ -1,0 +1,33 @@
+contrast	Contrast nearly passed	48	Dernière nuit	
+contrast	Contrast failed	48	Score de sommeil	
+contrast	Contrast failed	48	Profond	
+contrast	Contrast nearly passed	48	REM	
+contrast	Contrast failed	48	Léger	
+contrast	Contrast nearly passed	48	14 dernières nuits	
+contrast	Contrast nearly passed	48	Profond, REM et léger empilés ; la cible est 8 h.	
+contrast	Contrast failed	48	Moyennes	
+contrast	Contrast failed	48	Sur les 4 dernières nuits mesurées.	
+contrast	Contrast nearly passed	48	samedi 28 novembre	
+contrast	Contrast failed	48	/ 100	
+contrast	Contrast failed	48	Durée totale	
+contrast	Contrast nearly passed	48	Réveils	
+contrast	Contrast nearly passed	48	Profond	
+contrast	Contrast nearly passed	48	REM	
+dynamicType	Dynamic Type font sizes are partially unsupported	48	Durée totale	
+dynamicType	Dynamic Type font sizes are unsupported	48	60	
+dynamicType	Dynamic Type font sizes are unsupported	48	5	
+dynamicType	Dynamic Type font sizes are partially unsupported	48	REM	
+dynamicType	Dynamic Type font sizes are partially unsupported	48	REM	
+dynamicType	Dynamic Type font sizes are partially unsupported	48	0 h 25	
+dynamicType	Dynamic Type font sizes are partially unsupported	48	Score de sommeil	
+dynamicType	Dynamic Type font sizes are partially unsupported	48	2 h 20	
+dynamicType	Dynamic Type font sizes are partially unsupported	48	Profond	
+dynamicType	Dynamic Type font sizes are unsupported	48	3 h 23	
+dynamicType	Dynamic Type font sizes are partially unsupported	48	Réveils	
+dynamicType	Dynamic Type font sizes are unsupported	48	12 %	
+dynamicType	Dynamic Type font sizes are partially unsupported	48	0 h 38	
+dynamicType	Dynamic Type font sizes are partially unsupported	48	Profond	
+dynamicType	Dynamic Type font sizes are partially unsupported	48	/ 100	
+dynamicType	Dynamic Type font sizes are partially unsupported	48	Léger	
+dynamicType	Dynamic Type font sizes are unsupported	48	19 %	
+textClipped	Text clipped	48	samedi 28 novembre	

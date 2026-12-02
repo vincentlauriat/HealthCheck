@@ -733,6 +733,54 @@ to the Mac receiver above — HealthKit on the phone, no manual export.
   VoiceOver listened to by ear, Bonjour discovery and background delivery
   need a device.
 
+### Accessibility wave 1 (2026-12-01)
+
+Spec `docs/superpowers/specs/2026-12-01-a11y-wave1-design.md`, before/after
+audit in `docs/superpowers/a11y-baseline-2026-12.md`.
+
+- **Contrast tokens.** Every `HCColor` token (`good`, `caution`, `alert`,
+  `brand`, `secondaryText`, the five heart-rate `zones`) is an
+  `HCColor.Token` with four sRGB values: light, dark, and both with
+  Increase Contrast. iOS picks the variant from
+  `traits.accessibilityContrast`, macOS from the effective appearance
+  (`accessibilityHighContrast(Dark)Aqua`), through `HCColor.Variant`. Light
+  values are darker than the system colours (`caution` #925300, `brand`
+  #006B76, `secondaryText` #606066) so text reaches 4.5:1 on the card, the
+  screen, an inset block and the most tinted hero card; zone colours reach
+  3:1. `HCContrast` (pure WCAG luminance, ratio and alpha compositing) backs
+  `ContrastTokensIOSTests` and `ContrastTokensMacTests`; a Mac test cannot
+  build a high-contrast `NSAppearance` (`NSAppearance(named:)` returns plain
+  Aqua), so the Mac test reads those variants from `Token.hex` and tests the
+  name → variant mapping on its own. `hcEyebrow()`, units, subtitles and
+  the shared components use `HCColor.secondaryText`; rows of a
+  `List(selection:)` keep the hierarchical `.secondary`, which follows the
+  selection highlight.
+- **Dynamic Type.** On iOS, `HCType.display / .metric / .metricSmall` are
+  text styles (`.largeTitle`, `.title`, `.title3`, rounded); the Mac keeps
+  its fixed sizes. Rings and icon badges scale with an `@ScaledMetric`
+  factor capped by `HCDynamicType` (rings 0.85–1.5, badges 0.85–1.6). At
+  accessibility sizes `SectionHeader` puts its trailing controls under the
+  title, `ZoneBars` puts the bar under name and duration, tile titles wrap
+  without limit, and the Home readiness and Activity effort heroes stack the
+  verdict under the ring.
+- **VoiceOver.** `SectionHeader` and `ScreenHeader` titles (and the week
+  headers of the Séances list) carry `.isHeader`. `ScoreRing` and
+  `ProgressRing` take a required `label` ("Score de sommeil : 60 sur 100").
+  `chartReadout` adds an `accessibilityChartDescriptor`
+  (`SeriesChartDescriptor`, audio graph) whose summary comes from the pure
+  `ChartSummary.text` (period, minimum, maximum, latest value, trend), and
+  makes the chart a container labelled with its title and valued with that
+  summary, its marks keeping their own labels (`ChartAccessibilityUITests`);
+  correlation scatter plots read as one element
+  (`ChartSummary.scatterLabel`). Mac charts without a readout (plan
+  overview, workouts volume) rely on their card header for now.
+- **Reduce Motion.** Every animation goes through
+  `HCMotion.animation(_:reduceMotion:)` (nil when the setting is on); rings
+  draw at their value at once (`HCMotion.ringProgress`).
+- **Audit harness.** `AccessibilityAuditUITests` audits each screen in its
+  own test and waits for the `screen.header.<section>` identifier set by
+  `CompanionScreenHeader`, never for date-dependent text.
+
 ## UI structure
 
 `NavigationSplitView` with 9 sections (Accueil, Sommeil, Effort,

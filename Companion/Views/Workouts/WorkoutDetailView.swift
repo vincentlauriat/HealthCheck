@@ -37,7 +37,7 @@ struct WorkoutDetailContent: View {
             } else {
                 Label("Pas de trace GPS pour cette séance.", systemImage: "map")
                     .font(.callout)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(HCColor.secondaryText)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .hcInset()
             }
@@ -116,7 +116,7 @@ struct CompanionWorkoutRow: View {
                     }
                 }
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(HCColor.secondaryText)
             }
             Spacer(minLength: HCSpacing.sm)
             trailingStat

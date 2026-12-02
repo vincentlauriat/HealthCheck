@@ -13,18 +13,30 @@ struct SectionHeader<Trailing: View>: View {
         self.trailing = trailing
     }
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: HCSpacing.md) {
+        // Aux tailles d'accessibilité, la zone d'actions passe sous le titre :
+        // côte à côte, l'un des deux finirait coupé.
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: HCSpacing.sm))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: HCSpacing.md))
+        layout {
             VStack(alignment: .leading, spacing: 3) {
+                // Un titre de section : le rotor de VoiceOver passe de l'un à
+                // l'autre avec « En-têtes ».
                 Text(title).hcEyebrow()
+                    .accessibilityAddTraits(.isHeader)
                 if let subtitle {
                     Text(subtitle)
                         .font(.callout)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(HCColor.secondaryText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            Spacer(minLength: 0)
+            if !typeSize.isAccessibilitySize {
+                Spacer(minLength: 0)
+            }
             trailing()
         }
     }
@@ -55,6 +67,7 @@ struct ScreenHeader: View {
                 Text(title)
                     .font(HCType.headline)
                     .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
             }
             .fixedSize(horizontal: false, vertical: true)
         }

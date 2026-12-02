@@ -1,0 +1,6 @@
+dynamicType	Dynamic Type font sizes are partially unsupported	48	modérée	
+dynamicType	Dynamic Type font sizes are partially unsupported	48	faible	
+dynamicType	Dynamic Type font sizes are partially unsupported	48	forte	
+dynamicType	Dynamic Type font sizes are partially unsupported	48	faible	
+dynamicType	Dynamic Type font sizes are partially unsupported	48	forte	
+dynamicType	Dynamic Type font sizes are partially unsupported	48	modérée	

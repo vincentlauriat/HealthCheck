@@ -5,6 +5,7 @@ import UniformTypeIdentifiers
 /// Hébergée par `SourcesView`, qui gère les marges — ici, aucun retrait
 /// extérieur.
 struct ImportView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ObservedObject var viewModel: ImportViewModel
     @State private var isTargeted = false
 
@@ -31,7 +32,7 @@ struct ImportView: View {
                         systemImage: "arrow.triangle.merge"
                     )
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(HCColor.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -54,14 +55,14 @@ struct ImportView: View {
                     .controlSize(.small)
                 Text("Import en cours… \(viewModel.elementsProcessed.formatted()) éléments")
                     .font(.callout)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(HCColor.secondaryText)
                     .monospacedDigit()
             } else {
                 IconBadge(systemImage: "square.and.arrow.down.on.square",
                           tint: isTargeted ? HCColor.brand : .secondary, size: 44)
                 Text("Glissez votre export Apple Santé (.zip) ici")
                     .font(.callout)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(HCColor.secondaryText)
                 Button("Choisir un fichier…") {
                     let panel = NSOpenPanel()
                     panel.allowedContentTypes = [UTType.zip]
@@ -86,7 +87,7 @@ struct ImportView: View {
                     style: StrokeStyle(lineWidth: 1.5, dash: [7, 5])
                 )
         )
-        .animation(.easeInOut(duration: 0.15), value: isTargeted)
+        .animation(HCMotion.animation(.easeInOut(duration: 0.15), reduceMotion: reduceMotion), value: isTargeted)
         .onDrop(of: [UTType.zip], isTargeted: $isTargeted) { providers in
             guard let provider = providers.first else { return false }
             provider.loadInPlaceFileRepresentation(forTypeIdentifier: UTType.zip.identifier) { url, _, _ in

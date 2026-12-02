@@ -5,34 +5,72 @@ import SwiftUI
 struct ZoneBars: View {
     let minutes: [Double]
     static let names = ["Zone 1", "Zone 2", "Zone 3", "Zone 4", "Zone 5"]
-    static let colors: [Color] = [.blue, .teal, .yellow, .orange, .red]
+    static let colors: [Color] = HCColor.zones
+
+    /// Colonnes du nom et de la durée : elles suivent la taille du texte.
+    @ScaledMetric(relativeTo: .caption) private var nameWidth: CGFloat = 62
+    @ScaledMetric(relativeTo: .caption) private var valueWidth: CGFloat = 54
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let maxMinutes = max(minutes.max() ?? 1, 1)
         VStack(alignment: .leading, spacing: HCSpacing.sm) {
             ForEach(Array(minutes.enumerated().reversed()), id: \.offset) { index, value in
-                HStack(spacing: HCSpacing.md) {
-                    Text(Self.names[min(index, Self.names.count - 1)])
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(Self.colors[min(index, Self.colors.count - 1)])
-                        .frame(width: 50, alignment: .leading)
-                    GeometryReader { geo in
-                        ZStack(alignment: .leading) {
-                            Capsule().fill(HCColor.insetFill)
-                            Capsule()
-                                .fill(Self.colors[min(index, Self.colors.count - 1)])
-                                .frame(width: max(geo.size.width * value / maxMinutes, value > 0 ? 6 : 0))
+                Group {
+                    if typeSize.isAccessibilitySize {
+                        // Nom et durée sur une ligne, la barre en dessous sur
+                        // toute la largeur : entre deux colonnes de texte
+                        // agrandi, elle n'avait plus que quelques points.
+                        VStack(alignment: .leading, spacing: HCSpacing.xs) {
+                            HStack {
+                                name(index)
+                                Spacer(minLength: HCSpacing.sm)
+                                duration(value)
+                            }
+                            bar(index, value, maxMinutes)
+                        }
+                    } else {
+                        HStack(spacing: HCSpacing.md) {
+                            name(index).frame(width: nameWidth, alignment: .leading)
+                            bar(index, value, maxMinutes)
+                            duration(value).frame(width: valueWidth, alignment: .trailing)
                         }
                     }
-                    .frame(height: 8)
-                    Text("\(Int(value.rounded())) min")
-                        .font(.caption)
-                        .monospacedDigit()
-                        .foregroundStyle(.secondary)
-                        .frame(width: 54, alignment: .trailing)
                 }
             }
         }
+    }
+
+    private func color(_ index: Int) -> Color { Self.colors[min(index, Self.colors.count - 1)] }
+
+    /// Le nom en couleur de texte, la teinte de zone sur la pastille et la
+    /// barre : un jaune ou un bleu-vert lisibles en texte sur blanc
+    /// n'existent pas.
+    private func name(_ index: Int) -> some View {
+        HStack(spacing: 5) {
+            Circle().fill(color(index)).frame(width: 7, height: 7)
+            Text(Self.names[min(index, Self.names.count - 1)])
+                .font(.caption.weight(.semibold))
+        }
+    }
+
+    private func bar(_ index: Int, _ value: Double, _ maxMinutes: Double) -> some View {
+        GeometryReader { geo in
+            ZStack(alignment: .leading) {
+                Capsule().fill(HCColor.insetFill)
+                Capsule()
+                    .fill(color(index))
+                    .frame(width: max(geo.size.width * value / maxMinutes, value > 0 ? 6 : 0))
+            }
+        }
+        .frame(height: 8)
+    }
+
+    private func duration(_ value: Double) -> some View {
+        Text("\(Int(value.rounded())) min")
+            .font(.caption)
+            .monospacedDigit()
+            .foregroundStyle(HCColor.secondaryText)
     }
 }
 
@@ -74,7 +112,7 @@ struct PhaseBar: View {
                 ForEach(segments) { segment in
                     HStack(spacing: 5) {
                         Circle().fill(segment.color).frame(width: 8, height: 8)
-                        Text(segment.label).font(.caption).foregroundStyle(.secondary)
+                        Text(segment.label).font(.caption).foregroundStyle(HCColor.secondaryText)
                         Text(segment.valueText ?? segment.value.formatted(.number.precision(.fractionLength(1))))
                             .font(.caption.weight(.semibold))
                             .monospacedDigit()
@@ -88,11 +126,15 @@ struct PhaseBar: View {
             // (« Prof… 0 h… ») : elles passent alors l'une sous l'autre.
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: HCSpacing.lg) {
-                    legendEntries
+                    legendEntries.fixedSize()
                     Spacer(minLength: 0)
                 }
                 VStack(alignment: .leading, spacing: HCSpacing.xs) {
                     legendEntries
+                        // L'une sous l'autre, une entrée peut encore passer
+                        // à la ligne (grandes tailles de texte) : jamais plus
+                        // large que la carte.
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
 #endif
@@ -102,14 +144,13 @@ struct PhaseBar: View {
 #if !os(macOS)
     private var legendEntries: some View {
         ForEach(segments) { segment in
-            HStack(spacing: 5) {
+            HStack(alignment: .firstTextBaseline, spacing: 5) {
                 Circle().fill(segment.color).frame(width: 8, height: 8)
-                Text(segment.label).font(.caption).foregroundStyle(.secondary)
+                Text(segment.label).font(.caption).foregroundStyle(HCColor.secondaryText)
                 Text(segment.valueText ?? segment.value.formatted(.number.precision(.fractionLength(1))))
                     .font(.caption.weight(.semibold))
                     .monospacedDigit()
             }
-            .fixedSize()
         }
     }
 #endif

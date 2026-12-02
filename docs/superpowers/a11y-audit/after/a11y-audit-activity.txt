@@ -1,0 +1,4 @@
+dynamicType	Dynamic Type font sizes are partially unsupported	48	0	
+textClipped	Text clipped	48	EFFORT DU JOUR	
+contrast	Contrast failed	48	Zones basées sur votre FC max observée : 193 bpm	
+contrast	Contrast failed	48	0 min	

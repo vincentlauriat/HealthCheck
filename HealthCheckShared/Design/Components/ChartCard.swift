@@ -213,7 +213,7 @@ private struct ChartReadoutModifier: ViewModifier {
 
     private func readout(for point: HoverPoint) -> some View {
         HStack(spacing: 6) {
-            Text(dateFormat(point.date)).foregroundStyle(.secondary)
+            Text(dateFormat(point.date)).foregroundStyle(HCColor.secondaryText)
             Text(format(point.value)).fontWeight(.semibold).monospacedDigit()
         }
         .font(.caption)
@@ -226,17 +226,32 @@ private struct ChartReadoutModifier: ViewModifier {
 
 extension View {
     /// Lecture d'une valeur d'une série datée : survol sur macOS, toucher sur iOS.
+    ///
+    /// Pour VoiceOver, la même série devient un graphique audio
+    /// (`accessibilityChartDescriptor`) dont le résumé — période, minimum,
+    /// maximum, dernière valeur, sens — vient de `ChartSummary`. Les marques
+    /// restent explorables une à une.
     func chartReadout(points: [HoverPoint], tint: Color,
+                      accessibilityTitle: String = "Graphique",
                       dateFormat: @escaping (Date) -> String = HCFormat.shortDate,
                       format: @escaping (Double) -> String) -> some View {
         modifier(ChartReadoutModifier(points: points, tint: tint, format: format, dateFormat: dateFormat))
+            .accessibilityChartDescriptor(SeriesChartDescriptor(title: accessibilityTitle, points: points,
+                                                                format: format, dateFormat: dateFormat))
+            // Le graphique reste un conteneur (ses marques gardent leur
+            // libellé) mais porte lui-même son nom et le résumé de la série.
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(accessibilityTitle)
+            .accessibilityValue(ChartSummary.text(points: points, format: format, dateFormat: dateFormat))
     }
 
     /// Alias conservé pour les sites d'appel macOS.
     func chartHoverReadout(points: [HoverPoint], tint: Color,
+                           accessibilityTitle: String = "Graphique",
                            dateFormat: @escaping (Date) -> String = HCFormat.shortDate,
                            format: @escaping (Double) -> String) -> some View {
-        chartReadout(points: points, tint: tint, dateFormat: dateFormat, format: format)
+        chartReadout(points: points, tint: tint, accessibilityTitle: accessibilityTitle,
+                     dateFormat: dateFormat, format: format)
     }
 }
 
@@ -318,7 +333,7 @@ struct SeriesStatsStrip: View {
                 if !unit.isEmpty {
                     // L'unité cède la première : la colonne garde son tiers
                     // de carte, quelle que soit la longueur de « ml/kg/min ».
-                    Text(unit).font(.caption).foregroundStyle(.secondary)
+                    Text(unit).font(.caption).foregroundStyle(HCColor.secondaryText)
                         .lineLimit(1).minimumScaleFactor(0.7)
                 }
             }
@@ -334,7 +349,7 @@ struct SeriesStatsStrip: View {
                 .font(.callout.weight(.semibold))
                 .monospacedDigit()
             if !unit.isEmpty {
-                Text(unit).font(.caption).foregroundStyle(.secondary)
+                Text(unit).font(.caption).foregroundStyle(HCColor.secondaryText)
             }
         }
     }

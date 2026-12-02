@@ -94,7 +94,7 @@ struct ActivityContent: View {
                 }
                 .chartYScale(domain: 0...100)
                 .chartReadout(points: viewModel.history.map { HoverPoint(date: $0.day, value: $0.score) },
-                              tint: HCColor.brand) { "Score \(Int($0.rounded()))" }
+                              tint: HCColor.brand, accessibilityTitle: "Effort des derniers jours") { "Score \(Int($0.rounded()))" }
             }
         }
     }
@@ -123,14 +123,19 @@ private struct ActivityHeroCard: View {
 
     private var score: Double { strain?.score ?? 0 }
     private var tint: Color { ActivityContent.severityColor(score) }
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: HCSpacing.lg) {
             SectionHeader("Effort du jour", subtitle: maxHeartRateNote)
-            HStack(alignment: .center, spacing: HCSpacing.lg) {
+            // Aux tailles d'accessibilité, le verdict passe sous l'anneau.
+            let layout = typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: HCSpacing.md))
+                : AnyLayout(HStackLayout(alignment: .center, spacing: HCSpacing.lg))
+            layout {
                 // La teinte de l'intensité, comme la carte : l'anneau par
                 // défaut jugerait un effort faible comme une mauvaise note.
-                ScoreRing(score: score, size: .medium, tint: tint)
+                ScoreRing(score: score, label: "Effort du jour", size: .medium, tint: tint)
                 VStack(alignment: .leading, spacing: HCSpacing.sm) {
                     label
                     if let activeEnergy, let exerciseMinutes {

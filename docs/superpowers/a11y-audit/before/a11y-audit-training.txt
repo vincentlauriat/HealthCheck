@@ -1,0 +1,13 @@
+contrast	Contrast nearly passed	48	CHARGE	
+contrast	Contrast nearly passed	48	CHARGE AIGUË (7 J)	
+contrast	Contrast nearly passed	48	km	
+contrast	Contrast nearly passed	48	CHARGE CHRONIQUE (4 SEM)	
+contrast	Contrast nearly passed	48	km/sem	
+contrast	Contrast nearly passed	48	Reprise en cours — l'indicateur de charge s'activera après 3 semaines régulières.	
+contrast	Contrast nearly passed	48	VO₂MAX	
+contrast	Contrast nearly passed	48	MARDI 1 DÉCEMBRE	
+dynamicType	Dynamic Type font sizes are unsupported	48	0,0	
+dynamicType	Dynamic Type font sizes are unsupported	48	0,0	
+textClipped	Text clipped	48	CHARGE CHRONIQUE (4 SEM)	
+textClipped	Text clipped	48	MARDI 1 DÉCEMBRE	
+textClipped	Text clipped	48	CHARGE AIGUË (7 J)	

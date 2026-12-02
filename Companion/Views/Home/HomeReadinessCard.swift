@@ -8,6 +8,8 @@ import SwiftUI
 struct HomeReadinessCard: View {
     let readiness: ReadinessScore
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     private var tint: Color {
         readiness.isConclusive ? HCState(score: readiness.value).color : HCColor.brand
     }
@@ -16,17 +18,27 @@ struct HomeReadinessCard: View {
         VStack(alignment: .leading, spacing: HCSpacing.lg) {
             // Côte à côte quand la carte le permet, l'un sous l'autre sinon :
             // la phrase de préparation ne doit jamais être tronquée.
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .center, spacing: HCSpacing.lg) {
-                    ring
-                    // Largeur idéale déclarée : sans elle, `ViewThatFits`
-                    // mesurerait la phrase sur une seule ligne et ne choisirait
-                    // jamais la rangée.
-                    verdict.frame(idealWidth: 150, maxWidth: .infinity, alignment: .leading)
-                }
+            // Aux tailles d'accessibilité, toujours l'un sous l'autre : la
+            // largeur idéale de 150 points ne dit plus rien d'une phrase en
+            // très grand, qui finirait coupée mot à mot à côté de l'anneau.
+            if typeSize.isAccessibilitySize {
                 VStack(alignment: .leading, spacing: HCSpacing.md) {
                     ring
                     verdict
+                }
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .center, spacing: HCSpacing.lg) {
+                        ring
+                        // Largeur idéale déclarée : sans elle, `ViewThatFits`
+                        // mesurerait la phrase sur une seule ligne et ne
+                        // choisirait jamais la rangée.
+                        verdict.frame(idealWidth: 150, maxWidth: .infinity, alignment: .leading)
+                    }
+                    VStack(alignment: .leading, spacing: HCSpacing.md) {
+                        ring
+                        verdict
+                    }
                 }
             }
 
@@ -59,7 +71,7 @@ struct HomeReadinessCard: View {
                 if readiness.components.contains(where: { $0.share != nil }) {
                     Text("Le pourcentage est la part de chaque composante dans le score, après redistribution du poids des composantes non mesurées.")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(HCColor.secondaryText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 DisclosureGroup {
@@ -68,15 +80,15 @@ struct HomeReadinessCard: View {
                     Text((try? AttributedString(markdown: HealthScoreEngine.formulaExplanation))
                          ?? AttributedString(HealthScoreEngine.formulaExplanation))
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(HCColor.secondaryText)
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.top, HCSpacing.xs)
                 } label: {
                     Text("Comment ce score est calculé")
                         .font(.caption.weight(.medium))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(HCColor.secondaryText)
                 }
-                .tint(.secondary)
+                .tint(HCColor.secondaryText)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -86,9 +98,9 @@ struct HomeReadinessCard: View {
     @ViewBuilder
     private var ring: some View {
         if readiness.isConclusive {
-            ScoreRing(score: readiness.value, size: .medium)
+            ScoreRing(score: readiness.value, label: "Forme du jour", size: .medium)
         } else {
-            ProgressRing(fraction: readiness.measuredWeight, size: .medium)
+            ProgressRing(fraction: readiness.measuredWeight, label: "Forme du jour", size: .medium)
         }
     }
 
@@ -107,7 +119,7 @@ struct HomeReadinessCard: View {
                     .font(.headline)
                 Text("\(readiness.measuredWeight.formatted(.percent.precision(.fractionLength(0)))) de données réunies — le score s'affiche à partir de \(HealthScoreEngine.minimumMeasuredWeight.formatted(.percent.precision(.fractionLength(0)))).")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(HCColor.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }

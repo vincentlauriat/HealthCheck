@@ -1,0 +1,4 @@
+textClipped	Text clipped	48	VOLUME HEBDOMADAIRE	
+contrast	Contrast failed	48	Autre	
+contrast	Contrast failed	48	10 min	
+contrast	Contrast failed	48	lundi 06:05	

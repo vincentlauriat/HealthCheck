@@ -1,0 +1,28 @@
+contrast	Contrast failed	48	Dernière pesée le 27 novembre 2026	
+contrast	Contrast nearly passed	48	Maigre	
+contrast	Contrast failed	48	Graisse	
+contrast	Contrast failed	48	+0,09 kg/semaine	
+contrast	Contrast nearly passed	48	COMPOSITION	
+contrast	Contrast nearly passed	48	À la dernière pesée.	
+contrast	Contrast nearly passed	48	MASSE GRASSE	
+contrast	Contrast nearly passed	48	kg	
+contrast	Contrast nearly passed	48	MASSE MAIGRE	
+contrast	Contrast nearly passed	48	kg	
+contrast	Contrast nearly passed	48	TAUX DE GRAISSE	
+contrast	Contrast nearly passed	48	OBJECTIF DE POIDS	
+contrast	Contrast failed	48	Rythme insuffisant pour atteindre l'objectif à temps	
+contrast	Contrast failed	48	-0,68 kg/semaine sur 6 semaines	
+contrast	Contrast nearly passed	48	DERNIÈRE PESÉE · VENDREDI 27 NOVEMBRE	
+contrast	Contrast nearly passed	48	−0,4 kg	
+contrast	Contrast failed	48	sur 30 jours	
+contrast	Contrast nearly passed	48	−8,2 kg	
+contrast	Contrast failed	48	sur 1 an	
+dynamicType	Dynamic Type font sizes are partially unsupported	48	Maigre	
+dynamicType	Dynamic Type font sizes are unsupported	48	24,5 %	
+dynamicType	Dynamic Type font sizes are partially unsupported	48	66,3 kg	
+dynamicType	Dynamic Type font sizes are unsupported	48	87,8	
+dynamicType	Dynamic Type font sizes are unsupported	48	21,5	
+dynamicType	Dynamic Type font sizes are unsupported	48	66,3	
+dynamicType	Dynamic Type font sizes are partially unsupported	48	21,5 kg (24,5 %)	
+dynamicType	Dynamic Type font sizes are partially unsupported	48	Graisse	
+textClipped	Text clipped	48	DERNIÈRE PESÉE · VENDREDI 27 NOVEMBRE	

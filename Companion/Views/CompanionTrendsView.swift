@@ -139,7 +139,7 @@ struct TrendsContent: View {
             Label("Mesures disponibles depuis le \(earliest.formatted(.dateTime.day().month(.wide).year()))",
                   systemImage: "info.circle")
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(HCColor.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityElement(children: .combine)
         }
@@ -220,7 +220,7 @@ private struct TrendSeriesCard: View {
                                 .monospacedDigit()
                             Text(style.unit)
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(HCColor.secondaryText)
                         }
                     }
                 }
@@ -230,7 +230,7 @@ private struct TrendSeriesCard: View {
             if points.isEmpty {
                 Text("Aucune donnée sur cette période.")
                     .font(.callout)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(HCColor.secondaryText)
                     .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
             } else {
                 chart.frame(height: 170)
@@ -257,12 +257,13 @@ private struct TrendSeriesCard: View {
                 LineMark(x: .value("Date", point.date),
                          y: .value("Moyenne 7 j", point.value),
                          series: .value("Série", "Moyenne 7 j"))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(HCColor.secondaryText)
                     .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
             }
         }
         .chartYScale(domain: .automatic(includesZero: false))
-        .chartReadout(points: points.map { HoverPoint(date: $0.date, value: $0.value) }, tint: style.tint) { value in
+        .chartReadout(points: points.map { HoverPoint(date: $0.date, value: $0.value) }, tint: style.tint,
+                      accessibilityTitle: style.title) { value in
             style.unit.isEmpty ? format(value) : "\(format(value)) \(style.unit)"
         }
     }

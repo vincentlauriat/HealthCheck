@@ -111,7 +111,7 @@ struct RaceGoalFormSheet: View {
     private func helper(_ text: String) -> some View {
         Text(text)
             .font(.caption)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(HCColor.secondaryText)
             .fixedSize(horizontal: false, vertical: true)
     }
 

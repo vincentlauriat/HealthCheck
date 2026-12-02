@@ -1,0 +1,19 @@
+dynamicType	Dynamic Type font sizes are unsupported	48	73	
+dynamicType	Dynamic Type font sizes are unsupported	48	87,8	
+textClipped	Text clipped	48	FC REPOS	
+textClipped	Text clipped	48	MARDI 1 DÉCEMBRE	
+contrast	Contrast nearly passed	48	SÉRIES	
+contrast	Contrast nearly passed	48	Courbe lissée, moyenne mobile sur 7 points en pointillés.	
+contrast	Contrast nearly passed	48	FC repos	
+contrast	Contrast nearly passed	48	bpm	
+contrast	Contrast nearly passed	48	Dernière mesure, le 29 novembre	
+contrast	Contrast nearly passed	-		
+contrast	Contrast nearly passed	-		
+contrast	Contrast nearly passed	-		
+contrast	Contrast nearly passed	-		
+contrast	Contrast nearly passed	-		
+contrast	Contrast nearly passed	-		
+contrast	Contrast nearly passed	48	Poids	
+contrast	Contrast nearly passed	48	kg	
+contrast	Contrast nearly passed	48	Dernière mesure, le 27 novembre	
+contrast	Contrast nearly passed	48	mardi 1 décembre	

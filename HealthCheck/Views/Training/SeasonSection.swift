@@ -44,7 +44,7 @@ struct SeasonRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(race.name).font(.callout.weight(.semibold))
                 Text(caption(isActive: isActive, inPlan: inPlan))
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.caption).foregroundStyle(HCColor.secondaryText)
             }
             Spacer()
             StatText(race.distanceKm.formatted(.number.precision(.fractionLength(0...1))) + " km",

@@ -154,7 +154,7 @@ struct BodyView: View {
                             .foregroundStyle(state.color)
                         Text("Rythme requis \(trajectory.requiredWeeklyRateKg.formatted(.number.precision(.fractionLength(2)))) kg/semaine · \(Int(trajectory.weeksRemaining.rounded())) semaines restantes")
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(HCColor.secondaryText)
                     }
                 }
                 Spacer(minLength: 0)
@@ -178,7 +178,7 @@ struct BodyView: View {
                     .font(.callout.weight(.semibold))
                 Text("Fixez un poids cible et une date : l'app compare le rythme de vos pesées au rythme qu'il faudrait tenir.")
                     .font(.callout)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(HCColor.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: HCSpacing.md)

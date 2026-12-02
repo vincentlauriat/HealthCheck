@@ -1,0 +1,8 @@
+dynamicType	Dynamic Type font sizes are partially unsupported	48	66,3 kg	
+dynamicType	Dynamic Type font sizes are partially unsupported	48	Graisse	
+dynamicType	Dynamic Type font sizes are partially unsupported	48	21,5 kg (24,5 %)	
+dynamicType	Dynamic Type font sizes are partially unsupported	48	Maigre	
+contrast	Contrast failed	48	Rythme insuffisant pour atteindre l'objectif à temps	
+contrast	Contrast failed	48	-0,71 kg/semaine sur 6 semaines	
+contrast	Contrast failed	48	sur 30 jours	
+contrast	Contrast failed	48	sur 1 an	

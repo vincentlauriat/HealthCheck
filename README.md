@@ -103,7 +103,12 @@ et corps (poids et masse grasse lus dans Santé, jamais envoyés au Mac). Voir
 
 L'app iOS reprend le système de design du Mac (« Cockpit » : en-têtes en
 petites capitales, cartes, anneaux, pastilles d'état, mêmes couleurs, avec
-leurs variantes sombres), partagé dans `HealthCheckShared/Design/`. La mise
+leurs variantes sombres), partagé dans `HealthCheckShared/Design/`. Il est
+accessible : couleurs à 4,5:1 en clair comme en sombre, avec des variantes
+pour « Augmenter le contraste » ; chiffres et anneaux qui suivent la taille
+du texte (Dynamic Type) ; titres de section annoncés comme en-têtes par
+VoiceOver, anneaux nommés, graphiques résumés et lisibles en graphique
+audio ; animations coupées par « Réduire les animations ». La mise
 en page dépend uniquement de la largeur mesurée de la fenêtre, jamais du
 modèle d'appareil : onglets sous 600 points (iPhone en portrait, Duo
 plié), barre latérale à partir de 600 points (repliée par défaut, visible
@@ -173,8 +178,9 @@ période des Tendances gardés à la rotation, la mémoire des onglets, la
 restauration de la séance à la relance à froid, la feuille des Réglages,
 les gestes sur un graphique (glissé vertical rapide et lent, sur et hors
 graphique ; appui maintenu puis glissé horizontal), et un audit
-d'accessibilité en simple relevé
-([docs/superpowers/a11y-baseline-2026-12.md](docs/superpowers/a11y-baseline-2026-12.md)).
+d'accessibilité en simple relevé, écran par écran
+([docs/superpowers/a11y-baseline-2026-12.md](docs/superpowers/a11y-baseline-2026-12.md),
+avant et après la première vague).
 Les tests liés à une largeur se sautent eux-mêmes sur un autre appareil :
 ceux de la barre repliée sur un iPhone 18 Pro, celui de la barre ouverte
 sur un Pro Max. Chaque état est joint en capture au `.xcresult`

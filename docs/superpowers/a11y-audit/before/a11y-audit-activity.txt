@@ -1,0 +1,20 @@
+contrast	Contrast failed	48	EFFORT DU JOUR	
+contrast	Contrast failed	48	Zones basées sur votre FC max observée : 193 bpm	
+contrast	Contrast nearly passed	48	Journée légère	
+contrast	Contrast nearly passed	48	Zone 5	
+contrast	Contrast failed	48	0 min	
+contrast	Contrast failed	48	Zone 4	
+contrast	Contrast failed	48	0 min	
+contrast	Contrast failed	48	Zone 3	
+contrast	Contrast failed	48	0 min	
+contrast	Contrast failed	48	Zone 2	
+contrast	Contrast failed	48	0 min	
+contrast	Contrast nearly passed	48	Zone 1	
+contrast	Contrast failed	48	0 min	
+contrast	Contrast nearly passed	48	14 DERNIERS JOURS	
+contrast	Contrast nearly passed	48	Score d'effort quotidien, coloré par intensité.	
+contrast	Contrast nearly passed	48	MARDI 1 DÉCEMBRE	
+contrast	Contrast failed	48	/ 100	
+dynamicType	Dynamic Type font sizes are unsupported	48	0	
+textClipped	Text clipped	48	EFFORT DU JOUR	
+textClipped	Text clipped	48	MARDI 1 DÉCEMBRE	

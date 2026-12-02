@@ -25,7 +25,7 @@ struct StoreErrorView: View {
 
             Text("HealthCheck n'a pas pu ouvrir sa base locale. Vos données ne sont pas perdues : le fichier est simplement illisible pour l'instant.")
                 .multilineTextAlignment(.center)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(HCColor.secondaryText)
                 .frame(maxWidth: 460)
 
             VStack(alignment: .leading, spacing: 8) {
@@ -35,7 +35,7 @@ struct StoreErrorView: View {
                 Divider()
                 Text(databasePath)
                     .font(.caption.monospaced())
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(HCColor.secondaryText)
                     .textSelection(.enabled)
             }
             .padding(14)
@@ -44,7 +44,7 @@ struct StoreErrorView: View {
 
             Text("Vérifiez l'espace disque disponible et les droits sur ce fichier, puis relancez l'application.")
                 .font(.callout)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(HCColor.secondaryText)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 460)
 

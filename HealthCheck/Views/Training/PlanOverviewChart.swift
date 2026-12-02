@@ -50,7 +50,7 @@ struct PlanOverviewChart: View {
                         .foregroundStyle(.secondary.opacity(0.5))
                         .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
                         .annotation(position: .top, alignment: .leading) {
-                            Text("Aujourd'hui").font(.caption2).foregroundStyle(.secondary)
+                            Text("Aujourd'hui").font(.caption2).foregroundStyle(HCColor.secondaryText)
                         }
                     ForEach(weeks.filter { $0.tuneUp != nil || $0.role == .raceWeek }, id: \.monday) { week in
                         PointMark(x: .value("Semaine", week.monday, unit: .weekOfYear),

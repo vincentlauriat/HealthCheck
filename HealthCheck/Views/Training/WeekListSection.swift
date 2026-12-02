@@ -31,6 +31,7 @@ struct UpcomingWeeksSection: View {
 }
 
 struct UpcomingWeekRow: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let week: PlannedWeek
     let rampFactor: Double
     let hrMax: Double
@@ -43,7 +44,7 @@ struct UpcomingWeekRow: View {
         let isExpanded = expandedWeeks.contains(week.monday)
         VStack(alignment: .leading, spacing: HCSpacing.md) {
             Button {
-                withAnimation(.snappy) { expandedWeeks.toggle(week.monday) }
+                withAnimation(HCMotion.animation(.snappy, reduceMotion: reduceMotion)) { expandedWeeks.toggle(week.monday) }
             } label: {
                 HStack(spacing: HCSpacing.md) {
                     VStack(alignment: .leading, spacing: 2) {
@@ -53,7 +54,7 @@ struct UpcomingWeekRow: View {
                              ?? TrainingLabels.role(week.role))
                             .font(.caption).foregroundStyle(week.tuneUp == nil ? Color.secondary : HCColor.brand)
                         Text(TrainingLabels.roleCaption(week.role, rampFactor: rampFactor))
-                            .font(.caption2).foregroundStyle(.secondary)
+                            .font(.caption2).foregroundStyle(HCColor.secondaryText)
                     }
                     Spacer()
                     HStack(spacing: HCSpacing.lg) {
@@ -71,7 +72,7 @@ struct UpcomingWeekRow: View {
                     }
                     Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(HCColor.secondaryText)
                 }
                 .contentShape(Rectangle())
             }
@@ -100,21 +101,21 @@ struct PlannedSessionRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(TrainingLabels.session(session.kind) + (session.isOptional ? " (optionnelle)" : ""))
                     .font(.callout.weight(.semibold))
-                Text(session.note).font(.caption).foregroundStyle(.secondary)
+                Text(session.note).font(.caption).foregroundStyle(HCColor.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
                 Text(TrainingLabels.target(session)).font(.callout.monospacedDigit())
                 Text(TrainingLabels.bpmRange(session.hrRange, hrMax: hrMax, kind: session.kind))
-                    .font(.caption2).foregroundStyle(.secondary)
+                    .font(.caption2).foregroundStyle(HCColor.secondaryText)
                 if let pace = paceGuide?.paceRange(for: session.kind) {
                     Text(PaceEngine.paceRangeText(pace))
                         .font(.caption2.monospacedDigit()).foregroundStyle(HCColor.brand)
                 }
                 if session.targetClimbM > 0 {
                     Text("D+ \(Int(session.targetClimbM.rounded())) m")
-                        .font(.caption2.monospacedDigit()).foregroundStyle(.secondary)
+                        .font(.caption2.monospacedDigit()).foregroundStyle(HCColor.secondaryText)
                 }
             }
         }
@@ -156,6 +157,7 @@ struct PastWeeksSection: View {
 }
 
 struct PastWeekRow: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let review: WeekReview
     let hrMax: Double
     let paceGuide: PaceGuide?
@@ -171,7 +173,7 @@ struct PastWeekRow: View {
         let allDone = progress.requiredDoneCount == progress.requiredCount
         VStack(alignment: .leading, spacing: HCSpacing.md) {
             Button {
-                withAnimation(.snappy) { expandedWeeks.toggle(week.monday) }
+                withAnimation(HCMotion.animation(.snappy, reduceMotion: reduceMotion)) { expandedWeeks.toggle(week.monday) }
             } label: {
                 HStack(spacing: HCSpacing.md) {
                     VStack(alignment: .leading, spacing: 2) {
@@ -179,7 +181,7 @@ struct PastWeekRow: View {
                             .font(.callout.weight(.semibold))
                         Text(week.tuneUp.map { TrainingLabels.role(week.role) + " · " + $0.name }
                              ?? TrainingLabels.role(week.role))
-                            .font(.caption).foregroundStyle(.secondary)
+                            .font(.caption).foregroundStyle(HCColor.secondaryText)
                     }
                     Spacer()
                     VStack(alignment: .trailing, spacing: 4) {
@@ -196,7 +198,7 @@ struct PastWeekRow: View {
                         .help("Séances prévues faites (hors optionnelle)")
                     Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(HCColor.secondaryText)
                 }
                 .contentShape(Rectangle())
             }
@@ -204,7 +206,7 @@ struct PastWeekRow: View {
             if isExpanded {
                 if let climb = progress.executedClimbM {
                     Text("D+ mesuré sur la semaine : \(Int(climb.rounded())) m")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.caption).foregroundStyle(HCColor.secondaryText)
                 }
                 WeekSessionsList(progress: progress, monday: week.monday, hrMax: hrMax,
                                  paceGuide: paceGuide, averageHeartRates: averageHeartRates,

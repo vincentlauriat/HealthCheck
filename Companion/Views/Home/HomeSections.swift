@@ -140,7 +140,7 @@ struct HomeVO2Card: View {
                 }
                 Text("Moyenne 30 jours : \(trend.recentAverage.formatted(.number.precision(.fractionLength(1)))) mL/min·kg (\(trend.delta >= 0 ? "+" : "")\(trend.delta.formatted(.number.precision(.fractionLength(1)))) vs. les 90 jours précédents)")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(HCColor.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
                     // « mL/min·kg » se lit caractère par caractère sans ceci.
                     .accessibilityLabel(detailAccessibilityLabel)
@@ -184,7 +184,7 @@ struct HomeLinkRow: View {
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.right")
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(HCColor.secondaryText)
             }
             .contentShape(Rectangle())
             .hcCard(padding: HCSpacing.md)

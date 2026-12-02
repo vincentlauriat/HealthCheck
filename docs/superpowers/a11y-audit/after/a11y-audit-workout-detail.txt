@@ -1,0 +1,10 @@
+hitRegion	Hit area is too small	42	Mentions légales	
+dynamicType	Dynamic Type font sizes are partially unsupported	48	/km	
+dynamicType	Dynamic Type font sizes are partially unsupported	48	368	
+dynamicType	Dynamic Type font sizes are partially unsupported	48	10:40	
+dynamicType	Dynamic Type font sizes are partially unsupported	48	kcal	
+dynamicType	Dynamic Type font sizes are partially unsupported	48	CALORIES	
+dynamicType	Dynamic Type font sizes are partially unsupported	48	ALLURE	
+textClipped	Text clipped	48	SAMEDI 10 OCTOBRE · 09:04	
+textClipped	Text clipped	48	10:40	
+textClipped	Text clipped	48	368	

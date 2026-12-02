@@ -74,7 +74,7 @@ struct ActivityView: View {
             }
             .chartYScale(domain: 0...100)
             .chartHoverReadout(points: viewModel.history.map { HoverPoint(date: $0.day, value: $0.score) },
-                               tint: HCColor.brand) { "Score \(Int($0.rounded()))" }
+                               tint: HCColor.brand, accessibilityTitle: "Effort des derniers jours") { "Score \(Int($0.rounded()))" }
         }
     }
 }
@@ -95,7 +95,7 @@ private struct TodayStrainCard: View {
                 // L'anneau juge sur les seuils communs 70 / 50 ; ici un score
                 // élevé est une journée intense, et la teinte de la carte le
                 // dit avec l'échelle propre à l'effort.
-                ScoreRing(score: score, size: .medium)
+                ScoreRing(score: score, label: "Effort du jour", size: .medium)
                 Text(StrainEngine.label(for: score))
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(tint)

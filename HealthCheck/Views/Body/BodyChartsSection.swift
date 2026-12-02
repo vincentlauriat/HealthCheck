@@ -50,7 +50,7 @@ struct BodyChartsSection: View {
                     Image(systemName: "drop.fill").foregroundStyle(.blue)
                 }
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(HCColor.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -100,7 +100,7 @@ struct BodyChartsSection: View {
             }
             .chartYScale(domain: .automatic(includesZero: false))
             .chartHoverReadout(points: composedPoints.map { HoverPoint(date: $0.day, value: $0.lean + $0.fat) },
-                               tint: BodyView.fatColor) { value in
+                               tint: BodyView.fatColor, accessibilityTitle: "Poids total, masse maigre et masse grasse") { value in
                 value.formatted(.number.precision(.fractionLength(1))) + " kg"
             }
         }
@@ -116,7 +116,7 @@ struct BodyChartsSection: View {
     private func legendDot(color: Color, text: String) -> some View {
         HStack(spacing: 5) {
             Circle().fill(color).frame(width: 8, height: 8)
-            Text(text).font(.caption).foregroundStyle(.secondary)
+            Text(text).font(.caption).foregroundStyle(HCColor.secondaryText)
         }
     }
 
@@ -134,7 +134,7 @@ struct BodyChartsSection: View {
                     .lineStyle(StrokeStyle(lineWidth: 2))
             }
             .chartYScale(domain: .automatic(includesZero: false))
-            .chartHoverReadout(points: points, tint: BodyView.fatColor) { value in
+            .chartHoverReadout(points: points, tint: BodyView.fatColor, accessibilityTitle: "Taux de graisse") { value in
                 value.formatted(.number.precision(.fractionLength(1))) + " %"
             }
         }

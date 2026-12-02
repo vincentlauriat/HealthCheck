@@ -36,7 +36,7 @@ struct InsightRow: View {
                 Text(insight.title).font(.callout.weight(.semibold))
                 Text(insight.message)
                     .font(.callout)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(HCColor.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
