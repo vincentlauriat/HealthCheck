@@ -73,7 +73,7 @@ final class RotationUITests: CompanionUITestCase {
         waitFor(trendsChart("restingHeartRate"), "Les Tendances n'ont pas chargé.")
         scrollToTop(showing: app.staticTexts["Séries"])
         app.segmentedControls.buttons["6 mois"].tap()
-        let sixMonths = app.staticTexts["FC repos, poids, VO₂ max et sommeil sur les 6 derniers mois."]
+        let sixMonths = app.staticTexts["FC repos, poids, VO₂max et sommeil sur les 6 derniers mois."]
         waitFor(sixMonths, "La période n'a pas changé.", timeout: 20)
 
         for orientation in [UIDeviceOrientation.landscapeLeft, .portrait] {

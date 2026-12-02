@@ -88,9 +88,9 @@ struct VO2MaxCard: View {
 
     private var verdictLabel: String {
         switch trend.verdict {
-        case .rising: return "VO2max : en hausse"
-        case .stable: return "VO2max : stable"
-        case .declining: return "VO2max : en baisse"
+        case .rising: return "VO₂max : en hausse"
+        case .stable: return "VO₂max : stable"
+        case .declining: return "VO₂max : en baisse"
         }
     }
 }

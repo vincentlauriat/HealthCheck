@@ -781,6 +781,20 @@ audit in `docs/superpowers/a11y-baseline-2026-12.md`.
   own test and waits for the `screen.header.<section>` identifier set by
   `CompanionScreenHeader`, never for date-dependent text.
 
+### HIG wave 2 (2026-12-02)
+
+Spec `docs/superpowers/specs/2026-12-02-hig-wave2-design.md`.
+
+- **Wording.** Vouvoiement everywhere; heart-rate variability is « VFC »
+  (long form « variabilité de la fréquence cardiaque » where there is room),
+  VO₂max is written with the subscript and no space. Identifiers keep
+  `hrv` / `vo2Max`. `UIStringLintTests` (Mac) reads every string literal of
+  `Companion/`, `HealthCheck/` and `HealthCheckShared/` (comments skipped,
+  `\u{…}` escapes and interpolations removed) and rejects « VO2max »,
+  « VO₂ max », « HRV », the second-person-singular pronouns and a closed list
+  of sentence-initial singular imperatives. Plan labels cached on the iPhone
+  before this change keep « VO2max » until the next plan refresh.
+
 ## UI structure
 
 `NavigationSplitView` with 9 sections (Accueil, Sommeil, Effort,

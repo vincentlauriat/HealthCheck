@@ -51,15 +51,15 @@ final class CorrelationsViewModel: ObservableObject {
         // la HRV qu'elle influence sont mesurées le jour D+1.
         cards = [
             card(
-                question: "Mieux dormir fait-il baisser ta FC repos du lendemain ?",
+                question: "Mieux dormir fait-il baisser votre FC repos du lendemain ?",
                 x: sleep, xLabel: "Sommeil (h)",
                 y: restingHR, yLabel: "FC repos J+1 (bpm)",
                 lag: 1, expectation: .negative
             ),
             card(
-                question: "Mieux dormir améliore-t-il ta HRV du lendemain ?",
+                question: "Mieux dormir améliore-t-il votre variabilité cardiaque (VFC) du lendemain ?",
                 x: sleep, xLabel: "Sommeil (h)",
-                y: hrv, yLabel: "HRV J+1 (ms)",
+                y: hrv, yLabel: "VFC J+1 (ms)",
                 lag: 1, expectation: .positive
             ),
             card(
@@ -69,13 +69,13 @@ final class CorrelationsViewModel: ObservableObject {
                 lag: 0, expectation: .positive
             ),
             card(
-                question: "L'effort de la veille pèse-t-il sur ta FC repos ?",
+                question: "L'effort de la veille pèse-t-il sur votre FC repos ?",
                 x: energy, xLabel: "Calories actives (kcal)",
                 y: restingHR, yLabel: "FC repos J+1 (bpm)",
                 lag: 1, expectation: .none
             ),
             card(
-                question: "Ton activité (moyenne 7 j) suit-elle ton poids ?",
+                question: "Votre activité (moyenne 7 j) suit-elle votre poids ?",
                 x: energy7d, xLabel: "Calories actives, moy. 7 j (kcal)",
                 y: weight, yLabel: "Poids (kg)",
                 lag: 0, expectation: .none

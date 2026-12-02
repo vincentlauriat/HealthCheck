@@ -7,7 +7,7 @@ enum TrendsBlock: String, CompanionScrollAnchor, CaseIterable {
     case header, restingHeartRate, weight, vo2Max, sleep
 
     /// Sur les Tendances larges, les courbes vont par deux : FC repos et
-    /// poids sur une rangée, VO₂ max et sommeil sur la suivante. La carte de
+    /// poids sur une rangée, VO₂max et sommeil sur la suivante. La carte de
     /// droite se retrouve par sa rangée.
     func resolved(wide: Bool) -> TrendsBlock {
         guard wide else { return self }
@@ -68,7 +68,7 @@ struct TrendsContent: View {
         VStack(alignment: .leading, spacing: HCSpacing.xl) {
             VStack(alignment: .leading, spacing: HCSpacing.xl) {
                 CompanionScreenHeader(section: .trends,
-                                      verdict: "FC repos, poids, VO₂ max et sommeil sur \(Self.periodPhrase(period)).",
+                                      verdict: "FC repos, poids, VO₂max et sommeil sur \(Self.periodPhrase(period)).",
                                       tint: HCColor.brand)
                 seriesHeader
             }

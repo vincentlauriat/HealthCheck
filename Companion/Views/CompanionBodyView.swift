@@ -105,7 +105,7 @@ struct BodyContent: View {
                 history.id(BodyBlock.history)
             } else {
                 EmptyState(title: "Aucune pesée",
-                           message: "Aucune pesée n'a été trouvée dans Santé. Vérifie que HealthCheck a bien l'autorisation de lire le poids, dans Réglages › Santé › Accès aux données.",
+                           message: "Aucune pesée n'a été trouvée dans Santé. Vérifiez que HealthCheck a bien l'autorisation de lire le poids, dans Réglages › Santé › Accès aux données.",
                            systemImage: "scalemass")
             }
         }

@@ -164,7 +164,7 @@ final class DashboardViewModelTests: XCTestCase {
                                            now: { now })
         try viewModel.loadWellness()
 
-        XCTAssertFalse(viewModel.insights.contains { $0.title == "VO₂ max en progression" })
+        XCTAssertFalse(viewModel.insights.contains { $0.title == "VO₂max en progression" })
     }
 
     @MainActor

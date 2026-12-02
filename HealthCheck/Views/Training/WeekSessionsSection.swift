@@ -11,7 +11,7 @@ enum TrainingLabels {
         switch kind {
         case .longRun: return "Sortie longue"
         case .hills: return "Côtes"
-        case .vo2MaxIntervals: return "Intervalles VO2max"
+        case .vo2MaxIntervals: return "Intervalles VO₂max"
         case .baseEndurance: return "Endurance"
         case .optionalEasy: return "Optionnelle"
         case .legOpener: return "Déverrouillage"

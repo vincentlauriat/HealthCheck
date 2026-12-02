@@ -503,7 +503,7 @@ extension TrainingPlanner {
         case .hills:
             return "La seule séance dure de la semaine, et la seule qui prépare le dénivelé du parcours. La descente compte autant que la montée : c'est elle qui use les quadriceps en course."
         case .vo2MaxIntervals:
-            return "Les efforts proches du maximum sont ce qui fait progresser la VO2max le plus efficacement — les côtes travaillent la force, ceci travaille la capacité aérobie."
+            return "Les efforts proches du maximum sont ce qui fait progresser la VO₂max le plus efficacement — les côtes travaillent la force, ceci travaille la capacité aérobie."
         case .baseEndurance:
             return "Du volume à bas coût : du kilométrage sans fatigue supplémentaire, pour que la sortie longue et les côtes restent des séances de qualité. C'est celle que tout le monde court trop vite."
         case .optionalEasy:

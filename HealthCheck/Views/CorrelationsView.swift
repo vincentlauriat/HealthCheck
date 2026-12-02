@@ -19,7 +19,7 @@ struct CorrelationsView: View {
 
                 VStack(alignment: .leading, spacing: HCSpacing.md) {
                     SectionHeader("Questions",
-                                  subtitle: "Sur tes \(CorrelationsViewModel.windowDays) derniers jours. Un r fort peut venir d'un facteur commun (saison, routine, maladie).")
+                                  subtitle: "Sur vos \(CorrelationsViewModel.windowDays) derniers jours. Un r fort peut venir d'un facteur commun (saison, routine, maladie).")
                     LazyVGrid(columns: columns, alignment: .leading, spacing: HCSpacing.lg) {
                         ForEach(viewModel.cards, id: \.question) { card in
                             CorrelationCardView(card: card)

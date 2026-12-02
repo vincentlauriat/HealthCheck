@@ -839,6 +839,21 @@ avant/après dans `docs/superpowers/a11y-baseline-2026-12.md`.
   propre test et attend l'identifiant `screen.header.<section>` posé par
   `CompanionScreenHeader`, jamais un texte qui dépend de la date.
 
+### Vague HIG 2 (2026-12-02)
+
+Spec `docs/superpowers/specs/2026-12-02-hig-wave2-design.md`.
+
+- **Rédaction.** Vouvoiement partout ; la variabilité de la fréquence
+  cardiaque s'appelle « VFC » (forme longue là où la place le permet),
+  VO₂max s'écrit avec l'indice et sans espace. Les identifiants gardent
+  `hrv` / `vo2Max`. `UIStringLintTests` (Mac) relit chaque littéral de
+  chaîne de `Companion/`, `HealthCheck/` et `HealthCheckShared/`
+  (commentaires ignorés, échappements `\u{…}` et interpolations retirés) et
+  refuse « VO2max », « VO₂ max », « HRV », les pronoms de la deuxième
+  personne du singulier et une liste fermée d'impératifs singuliers en tête
+  de phrase. Les libellés de plan déjà en cache sur l'iPhone gardent
+  « VO2max » jusqu'au prochain rafraîchissement du plan.
+
 ## Structure de l'interface
 
 `NavigationSplitView` à 9 sections (Accueil, Sommeil, Effort, Séances,

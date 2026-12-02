@@ -73,7 +73,7 @@ final class HealthScoreCompositionTests: XCTestCase {
         let score = try XCTUnwrap(HealthScoreEngine.readiness(
             sleep: nil,
             restingHeartRate: component("FC repos", score: 100),
-            hrv: component("Variabilité cardiaque", score: 100),
+            hrv: component("VFC", score: 100),
             activity: component("Équilibre d'activité", score: 40)))
 
         let missing = try XCTUnwrap(score.missing.first)
@@ -92,7 +92,7 @@ final class HealthScoreCompositionTests: XCTestCase {
         let score = try XCTUnwrap(HealthScoreEngine.readiness(
             sleep: nil,
             restingHeartRate: component("FC repos", score: 100),
-            hrv: component("Variabilité cardiaque", score: 100),
+            hrv: component("VFC", score: 100),
             activity: component("Équilibre d'activité", score: 40)))
 
         let shares = score.components.map { $0.share ?? 0 }
@@ -255,7 +255,7 @@ final class HealthScoreCompositionTests: XCTestCase {
         let score = try XCTUnwrap(HealthScoreEngine.readiness(
             sleep: component("Sommeil", score: 80),
             restingHeartRate: component("FC repos", score: 80),
-            hrv: component("Variabilité cardiaque", score: 80),
+            hrv: component("VFC", score: 80),
             activity: component("Équilibre d'activité", score: 80)))
 
         XCTAssertTrue(score.missing.isEmpty)

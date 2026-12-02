@@ -82,7 +82,7 @@ struct ReadinessCard: View {
                            detail: "7 h 42 cette nuit · habituel 7 h 10", share: 0.35, sampleCount: nil),
             ScoreComponent(name: "FC repos", systemImage: "heart.fill", score: 71,
                            detail: "53 bpm · habituel 51", share: 0.30, sampleCount: 14),
-            ScoreComponent(name: "HRV", systemImage: "waveform.path.ecg", score: 66,
+            ScoreComponent(name: "VFC", systemImage: "waveform.path.ecg", score: 66,
                            detail: "48 ms · habituel 52", share: 0.25, sampleCount: 6),
             ScoreComponent(name: "Équilibre d'activité", systemImage: "figure.walk", score: 90,
                            detail: "Hier 480 kcal · habituel 450", share: 0.10, sampleCount: nil)

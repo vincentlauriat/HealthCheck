@@ -142,7 +142,7 @@ enum HealthScoreEngine {
         let deviation = (today - mean) / mean
         let score = (100 + deviation * 300).clamped(to: 0...100)
         return ScoreComponent(
-            name: "Variabilité cardiaque",
+            name: "VFC",
             systemImage: "waveform.path.ecg",
             score: score,
             detail: "\(Int(today.rounded())) ms · normale \(Int(mean.rounded()))",
@@ -259,7 +259,7 @@ enum HealthScoreEngine {
          "C'est la plus grosse part du score : elle s'ajoute dès qu'une nuit est enregistrée."),
         ("FC repos", "heart.fill", 0.30, "Aucune fréquence au repos aujourd'hui",
          "Une mesure au repos, souvent prise pendant le sommeil, débloque cette part."),
-        ("Variabilité cardiaque", "waveform.path.ecg", 0.25, "Aucune mesure de VFC aujourd'hui",
+        ("VFC", "waveform.path.ecg", 0.25, "Aucune mesure de variabilité de la fréquence cardiaque aujourd'hui",
          "Une mesure au calme, souvent prise pendant le sommeil, débloque cette part."),
         // Deux absences possibles derrière un même libellé : aucune activité
         // enregistrée hier, ou une journée d'hier que la synchro a coupée en
