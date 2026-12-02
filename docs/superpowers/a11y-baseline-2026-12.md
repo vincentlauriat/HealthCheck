@@ -84,25 +84,35 @@ Raw reports: `docs/superpowers/a11y-audit/before/` and `.../after/`.
 ¹ The "before" run of the workout detail timed out on a UI query (184 s);
 26 is the count of the first baseline run above.
 
+A second full run on the final tree (after the chart container labels,
+`11ebae7` + chart fix) gave 83 issues: Séances 12, Sommeil 28, Tendances 0,
+the other screens identical. The audit varies from run to run with what is
+on screen when it fires (scroll position, chart loading); read the counts
+as ±10.
+
 The Corrélations audit now completes in 54 s (190 s before; it timed out
 twice in the first baseline): the scatter plots read as one element each.
 
 ### What remains, and why
 
 - **"Contrast failed" on small text inside hero cards** (Accueil 10, Corps 4,
-  Sommeil 3, Activité 2). Measured on the screenshot itself, those texts
-  render `#606066` (secondary) or `#006B76` (brand) on `#E2EFF0`–`#ECF4F5`:
-  5.3:1 to 5.6:1, above 4.5:1, and the token tests check the same surfaces.
-  The audit's estimate on thin caption glyphs over a gradient disagrees with
-  the pixels; left as is.
+  Sommeil 3, Activité 2). Measured on the audit screenshot itself, those
+  texts render `#606066` (secondary) or `#006B76` (brand) on
+  `#E2EFF0`–`#ECF4F5`: 5.3:1 to 5.6:1, above 4.5:1, and the token tests
+  check the same surfaces. Unresolved disagreement between the audit and the
+  pixels; one hypothesis is the audit's sampling of thin caption glyphs over
+  a gradient. To decide with Vincent.
 - **Séances "contrast failed" (3)**: `Autre`, `lundi 06:05`, `10 min` are the
   rows drawn under the translucent tab bar at the bottom of the screen (see
   the audit screenshot): most likely the overlay, not the row colours; not
   re-audited scrolled up.
-- **Dynamic Type "partially unsupported"** on Sommeil (17) and the workout
-  detail: figures inside the score ring (capped by design at 1.5×, the ring
-  must fit the phone) and labels with `minimumScaleFactor`. The screens
-  were checked at accessibility-extra-large: text grows and reflows.
+- **Dynamic Type "partially unsupported"** (Sommeil 17 → 17, workout
+  detail 6, Corrélations 6, Corps 4): mostly the PhaseBar legends, the sleep
+  fact grid, the workout-detail tiles and the strength-meter labels, plus the
+  ring figure (capped at 1.5× by design: "unsupported" on `60`). Cause not
+  established for the others; candidates are the `.fixedSize()` legend row
+  and `minimumScaleFactor`. The screens were checked at
+  accessibility-extra-large: text grows and reflows.
 - **Text clipped**: tracked uppercase eyebrows still reported on a few
   headers; none looked cut on the default-size and AX-XL screenshots of the
   main screens.

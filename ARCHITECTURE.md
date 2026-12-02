@@ -826,9 +826,12 @@ avant/après dans `docs/superpowers/a11y-baseline-2026-12.md`.
   sommeil : 60 sur 100 »). `chartReadout` ajoute un
   `accessibilityChartDescriptor` (`SeriesChartDescriptor`, graphique audio)
   dont le résumé vient de `ChartSummary.text`, pur (période, minimum,
-  maximum, dernière valeur, sens) ; `ChartCard` nomme son graphique de son
-  titre ; les nuages de points des corrélations se lisent d'un bloc
-  (`ChartSummary.scatterLabel`).
+  maximum, dernière valeur, sens), et fait du graphique un conteneur nommé
+  de son titre et dont la valeur est ce résumé, ses marques gardant leur
+  propre libellé (`ChartAccessibilityUITests`) ; les nuages de points des
+  corrélations se lisent d'un bloc (`ChartSummary.scatterLabel`). Les
+  graphiques du Mac sans lecture (vue d'ensemble du plan, volume des
+  séances) s'en remettent pour l'instant au titre de leur carte.
 - **Réduire les animations.** Toute animation passe par
   `HCMotion.animation(_:reduceMotion:)` (nil quand le réglage est actif) ;
   les anneaux se dessinent d'emblée à leur valeur (`HCMotion.ringProgress`).

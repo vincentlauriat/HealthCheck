@@ -28,9 +28,6 @@ struct ChartCard<Content: View, Trailing: View>: View {
             SectionHeader(title, subtitle: subtitle, trailing: trailing)
             content()
                 .frame(height: height)
-                // Le graphique porte le nom de sa carte : VoiceOver annonce
-                // « Volume hebdomadaire » avant d'en parcourir les barres.
-                .accessibilityLabel(title)
         }
         .hcCard()
     }
@@ -241,6 +238,11 @@ extension View {
         modifier(ChartReadoutModifier(points: points, tint: tint, format: format, dateFormat: dateFormat))
             .accessibilityChartDescriptor(SeriesChartDescriptor(title: accessibilityTitle, points: points,
                                                                 format: format, dateFormat: dateFormat))
+            // Le graphique reste un conteneur (ses marques gardent leur
+            // libellé) mais porte lui-même son nom et le résumé de la série.
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(accessibilityTitle)
+            .accessibilityValue(ChartSummary.text(points: points, format: format, dateFormat: dateFormat))
     }
 
     /// Alias conservé pour les sites d'appel macOS.

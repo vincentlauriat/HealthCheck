@@ -171,3 +171,32 @@ Ratios computed with the WCAG 2.x formula, light mode, against the card fill
 Onboarding, wording, SF Symbols and icons, haptics, widgets, VoiceOver
 listened to by ear on every screen, landscape at accessibility sizes, the
 MapKit legal link hit region (system-provided), metric tint palette.
+
+## Outcome (2026-12-02)
+
+What shipped differs from the approach above on these points:
+
+- **Token values.** Measuring the hero card (tint at 14 % over the card)
+  and the inset block pushed the light values darker than first planned:
+  `good #1A6E43`, `caution #925300`, `alert #B5262B`, `brand #006B76`,
+  `secondaryText #606066`; increased-contrast and dark values are in
+  `HCColor` (`Theme.swift`). Each token is an `HCColor.Token` with four
+  values and an `HCColor.Variant` chooser.
+- **No `tertiaryText`.** A tertiary grey cannot reach 4.5:1 on the hero card
+  and still differ visibly from the secondary one; `.tertiary` uses became
+  `secondaryText`.
+- **Zone colours are tokens** (`HCColor.zones`, 3:1 on the card in all four
+  appearances), not only a label colour change.
+- **Ring text** reads "Score de sommeil : 60 sur 100" and
+  "Forme du jour : score en préparation, 35 % des données réunies".
+- **Charts.** `chartReadout` makes the chart a labelled container (title +
+  `ChartSummary` value) whose marks keep their own labels, plus the audio
+  graph. `ChartCard` itself adds no label (it would have relabelled a
+  non-chart content such as an empty-state text). Mac charts without a
+  readout (training plan overview, workouts volume) rely on their card
+  header for now — later wave.
+- **Zone rows** stay separate VoiceOver elements: combined, the audit
+  reported them as hit areas too small.
+- **Mac Increase Contrast** is wired (`bestMatch` over the high-contrast
+  appearance names) and unit-tested on the value side, but not yet seen at
+  runtime: a test cannot build a high-contrast `NSAppearance`.

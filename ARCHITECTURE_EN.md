@@ -768,9 +768,12 @@ audit in `docs/superpowers/a11y-baseline-2026-12.md`.
   `ProgressRing` take a required `label` ("Score de sommeil : 60 sur 100").
   `chartReadout` adds an `accessibilityChartDescriptor`
   (`SeriesChartDescriptor`, audio graph) whose summary comes from the pure
-  `ChartSummary.text` (period, minimum, maximum, latest value, trend);
-  `ChartCard` labels its chart with its title; correlation scatter plots
-  read as one element (`ChartSummary.scatterLabel`).
+  `ChartSummary.text` (period, minimum, maximum, latest value, trend), and
+  makes the chart a container labelled with its title and valued with that
+  summary, its marks keeping their own labels (`ChartAccessibilityUITests`);
+  correlation scatter plots read as one element
+  (`ChartSummary.scatterLabel`). Mac charts without a readout (plan
+  overview, workouts volume) rely on their card header for now.
 - **Reduce Motion.** Every animation goes through
   `HCMotion.animation(_:reduceMotion:)` (nil when the setting is on); rings
   draw at their value at once (`HCMotion.ringProgress`).
