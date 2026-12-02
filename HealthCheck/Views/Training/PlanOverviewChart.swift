@@ -19,7 +19,7 @@ struct PlanOverviewChart: View {
         case .build: return HCColor.brand
         case .recovery: return HCColor.brand.opacity(0.45)
         case .peak: return HCColor.Metric.indigo
-        case .taper: return HCColor.Metric.mint
+        case .taper: return HCColor.Metric.green
         case .raceWeek, .tuneUp: return HCColor.caution
         case .currentWeekClosing: return .secondary.opacity(0.3)
         }

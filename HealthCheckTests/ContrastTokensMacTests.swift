@@ -182,14 +182,35 @@ final class ContrastTokensMacTests: XCTestCase {
         }
     }
 
-    /// CIELAB (D65) d'une couleur sRGB `0xRRGGBB`, puis distance ΔE76.
-    private static func deltaE(_ a: UInt32, _ b: UInt32) -> Double {
-        func lab(_ hex: UInt32) -> (Double, Double, Double) {
-            func linear(_ c: UInt32) -> Double {
-                let v = Double(c & 0xFF) / 255
-                return v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4)
+    /// Les couleurs pleines du graphique du plan se lisent par la seule
+    /// légende : montée (marque), pic, affûtage et semaine de course doivent
+    /// rester à ΔE ≥ 20 l'une de l'autre. La menthe assombrie pour tenir 3:1
+    /// tombait à ΔE 15 de la marque.
+    func test_planPhases_stayApartFromEachOther() {
+        let roles: [(String, WeekRole)] = [("montée", .build), ("pic", .peak), ("affûtage", .taper), ("course", .raceWeek)]
+        for (appearanceName, name) in [("clair", NSAppearance.Name.aqua), ("sombre", .darkAqua)] {
+            for i in roles.indices {
+                for j in roles.indices where j > i {
+                    let distance = Self.deltaE(rgba(PlanOverviewChart.color(for: roles[i].1), name),
+                                               rgba(PlanOverviewChart.color(for: roles[j].1), name))
+                    XCTAssertGreaterThanOrEqual(distance, 20,
+                                                "\(roles[i].0) / \(roles[j].0) (\(appearanceName)) : ΔE \(String(format: "%.1f", distance))")
+                }
             }
-            let r = linear(hex >> 16), g = linear(hex >> 8), b = linear(hex)
+        }
+    }
+
+    private static func deltaE(_ a: UInt32, _ b: UInt32) -> Double {
+        deltaE(RGBA(hex: a), RGBA(hex: b))
+    }
+
+    /// CIELAB (D65) d'une couleur sRGB, puis distance ΔE76.
+    private static func deltaE(_ a: RGBA, _ b: RGBA) -> Double {
+        func lab(_ c: RGBA) -> (Double, Double, Double) {
+            func linear(_ v: Double) -> Double {
+                v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4)
+            }
+            let r = linear(c.red), g = linear(c.green), b = linear(c.blue)
             let x = (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047
             let y = 0.2126 * r + 0.7152 * g + 0.0722 * b
             let z = (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883
