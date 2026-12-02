@@ -772,8 +772,8 @@ audit in `docs/superpowers/a11y-baseline-2026-12.md`.
   makes the chart a container labelled with its title and valued with that
   summary, its marks keeping their own labels (`ChartAccessibilityUITests`);
   correlation scatter plots read as one element
-  (`ChartSummary.scatterLabel`). Mac charts without a readout (plan
-  overview, workouts volume) rely on their card header for now.
+  (`ChartSummary.scatterLabel`). The two Mac charts without a readout
+  got their summary in wave 2.
 - **Reduce Motion.** Every animation goes through
   `HCMotion.animation(_:reduceMotion:)` (nil when the setting is on); rings
   draw at their value at once (`HCMotion.ringProgress`).
@@ -841,6 +841,14 @@ Spec `docs/superpowers/specs/2026-12-02-hig-wave2-design.md`.
   manifests. `PrivacyManifestIOSTests` / `PrivacyManifestMacTests` read the
   manifest from the host app bundle. Never put one in `HealthCheckShared/`:
   both targets would then copy two files to the same path.
+- **Mac charts summarised.** The workouts volume chart uses the same
+  `chartHoverReadout` as iOS (weekly totals, read at mid-week, announced by
+  their Monday). The plan overview is one VoiceOver element labelled « Vue
+  d'ensemble du plan » whose value is the pure
+  `PlanOverviewChart.accessibilitySummary` — plan length, the planned series
+  through `ChartSummary`, then kilometres run against planned on the weeks
+  already started — with a `SeriesChartDescriptor` audio graph of the
+  planned kilometres (`PlanOverviewSummaryTests`).
 
 ## UI structure
 

@@ -64,8 +64,44 @@ struct PlanOverviewChart: View {
                 }
                 .chartForegroundStyleScale(domain: legend.map(\.label), range: legend.map(\.color))
                 .chartYAxisLabel("km / semaine")
+                // Un seul élément pour VoiceOver : le plan résumé, et le
+                // graphique audio des kilomètres prévus, plutôt que chaque
+                // barre, chaque point et chaque drapeau.
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Vue d'ensemble du plan")
+                .accessibilityValue(Self.accessibilitySummary(weeks: weeks, executedKm: executed,
+                                                              currentMonday: currentMonday,
+                                                              dateFormat: HCFormat.shortDate))
+                .accessibilityChartDescriptor(SeriesChartDescriptor(
+                    title: "Kilomètres prévus par semaine",
+                    points: weeks.map { HoverPoint(date: $0.monday, value: $0.targetKm) },
+                    format: Self.km, dateFormat: { "Sem. du " + HCFormat.shortDate($0) }))
             }
         }
+    }
+
+    private static func km(_ value: Double) -> String { "\(Int(value.rounded())) km" }
+
+    /// Ce que VoiceOver dit du graphique : la durée du plan, la série des
+    /// kilomètres prévus (`ChartSummary`), puis ce qui a été couru sur les
+    /// semaines commencées. Pur : la semaine en cours et le format de date
+    /// sont des paramètres.
+    static func accessibilitySummary(weeks: [PlannedWeek], executedKm: [Date: Double],
+                                     currentMonday: Date, dateFormat: (Date) -> String) -> String {
+        let count = weeks.count == 1 ? "1 semaine" : "\(weeks.count) semaines"
+        let planned = ChartSummary.text(points: weeks.map { HoverPoint(date: $0.monday, value: $0.targetKm) },
+                                        format: km, dateFormat: dateFormat)
+        let started = weeks.filter { $0.monday <= currentMonday }
+        let run: String
+        if started.isEmpty {
+            run = "Aucune semaine commencée."
+        } else {
+            let executed = started.reduce(0) { $0 + (executedKm[$1.monday] ?? 0) }
+            let target = started.reduce(0) { $0 + $1.targetKm }
+            let weeksText = started.count == 1 ? "la semaine commencée" : "les \(started.count) semaines commencées"
+            run = "Couru \(km(executed)) sur \(km(target)) prévus sur \(weeksText)."
+        }
+        return "Plan de \(count). \(planned) \(run)"
     }
 
     /// La légende ne montre que les rôles présents dans ce plan, dans

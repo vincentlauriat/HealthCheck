@@ -829,9 +829,8 @@ avant/après dans `docs/superpowers/a11y-baseline-2026-12.md`.
   maximum, dernière valeur, sens), et fait du graphique un conteneur nommé
   de son titre et dont la valeur est ce résumé, ses marques gardant leur
   propre libellé (`ChartAccessibilityUITests`) ; les nuages de points des
-  corrélations se lisent d'un bloc (`ChartSummary.scatterLabel`). Les
-  graphiques du Mac sans lecture (vue d'ensemble du plan, volume des
-  séances) s'en remettent pour l'instant au titre de leur carte.
+  corrélations se lisent d'un bloc (`ChartSummary.scatterLabel`). Les deux
+  graphiques du Mac sans lecture ont reçu leur résumé à la vague 2.
 - **Réduire les animations.** Toute animation passe par
   `HCMotion.animation(_:reduceMotion:)` (nil quand le réglage est actif) ;
   les anneaux se dessinent d'emblée à leur valeur (`HCMotion.ringProgress`).
@@ -905,6 +904,14 @@ Spec `docs/superpowers/specs/2026-12-02-hig-wave2-design.md`.
   dans le paquet de l'app hôte. Jamais de manifeste dans
   `HealthCheckShared/` : les deux cibles copieraient deux fichiers au même
   endroit.
+- **Graphiques Mac résumés.** Le graphique de volume des séances reprend le
+  `chartHoverReadout` d'iOS (totaux hebdomadaires, lus en milieu de semaine,
+  annoncés par leur lundi). La vue d'ensemble du plan est un seul élément
+  VoiceOver, « Vue d'ensemble du plan », dont la valeur vient de la fonction
+  pure `PlanOverviewChart.accessibilitySummary` — durée du plan, série des
+  kilomètres prévus via `ChartSummary`, puis kilomètres courus contre prévus
+  sur les semaines commencées — avec le graphique audio des kilomètres
+  prévus (`SeriesChartDescriptor`, `PlanOverviewSummaryTests`).
 
 ## Structure de l'interface
 
