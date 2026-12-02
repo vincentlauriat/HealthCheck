@@ -66,6 +66,13 @@ final class CompanionBodyAndCorrelationsTextTests: XCTestCase {
         XCTAssertTrue(text.contains("\u{2212}"), text)
     }
 
+    /// −0,04 kg arrondi à une décimale : ni « −0,0 » ni « +0,0 ».
+    func test_signedKg_roundedToZeroCarriesNoSign() {
+        XCTAssertFalse(BodyHeadline.signedKg(-0.04, precision: 1).hasPrefix("\u{2212}"))
+        XCTAssertFalse(BodyHeadline.signedKg(0.04, precision: 1).hasPrefix("+"))
+        XCTAssertTrue(BodyHeadline.signedKg(-0.06, precision: 1).hasPrefix("\u{2212}"))
+    }
+
     // MARK: - Corrélations : signe de r
 
     func test_signedR_usesTheTrueMinusSign() {
