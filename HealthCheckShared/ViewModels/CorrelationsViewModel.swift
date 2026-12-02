@@ -57,7 +57,7 @@ final class CorrelationsViewModel: ObservableObject {
                 lag: 1, expectation: .negative
             ),
             card(
-                question: "Mieux dormir améliore-t-il votre variabilité cardiaque (VFC) du lendemain ?",
+                question: "Mieux dormir améliore-t-il votre VFC du lendemain ?",
                 x: sleep, xLabel: "Sommeil (h)",
                 y: hrv, yLabel: "VFC J+1 (ms)",
                 lag: 1, expectation: .positive

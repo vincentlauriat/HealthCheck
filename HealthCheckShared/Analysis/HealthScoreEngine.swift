@@ -310,7 +310,8 @@ enum HealthScoreEngine {
     /// endroit où la formule est écrite deux fois, en code et en français.
     static let formulaExplanation = """
         Moyenne pondérée de quatre composantes — sommeil 35 %, FC repos 30 %, \
-        variabilité cardiaque 25 %, équilibre d'activité 10 % — chacune comparée \
+        variabilité de la fréquence cardiaque (VFC) 25 %, équilibre d'activité 10 % — \
+        chacune comparée \
         à votre normale des 30 derniers jours. L'équilibre d'activité regarde \
         l'énergie active **et** le nombre de pas, et retient celui des deux qui \
         place votre veille le plus près de son habitude : une grosse journée de \

@@ -791,7 +791,7 @@ Spec `docs/superpowers/specs/2026-12-02-hig-wave2-design.md`.
   `hrv` / `vo2Max`. `UIStringLintTests` (Mac) reads every string literal of
   `Companion/`, `HealthCheck/` and `HealthCheckShared/` (comments skipped,
   `\u{…}` escapes and interpolations removed) and rejects « VO2max »,
-  « VO₂ max », « HRV », the second-person-singular pronouns and a closed list
+  « VO₂ max », « HRV », « variabilité cardiaque », the second-person-singular pronouns and a closed list
   of sentence-initial singular imperatives. Plan labels cached on the iPhone
   before this change keep « VO2max » until the next plan refresh.
 - **First launch.** `CompanionApp.launch()` shows `CompanionOnboardingView`

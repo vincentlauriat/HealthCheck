@@ -169,6 +169,7 @@ private struct ChartReadoutModifier: ViewModifier {
             content
                 .chartXSelection(value: $selectedDate)
                 .onChange(of: selectedDate) { _, date in select(date) }
+                .sensoryFeedback(.selection, trigger: selected) { old, new in new != nil && new != old }
                 .chartOverlay { proxy in
                     GeometryReader { geo in
                         if let anchor = proxy.plotFrame {

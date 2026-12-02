@@ -171,3 +171,23 @@ tint: .blue))`, `IconBadge(tint: .cyan)` in `WithingsCard`, `.blue` in
 Widgets, Siri / App Shortcuts, Apple Watch, iPad layouts, localisation into
 other languages, a vector redraw of the icon, sleep phase and plan-phase
 chart colours.
+
+## Outcome (2026-12-02)
+
+What shipped differs from the approach above on these points:
+
+- **Twelve metric hues**, not eleven: gray (the Mac « Os » tile) joined the
+  tokens. Light values sit at about 3.3:1 on the worst surface; the
+  darkened orange (`#AB6400`) stays lighter and yellower than `caution`
+  (`#925300`).
+- **One HRV spelling more.** A correlation question read « votre
+  variabilité cardiaque (VFC) »; it now says « votre VFC », and the lint
+  test also rejects « variabilité cardiaque ».
+- **Mac Settings screenshots** are the two tabs rendered by
+  `SnapshotRunner`, not the live ⌘, window: launching the real app would
+  have run a Withings sync into the user's database.
+- **Not verified on hardware:** the dark and tinted icon on a home screen
+  (the simulator's icon style stays light) and the haptics (the simulator
+  has none).
+- **Onboarding UI test** first failed on a real bug (an identifier on the
+  whole screen masked the button's own), not on a deliberate mutation.

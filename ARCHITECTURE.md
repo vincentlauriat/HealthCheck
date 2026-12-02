@@ -848,7 +848,7 @@ Spec `docs/superpowers/specs/2026-12-02-hig-wave2-design.md`.
   `hrv` / `vo2Max`. `UIStringLintTests` (Mac) relit chaque littéral de
   chaîne de `Companion/`, `HealthCheck/` et `HealthCheckShared/`
   (commentaires ignorés, échappements `\u{…}` et interpolations retirés) et
-  refuse « VO2max », « VO₂ max », « HRV », les pronoms de la deuxième
+  refuse « VO2max », « VO₂ max », « HRV », « variabilité cardiaque », les pronoms de la deuxième
   personne du singulier et une liste fermée d'impératifs singuliers en tête
   de phrase. Les libellés de plan déjà en cache sur l'iPhone gardent
   « VO2max » jusqu'au prochain rafraîchissement du plan.

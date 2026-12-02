@@ -22,6 +22,10 @@ final class UIStringLintTests: XCTestCase {
          try! NSRegularExpression(pattern: #"VO2 ?max|VO₂ +max"#)),
         ("la variabilité cardiaque s'appelle VFC",
          try! NSRegularExpression(pattern: #"\bHRV\b"#)),
+        // Ni « variabilité cardiaque » : la forme longue est « variabilité de
+        // la fréquence cardiaque », la courte « VFC ».
+        ("la variabilité cardiaque s'appelle VFC",
+         try! NSRegularExpression(pattern: #"variabilité cardiaque"#, options: [.caseInsensitive])),
         // Pronoms et possessifs de la deuxième personne du singulier. Un mot
         // isolé : « tes » dans « Testez » ou « ta » dans « data » ne comptent
         // pas. Les échappements `\u{…}` sont retirés avant la lecture.
