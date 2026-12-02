@@ -11,9 +11,9 @@ struct WeightSankeyView: View {
         "poids": MetricStyle.weight.tint,
         "maigre": BodyView.leanColor,
         "graisse": BodyView.fatColor,
-        "muscle": .red,
-        "os": .gray,
-        "autres": .teal
+        "muscle": HCColor.Metric.red,
+        "os": HCColor.Metric.gray,
+        "autres": HCColor.Metric.teal
     ]
 
     private let barWidth: CGFloat = 14

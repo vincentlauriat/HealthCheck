@@ -165,8 +165,8 @@ private struct StrengthMeter: View {
 
     static func color(for r: Double) -> Color {
         switch abs(r) {
-        case 0.6...: return .purple
-        case 0.4..<0.6: return .blue
+        case 0.6...: return HCColor.Metric.purple
+        case 0.4..<0.6: return HCColor.Metric.blue
         case 0.2..<0.4: return HCColor.brand
         default: return HCColor.secondaryText
         }
