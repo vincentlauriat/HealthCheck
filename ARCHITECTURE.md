@@ -869,6 +869,13 @@ Spec `docs/superpowers/specs/2026-12-02-hig-wave2-design.md`.
   suit la demande de l'utilisateur au lieu d'accueillir chaque premier
   lancement. L'`Info.plist` du Mac déclare désormais
   `NSLocalNetworkUsageDescription` et `NSBonjourServices`.
+- **Apparences de l'icône.** L'`AppIcon` iOS a ses variantes sombre et
+  teintée (`appearances: luminosity dark / tinted`), dérivées de l'icône
+  claire 1024 par `Scripts/make-icon-variants.py` (Pillow) : le dessin blanc
+  est séparé par sa blancheur, puis rempli du dégradé rose-violet de l'icône
+  sur fond transparent (sombre) ou laissé blanc sur fond transparent
+  (teintée, iOS y applique la teinte). À relancer après toute modification
+  de `icon_1024.png`.
 
 ## Structure de l'interface
 

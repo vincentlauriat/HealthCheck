@@ -808,6 +808,12 @@ Spec `docs/superpowers/specs/2026-12-02-hig-wave2-design.md`.
   `beginPairing()`: the macOS local-network prompt follows the user's
   request instead of greeting every first launch. The Mac `Info.plist` now
   declares `NSLocalNetworkUsageDescription` and `NSBonjourServices`.
+- **App icon appearances.** The iOS `AppIcon` has dark and tinted
+  variants (`appearances: luminosity dark / tinted`), derived from the light
+  1024 by `Scripts/make-icon-variants.py` (Pillow): the white artwork is
+  separated by its whiteness, then filled with the icon's pink-to-violet
+  gradient over transparency (dark) or kept white over transparency (tinted,
+  iOS applies the tint). Regenerate after any change of `icon_1024.png`.
 
 ## UI structure
 
