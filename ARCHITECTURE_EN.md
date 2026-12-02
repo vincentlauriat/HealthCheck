@@ -794,6 +794,20 @@ Spec `docs/superpowers/specs/2026-12-02-hig-wave2-design.md`.
   « VO₂ max », « HRV », the second-person-singular pronouns and a closed list
   of sentence-initial singular imperatives. Plan labels cached on the iPhone
   before this change keep « VO2max » until the next plan refresh.
+- **First launch.** `CompanionApp.launch()` shows `CompanionOnboardingView`
+  (what the app does, which Health data it reads, where the data goes) in a
+  full-screen cover before any HealthKit call; « Continuer » runs `start()`:
+  authorization, local ingest, then background delivery, in that order. The
+  pure `CompanionOnboarding.shouldShow(completed:requestStatus:fixture:)`
+  hides it once continued (`@AppStorage("companion.onboardingCompleted")`)
+  and for users who already answered the system prompt
+  (`statusForAuthorizationRequest` → `.unnecessary`). DEBUG: the fixture
+  database skips it, `HC_FIXTURE_ONBOARDING=1` forces it
+  (`OnboardingUITests`). On the Mac the sync server listens at launch only
+  when an iPhone is paired (`startServerIfPaired()`), otherwise from
+  `beginPairing()`: the macOS local-network prompt follows the user's
+  request instead of greeting every first launch. The Mac `Info.plist` now
+  declares `NSLocalNetworkUsageDescription` and `NSBonjourServices`.
 
 ## UI structure
 

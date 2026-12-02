@@ -156,4 +156,30 @@ final class CompanionViewModelTests: XCTestCase {
         XCTAssertEqual(vm.syncGeneration, 1)
         XCTAssertNotNil(vm.lastSyncDate)
     }
+
+    /// L'invite d'accès au réseau local suit la première écoute : sans
+    /// iPhone appairé, le lancement n'écoute pas ; demander un appairage,
+    /// si.
+    func test_server_startsAtLaunchOnlyWhenPaired_orOnPairingRequest() throws {
+        let tempDir = URL(fileURLWithPath: NSTemporaryDirectory())
+            .appendingPathComponent("vm-server-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: tempDir) }
+        let defaults = UserDefaults(suiteName: "companion-vm-server-tests-\(UUID().uuidString)")!
+        let tokenStore = CompanionTokenStore(directory: tempDir)
+
+        let unpaired = CompanionViewModel(store: try HealthStore(path: ":memory:"), defaults: defaults,
+                                          tokenStore: tokenStore, routeStore: RouteStore(directory: tempDir))
+        unpaired.startServerIfPaired()
+        XCTAssertFalse(unpaired.isServerStarted, "aucun iPhone appairé : pas d'écoute au lancement")
+        unpaired.beginPairing()
+        XCTAssertTrue(unpaired.isServerStarted, "un appairage demandé doit ouvrir l'écoute")
+        unpaired.cancelPairing()
+
+        try tokenStore.save(token: "paired-token")
+        let paired = CompanionViewModel(store: try HealthStore(path: ":memory:"), defaults: defaults,
+                                        tokenStore: tokenStore, routeStore: RouteStore(directory: tempDir))
+        paired.startServerIfPaired()
+        XCTAssertTrue(paired.isServerStarted, "un iPhone appairé doit pouvoir envoyer dès le lancement")
+    }
 }

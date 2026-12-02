@@ -62,7 +62,22 @@ final class CompanionViewModel: ObservableObject {
         }
     }
 
+    /// Au lancement : le serveur n'écoute que pour un iPhone déjà appairé.
+    /// Sinon il attend `beginPairing()` — sa première écoute déclenche
+    /// l'invite d'accès au réseau local de macOS, qui arrive ainsi juste
+    /// après que l'utilisateur a demandé l'appairage, et non au premier
+    /// lancement d'une app qui n'en a peut-être jamais besoin.
+    func startServerIfPaired() {
+        guard isPaired else { return }
+        startServer()
+    }
+
+    /// Vrai une fois `startServer()` appelé, tant que l'écoute n'a pas
+    /// échoué.
+    var isServerStarted: Bool { server != nil }
+
     func beginPairing() {
+        startServer()
         pairingCode = pairing.openWindow()
     }
 

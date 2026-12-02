@@ -280,6 +280,12 @@ iPhone passe exclusivement par le réseau local (découverte Bonjour,
 `_healthcheck._tcp`) — jamais par Internet. Rien n'est committé : les
 identifiants et jetons vivent hors du dépôt.
 
+Au premier lancement, le compagnon iPhone explique ce qu'il lit dans Santé et
+où vont les données avant que iOS ne demande l'accès. Sur le Mac, le serveur
+de synchronisation n'écoute le réseau local qu'une fois un iPhone appairé, ou
+quand vous lancez un appairage : l'invite d'accès au réseau local de macOS
+n'apparaît donc qu'à ce moment-là.
+
 ## Licence
 
 Ce projet est distribué sous licence MIT — voir [LICENSE](LICENSE).

@@ -23,7 +23,7 @@ struct ContentView: View {
         }
         .frame(minWidth: HCLayout.windowMinWidth, minHeight: HCLayout.windowMinHeight)
         .task { withingsViewModel.autoSyncIfNeeded() }
-        .task { companionViewModel.startServer() }
+        .task { companionViewModel.startServerIfPaired() }
         .onChange(of: importViewModel.lastSummary?.recordsInserted) { _, _ in reloadAfterImport() }
         .onChange(of: withingsViewModel.syncGeneration) { _, _ in reloadAfterWithings() }
         .onChange(of: companionViewModel.syncGeneration) { _, _ in reloadAfterCompanion() }

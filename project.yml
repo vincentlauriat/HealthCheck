@@ -95,6 +95,8 @@ targets:
         SUFeedURL: https://raw.githubusercontent.com/vincentlauriat/HealthCheck/main/appcast.xml
         SUPublicEDKey: 3Ej5k2vC6CalsUx/FHSk5ATejzdSOqZCPi0A0VpiJ40=
         SUEnableInstallerLauncherService: true
+        NSLocalNetworkUsageDescription: "HealthCheck écoute sur votre réseau local pour recevoir les données de votre iPhone appairé, sans aucun cloud."
+        NSBonjourServices: ["_healthcheck._tcp"]
 
   HealthCheckTests:
     type: bundle.unit-test

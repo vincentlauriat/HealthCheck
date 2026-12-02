@@ -36,6 +36,13 @@ final class HealthKitReaderLive: DeltaReading {
         try await store.requestAuthorization(toShare: [], read: readTypes)
     }
 
+    /// La demande d'accès est-elle encore à faire ? `.unnecessary` une fois
+    /// que l'utilisateur a répondu à la feuille système, quelle que soit la
+    /// réponse ; `.unknown` si HealthKit ne sait pas le dire.
+    func authorizationRequestStatus() async -> HKAuthorizationRequestStatus {
+        (try? await store.statusForAuthorizationRequest(toShare: [], read: readTypes)) ?? .unknown
+    }
+
     private func sampleType(for typeIdentifier: String) -> HKSampleType {
         switch typeIdentifier {
         case "sleep": return HKCategoryType(.sleepAnalysis)

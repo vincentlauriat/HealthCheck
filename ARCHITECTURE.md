@@ -853,6 +853,22 @@ Spec `docs/superpowers/specs/2026-12-02-hig-wave2-design.md`.
   personne du singulier et une liste fermée d'impératifs singuliers en tête
   de phrase. Les libellés de plan déjà en cache sur l'iPhone gardent
   « VO2max » jusqu'au prochain rafraîchissement du plan.
+- **Premier lancement.** `CompanionApp.launch()` présente
+  `CompanionOnboardingView` (ce que fait l'app, les données Santé lues, où
+  vont les données) en plein écran avant tout appel à HealthKit ;
+  « Continuer » lance `start()` : autorisation, ingestion locale, puis
+  livraison en arrière-plan, dans cet ordre. La fonction pure
+  `CompanionOnboarding.shouldShow(completed:requestStatus:fixture:)` le
+  cache une fois passé (`@AppStorage("companion.onboardingCompleted")`) et
+  pour qui a déjà répondu à la demande système
+  (`statusForAuthorizationRequest` → `.unnecessary`). En DEBUG, la base de
+  capture l'écarte et `HC_FIXTURE_ONBOARDING=1` le force
+  (`OnboardingUITests`). Sur le Mac, le serveur de synchro n'écoute au
+  lancement que si un iPhone est appairé (`startServerIfPaired()`), sinon à
+  partir de `beginPairing()` : l'invite d'accès au réseau local de macOS
+  suit la demande de l'utilisateur au lieu d'accueillir chaque premier
+  lancement. L'`Info.plist` du Mac déclare désormais
+  `NSLocalNetworkUsageDescription` et `NSBonjourServices`.
 
 ## Structure de l'interface
 
