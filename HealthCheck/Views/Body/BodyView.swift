@@ -10,9 +10,9 @@ struct BodyView: View {
     @State private var showingGoalSheet = false
 
     /// Couleurs d'identité des deux compartiments, partagées par la barre,
-    /// les tuiles et les graphiques : la graisse est orange, le maigre cyan,
+    /// les tuiles et les graphiques : la graisse est magenta, le maigre cyan,
     /// partout. Ce sont des identités, pas des jugements.
-    static let fatColor = HCColor.Metric.orange
+    static let fatColor = HCColor.Metric.magenta
     static let leanColor = HCColor.Metric.cyan
 
     private let columns = [GridItem(.adaptive(minimum: 175, maximum: 260), spacing: HCSpacing.md)]
@@ -119,7 +119,7 @@ struct BodyView: View {
                              value: bone.formatted(.number.precision(.fractionLength(1))))
                 }
                 if let visceral = viewModel.latestVisceralFat {
-                    StatTile(style: MetricStyle(title: "Graisse viscérale", unit: "", systemImage: "exclamationmark.circle", tint: HCColor.Metric.orange),
+                    StatTile(style: MetricStyle(title: "Graisse viscérale", unit: "", systemImage: "exclamationmark.circle", tint: Self.fatColor),
                              value: visceral.formatted(.number.precision(.fractionLength(1))))
                 }
             }

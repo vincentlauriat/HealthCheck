@@ -169,6 +169,9 @@ enum HCColor {
         static let blueValues = Token(light: 0x0070EB, dark: 0x1E8EFF, lightHigh: 0x0059BA, darkHigh: 0x6CB5FF)
         static let brownValues = Token(light: 0x8B7251, dark: 0xAC8E68, lightHigh: 0x6E5A40, darkHigh: 0xC2AD91)
         static let grayValues = Token(light: 0x76767A, dark: 0x8F8F94, lightHigh: 0x5E5E61, darkHigh: 0xB0B0B3)
+        /// La graisse : un magenta, loin de l'ambre « vigilance », du rouge
+        /// d'alerte, du violet du poids et du cyan de la masse maigre.
+        static let magentaValues = Token(light: 0xC2189B, dark: 0xF25CD4, lightHigh: 0x9C1279, darkHigh: 0xFF94E6)
 
         static let orange = orangeValues.color
         static let mint = mintValues.color
@@ -182,12 +185,14 @@ enum HCColor {
         static let blue = blueValues.color
         static let brown = brownValues.color
         static let gray = grayValues.color
+        static let magenta = magentaValues.color
 
         /// Tous les jetons, nommés, pour les tests de contraste.
         static let all: [(name: String, token: Token)] = [
             ("orange", orangeValues), ("mint", mintValues), ("cyan", cyanValues), ("teal", tealValues),
             ("green", greenValues), ("red", redValues), ("pink", pinkValues), ("purple", purpleValues),
             ("indigo", indigoValues), ("blue", blueValues), ("brown", brownValues), ("gray", grayValues),
+            ("magenta", magentaValues),
         ]
     }
 

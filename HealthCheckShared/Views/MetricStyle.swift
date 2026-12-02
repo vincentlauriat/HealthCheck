@@ -17,7 +17,7 @@ struct MetricStyle {
     static let weight = MetricStyle(title: "Poids", unit: "kg", systemImage: "scalemass.fill", tint: HCColor.Metric.purple)
     static let vo2Max = MetricStyle(title: "VO₂max", unit: "ml/kg/min", systemImage: "lungs.fill", tint: HCColor.Metric.mint)
     static let sleep = MetricStyle(title: "Sommeil", unit: "h/nuit", systemImage: "moon.zzz.fill", tint: HCColor.Metric.indigo)
-    static let bodyFat = MetricStyle(title: "Masse grasse", unit: "kg", systemImage: "chart.pie.fill", tint: HCColor.Metric.orange)
+    static let bodyFat = MetricStyle(title: "Masse grasse", unit: "kg", systemImage: "chart.pie.fill", tint: HCColor.Metric.magenta)
     static let leanMass = MetricStyle(title: "Masse maigre", unit: "kg", systemImage: "figure.arms.open", tint: HCColor.Metric.cyan)
     static let bmi = MetricStyle(title: "IMC", unit: "", systemImage: "gauge.with.needle", tint: HCColor.Metric.brown)
     static let acuteLoad = MetricStyle(title: "Charge aiguë (7 j)", unit: "km", systemImage: "bolt.heart.fill", tint: HCColor.Metric.orange)

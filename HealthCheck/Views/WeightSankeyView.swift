@@ -7,9 +7,10 @@ struct WeightSankeyView: View {
     let sankey: WeightSankey
 
     private static let colors: [String: Color] = [
-        "poids": .purple,
-        "maigre": .cyan,
-        "graisse": .orange,
+        // Mêmes identités que les tuiles et les courbes de l'écran Corps.
+        "poids": MetricStyle.weight.tint,
+        "maigre": BodyView.leanColor,
+        "graisse": BodyView.fatColor,
         "muscle": .red,
         "os": .gray,
         "autres": .teal

@@ -58,8 +58,8 @@ struct BodyContent: View {
     @Environment(\.isWideLayout) private var isWide
 
     /// Couleurs d'identité des deux compartiments, comme sur le Mac
-    /// (`BodyView`) : la graisse orange, le maigre cyan. Pas des jugements.
-    static let fatColor = HCColor.Metric.orange
+    /// (`BodyView`) : la graisse magenta (loin de l'ambre « vigilance »), le maigre cyan. Pas des jugements.
+    static let fatColor = HCColor.Metric.magenta
     static let leanColor = HCColor.Metric.cyan
 
     /// La période affichée : celle de l'historique chargé, trois mois avant
