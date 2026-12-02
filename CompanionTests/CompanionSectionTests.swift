@@ -206,4 +206,19 @@ final class CompanionSectionTests: XCTestCase {
         XCTAssertEqual(section, .trends)
         XCTAssertEqual(CompanionNavigation.homePath(section: section), [.trends])
     }
+
+    // MARK: - Liens des widgets
+
+    func test_deepLink_roundTripsEverySection() {
+        for section in CompanionSection.allCases {
+            XCTAssertEqual(CompanionSection(deepLink: CompanionSection.deepLink(section)), section)
+        }
+        XCTAssertEqual(CompanionSection.deepLink(.sleep).absoluteString, "healthcheck://section/sleep")
+    }
+
+    func test_deepLink_rejectsOtherSchemesAndUnknownSections() {
+        XCTAssertNil(CompanionSection(deepLink: URL(string: "https://section/sleep")!))
+        XCTAssertNil(CompanionSection(deepLink: URL(string: "healthcheck://section/nope")!))
+        XCTAssertNil(CompanionSection(deepLink: URL(string: "healthcheck://other/sleep")!))
+    }
 }
