@@ -67,17 +67,10 @@ struct BodyView: View {
 
     // MARK: - La phrase de l'écran
 
-    /// « 87,4 kg, poids stable : −0,8 kg sur 30 jours. »
+    /// « 87,8 kg, poids en hausse : +0,13 kg par semaine. » (`BodyHeadline`)
     private func headline(_ latest: BodySnapshot) -> String {
-        let weight = latest.weight.formatted(.number.precision(.fractionLength(1))) + " kg"
-        let trend = viewModel.weightTrend.map { Self.trendLabel($0.direction).lowercased() }
-        let delta = viewModel.weightDelta30d.map { Self.signedKg($0) + " sur 30 jours" }
-        switch (trend, delta) {
-        case let (trend?, delta?): return "\(weight), \(trend) : \(delta)."
-        case let (trend?, nil): return "\(weight), \(trend)."
-        case let (nil, delta?): return "\(weight) : \(delta)."
-        case (nil, nil): return "\(weight) à la dernière pesée."
-        }
+        BodyHeadline.text(weightKg: latest.weight, trend: viewModel.weightTrend,
+                          delta30dKg: viewModel.weightDelta30d)
     }
 
     /// Sans objectif il n'y a rien à juger : la teinte reste celle de l'app.
