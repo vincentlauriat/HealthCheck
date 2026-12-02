@@ -822,6 +822,14 @@ Spec `docs/superpowers/specs/2026-12-02-hig-wave2-design.md`.
   `SUEnableAutomaticChecks`) and « Rechercher maintenant… » — Release only;
   Debug builds have no Sparkle and say so. `SnapshotRunner` captures both
   tabs (`HC_SNAPSHOT_ONLY=settings-sources,settings-updates`).
+- **Haptics (iOS).** Few and meaningful: `.sensoryFeedback(.selection)` on
+  the two segmented period pickers (Tendances, Corps) and on the
+  press-and-hold chart readout each time it snaps to a new point (not when
+  the finger lifts); success / error after a sync or a pairing, from
+  `CompanionViewModel.lastOutcome` (an `id` per outcome, so two failures in a
+  row both vibrate; a partial sync is a failure,
+  `CompanionViewModel.succeeded(_:)`). The system silences them when system
+  haptics are off.
 
 ## UI structure
 

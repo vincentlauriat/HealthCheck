@@ -128,6 +128,9 @@ struct TrendsContent: View {
         }
         .pickerStyle(.segmented)
         .labelsHidden()
+        // Un changement de période redessine tout l'écran : un cran léger le
+        // confirme. Le système le tait si les vibrations sont coupées.
+        .sensoryFeedback(.selection, trigger: period)
     }
 
     /// Affichée seulement quand les données commencent après la période

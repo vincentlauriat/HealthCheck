@@ -884,6 +884,14 @@ Spec `docs/superpowers/specs/2026-12-02-hig-wave2-design.md`.
   `SUEnableAutomaticChecks`) et « Rechercher maintenant… » — en Release
   seulement ; un build Debug n'a pas Sparkle et le dit. `SnapshotRunner`
   capture les deux onglets (`HC_SNAPSHOT_ONLY=settings-sources,settings-updates`).
+- **Retours haptiques (iOS).** Rares et porteurs de sens :
+  `.sensoryFeedback(.selection)` sur les deux sélecteurs de période
+  (Tendances, Corps) et sur la lecture d'un graphique à l'appui maintenu,
+  à chaque nouveau point (pas quand le doigt se lève) ; succès / échec après
+  un envoi ou un appairage, d'après `CompanionViewModel.lastOutcome` (un `id`
+  par issue : deux échecs de suite vibrent deux fois ; un envoi partiel est
+  un échec, `CompanionViewModel.succeeded(_:)`). Le système les tait quand
+  les vibrations système sont coupées.
 
 ## Structure de l'interface
 

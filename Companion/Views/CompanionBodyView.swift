@@ -340,6 +340,9 @@ struct BodyContent: View {
         }
         .pickerStyle(.segmented)
         .labelsHidden()
+        // Un changement de période redessine tout l'écran : un cran léger le
+        // confirme. Le système le tait si les vibrations sont coupées.
+        .sensoryFeedback(.selection, trigger: period)
     }
 
     // MARK: - Libellés (ceux du Mac, `BodyView`, qui est propre au Mac)

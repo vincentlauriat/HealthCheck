@@ -230,6 +230,43 @@ final class CompanionViewModelTests: XCTestCase {
         XCTAssertTrue(vm.errorMessage?.localizedCaseInsensitiveContains("refusé") ?? false)
     }
 
+    // MARK: - Retour haptique (issue d'un envoi, d'un appairage)
+
+    func test_outcome_completeSync_isASuccess() async {
+        engine.report = SyncReport(pushedSamples: 12, insertedRows: 10, failedTypes: [], needsPairing: false)
+        await vm.syncNow()
+        XCTAssertEqual(vm.lastOutcome?.succeeded, true)
+    }
+
+    /// Un envoi partiel laisse des types à relivrer : c'est un échec pour
+    /// l'utilisateur, même si des échantillons sont partis.
+    func test_outcome_partialSync_isAFailure() async {
+        engine.report = SyncReport(pushedSamples: 10, insertedRows: 8, failedTypes: ["sleep"], needsPairing: false)
+        await vm.syncNow()
+        XCTAssertEqual(vm.lastOutcome?.succeeded, false)
+    }
+
+    func test_outcome_syncNeedingPairing_isAFailure() async {
+        engine.report = SyncReport(pushedSamples: 0, insertedRows: 0, failedTypes: ["steps"], needsPairing: true)
+        await vm.syncNow()
+        XCTAssertEqual(vm.lastOutcome?.succeeded, false)
+    }
+
+    func test_outcome_pairing_successThenTwoFailures_signalsEachOne() async {
+        pairer.shouldSucceed = true
+        await vm.submitPairingCode("123456")
+        XCTAssertEqual(vm.lastOutcome?.succeeded, true)
+        let first = vm.lastOutcome
+
+        pairer.shouldSucceed = false
+        await vm.submitPairingCode("000000")
+        let failure = vm.lastOutcome
+        await vm.submitPairingCode("000000")
+        XCTAssertEqual(failure?.succeeded, false)
+        XCTAssertNotEqual(failure, first)
+        XCTAssertNotEqual(vm.lastOutcome, failure, "deux échecs de suite doivent vibrer deux fois")
+    }
+
     // MARK: - unpair
 
     func test_unpair_clearsToken_andFlipsPairedToFalse() async {
