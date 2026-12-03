@@ -870,6 +870,36 @@ Spec `docs/superpowers/specs/2026-12-02-hig-wave2-design.md`.
   Sankey, the correlation meter and the store-error icon use tested tokens:
   no chart draws with a raw system colour.
 
+### Widgets and Siri (HIG wave 3, part 3)
+
+- **Snapshot, not store.** After each Home computation the app builds a
+  `WidgetSnapshot` (readiness, last night, weight + `BodyHeadline`, last sync,
+  generated-at; `WidgetSnapshotBuilder`) and writes it as JSON into the App
+  Group `group.fr.vincentlauriat.healthcheck` (`WidgetSnapshotStore`), then
+  reloads the timelines. A failed computation publishes nothing, so the last
+  good snapshot stays. A successful sync patches `lastSync` in place.
+  The extension never opens SQLite: the store is ~1.7 GB, a widget has
+  ~30 MB, and GRDB is not linked into it.
+- **`HealthCheckWidgets` extension** (iOS 17): Forme (small, Lock Screen
+  circular), Nuit (small), Aujourd'hui (medium, with « Synchroniser »),
+  Forme et nuit (Lock Screen rectangular). Sources: `Widgets/`,
+  `WidgetShared/` (snapshot, texts, timeline, views, `SyncNowIntent`) and four
+  design files from `HealthCheckShared` (`LoadAlert` lives in its own file for
+  this). Every value carries its day (`WidgetText.dayLabel`: « aujourd'hui »,
+  « hier », or the date); timelines reload at the next midnight.
+- **Deep links** `healthcheck://section/<section>` (`CompanionSection.deepLink`,
+  `.onOpenURL` in the root view; the settings sheet closes).
+- **Sync button** — `SyncNowIntent: AppIntent, LiveActivityIntent`, compiled in
+  both targets so the system runs it in the app's process, where
+  `SyncIntentBridge.handler` (set in `CompanionApp.init`) calls `syncNow()`.
+  Reports differ on whether this holds once the app was quit: to verify on a
+  device; fallback (open the app, then sync) only if it fails there.
+- **Siri / Shortcuts** — `ReadinessQuestionIntent`, `NightQuestionIntent`,
+  `WeightQuestionIntent` read the snapshot and answer with
+  `WidgetText.siri*` without opening the app; `HealthCheckShortcuts` declares the
+  French phrases. `INAlternativeAppNames` adds « HealthCheck » (display name
+  is « HealthCheck Companion »).
+
 ## UI structure
 
 `NavigationSplitView` with 9 sections (Accueil, Sommeil, Effort,
