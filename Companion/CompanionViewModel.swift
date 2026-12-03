@@ -1,4 +1,5 @@
 import Foundation
+import WidgetKit
 
 protocol Syncing {
     func syncAll() async -> SyncReport
@@ -49,6 +50,11 @@ final class CompanionViewModel: ObservableObject {
     }
 
     private static let lastSyncKey = "companionLastSyncDate"
+
+    /// Date du dernier envoi réussi, lue sans view model (résumé des widgets).
+    nonisolated static func storedLastSyncDate() -> Date? {
+        UserDefaults.standard.object(forKey: "companionLastSyncDate") as? Date
+    }
     private static let trainingPlanCacheKey = "companionTrainingPlanCache"
     private static let completedTrainingSessionIDsKey = "companionCompletedTrainingSessionIDs"
 
@@ -58,9 +64,22 @@ final class CompanionViewModel: ObservableObject {
     private let tokenStore: KeychainTokenStore
     private let anchors: AnchorStore
     private let defaults: UserDefaults
+    /// Prévenu après chaque envoi réussi : la date de synchro du widget.
+    private let onSynced: (Date) -> Void
+
+    /// Reporte la date dans le résumé déjà déposé, sans attendre le prochain calcul.
+    nonisolated static func defaultOnSynced(_ date: Date) {
+        let store = WidgetSnapshotStore.shared
+        guard var snapshot = store.read() else { return }
+        snapshot.lastSync = date
+        try? store.write(snapshot)
+        WidgetCenter.shared.reloadAllTimelines()
+    }
 
     init(engine: Syncing, pairer: Pairing, tokenStore: KeychainTokenStore, anchors: AnchorStore,
-         planFetcher: TrainingPlanFetching, defaults: UserDefaults = .standard) {
+         planFetcher: TrainingPlanFetching, defaults: UserDefaults = .standard,
+         onSynced: @escaping (Date) -> Void = CompanionViewModel.defaultOnSynced) {
+        self.onSynced = onSynced
         self.engine = engine
         self.pairer = pairer
         self.planFetcher = planFetcher
@@ -167,8 +186,11 @@ final class CompanionViewModel: ObservableObject {
         }
     }
 
-    func syncNow() async {
-        guard !isSyncing else { return }
+    /// Vrai seulement quand tout est parti (même règle que le tampon de
+    /// date) : le bouton du widget s'en sert pour ne pas annoncer un faux succès.
+    @discardableResult
+    func syncNow() async -> Bool {
+        guard !isSyncing else { return false }
         isSyncing = true
         errorMessage = nil
         let report = await engine.syncAll()
@@ -177,16 +199,17 @@ final class CompanionViewModel: ObservableObject {
 
         if report.needsPairing {
             errorMessage = "Le Mac ne reconnaît pas encore cet iPhone. Ouvrez HealthCheck sur le Mac, puis réessayez ou utilisez Oublier ce Mac pour refaire l'appairage."
-            return
+            return false
         }
         guard !report.failedTypes.isEmpty else {
             // Succès complet : tous les types ont réussi (y compris le cas
             // trivial d'un delta vide).
             lastSyncDate = Date()
             defaults.set(lastSyncDate, forKey: Self.lastSyncKey)
+            if let lastSyncDate { onSynced(lastSyncDate) }
             lastReportSummary = "\(report.pushedSamples) échantillons envoyés, \(report.insertedRows) nouveaux"
             await refreshTrainingPlan()
-            return
+            return true
         }
         if report.pushedSamples == 0 {
             // Échec complet : Mac injoignable (réseau) vs Mac joignable mais
@@ -195,13 +218,14 @@ final class CompanionViewModel: ObservableObject {
             errorMessage = report.hadServerError
                 ? "Le Mac a refusé l'envoi (erreur serveur). Nouvel essai à la prochaine synchronisation."
                 : "Mac injoignable — vos données attendent, rien n'est perdu. Vos conseils, eux, sont calculés sur l'iPhone et restent à jour."
-            return
+            return false
         }
         // Échec partiel : certains types ont réussi, d'autres non. Pas de
         // tampon « synchro propre » tant que tout n'est pas passé — l'ancre
         // des types en échec n'a pas avancé, ils seront relivrés.
         lastReportSummary = "\(report.pushedSamples) échantillons envoyés, \(report.insertedRows) nouveaux — \(report.failedTypes.count) type(s) en échec, nouvel essai à la prochaine synchronisation"
         errorMessage = "Envoi partiel : certaines données n'ont pas pu être transmises au Mac. Nouvel essai au prochain envoi."
+        return false
     }
 
     private static func decodeTrainingPlan(from data: Data) -> TrainingPlanResponse? {

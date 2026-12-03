@@ -127,12 +127,14 @@ targets:
           - "**/*.entitlements"
           - "Info.plist"
           - "**/.omc/**"
+      - path: WidgetShared
       - path: HealthCheckShared
         excludes:
           - "**/.omc/**"
     dependencies:
       - package: GRDB
         product: GRDB
+      - target: HealthCheckWidgets
     settings:
       base:
         PRODUCT_NAME: HealthCheckCompanion
@@ -155,9 +157,52 @@ targets:
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        INAlternativeAppNames:
+          - INAlternativeAppName: HealthCheck
+        CFBundleURLTypes:
+          - CFBundleURLName: fr.vincentlauriat.healthcheck.companion
+            CFBundleURLSchemes: [healthcheck]
         NSHealthShareUsageDescription: "HealthCheck Companion lit vos données Santé (activité, cœur, sommeil, séances) pour les synchroniser vers HealthCheck sur votre Mac, via votre réseau local uniquement."
         NSLocalNetworkUsageDescription: "HealthCheck Companion recherche votre Mac sur le réseau local pour lui envoyer vos données de santé, sans aucun cloud."
         NSBonjourServices: ["_healthcheck._tcp"]
+
+  # Widgets de l'iPhone : ne lisent que le résumé déposé par l'app dans
+  # l'App Group. Ni GRDB ni la base ; seuls les jetons de couleur partagés.
+  HealthCheckWidgets:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: Widgets
+        excludes:
+          - "**/*.entitlements"
+          - "Info.plist"
+      - path: WidgetShared
+      - path: HealthCheckShared/Design/Theme.swift
+      - path: HealthCheckShared/Design/SleepPhaseStyle.swift
+      - path: HealthCheckShared/Analysis/LoadAlert.swift
+      - path: HealthCheckShared/Design/HCDynamicType.swift
+    settings:
+      base:
+        PRODUCT_NAME: HealthCheckWidgets
+        PRODUCT_BUNDLE_IDENTIFIER: fr.vincentlauriat.healthcheck.companion.widgets
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "5.9"
+        TARGETED_DEVICE_FAMILY: "1"
+        DEVELOPMENT_TEAM: KFLACS69T9
+        CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_ENTITLEMENTS: Widgets/Widgets.entitlements
+        APPLICATION_EXTENSION_API_ONLY: YES
+    info:
+      path: Widgets/Info.plist
+      properties:
+        CFBundleDisplayName: HealthCheck
+        CFBundleDevelopmentRegion: fr
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
 
   HealthCheckCompanionTests:
     type: bundle.unit-test

@@ -45,4 +45,19 @@ final class NavigationUITests: CompanionUITestCase {
         app.buttons["Fermer"].tap()
         XCTAssertTrue(app.navigationBars["Accueil"].waitForExistence(timeout: 10))
     }
+
+    /// Un widget touché ouvre sa section, même réglages ouverts.
+    func testWidgetLinkOpensItsSection() {
+        launch(section: "home")
+        waitFor(app.staticTexts["Forme du jour"], "L'Accueil n'a pas chargé.")
+        app.navigationBars["Accueil"].buttons["Réglages"].tap()
+        waitFor(app.navigationBars["Réglages"], "La feuille des réglages ne s'est pas ouverte.", timeout: 10)
+
+        app.open(URL(string: "healthcheck://section/body")!)
+        waitFor(app.descendants(matching: .any)["screen.header.body"].firstMatch,
+                "Le lien du widget n'a pas ouvert Corps.", timeout: 15)
+        XCTAssertTrue(tabBar.buttons["Corps"].isSelected)
+        XCTAssertFalse(app.navigationBars["Réglages"].exists)
+        snapshot("widget-link-body")
+    }
 }

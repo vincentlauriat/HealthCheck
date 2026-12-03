@@ -102,6 +102,17 @@ sommeil, entraînement, séances avec trace GPS, tendances, corrélations
 et corps (poids et masse grasse lus dans Santé, jamais envoyés au Mac). Voir
 [docs/companion-setup.md](docs/companion-setup.md).
 
+**Widgets et Siri (iPhone)** : sur l'écran d'accueil, un widget Forme (score
+du jour), un widget Nuit (durée, score, phases) et un widget Aujourd'hui
+(forme, nuit, poids et bouton « Synchroniser » vers le Mac) ; sur l'écran
+verrouillé, une jauge de forme et un bandeau forme + nuit. Toucher un widget
+ouvre sa section. Siri répond sans ouvrir l'app à « Quel est mon score de
+forme dans HealthCheck ? », « Comment était ma nuit dans HealthCheck ? » et
+« Où en est mon poids dans HealthCheck ? ». Un chiffre ancien porte toujours
+sa date. Les widgets lisent un petit résumé déposé par l'app, jamais la base.
+*Restent à vérifier sur appareil : la phrase Siri et le bouton
+« Synchroniser » app fermée.*
+
 L'app iOS reprend le système de design du Mac (« Cockpit » : en-têtes en
 petites capitales, cartes, anneaux, pastilles d'état, mêmes couleurs, avec
 leurs variantes sombres), partagé dans `HealthCheckShared/Design/`. Il est
@@ -247,8 +258,10 @@ HealthCheck/
 │   └── Design/          # Système de design commun : thème, composants (tuiles, anneaux, cartes de graphique)
 ├── HealthCheckTests/    # 363 tests (moteurs + store + mapping + synchro compagnon + entraînement)
 ├── Companion/            # App iOS (HealthKit, synchro, appairage, UI)
+├── Widgets/              # Extension widgets iPhone (WidgetKit)
+├── WidgetShared/         # Partagé app iOS / widgets : résumé, textes, vues, action Synchroniser
 ├── CompanionUITests/     # tests d'interface XCUITest (scheme HealthCheckCompanionUITests)
-├── CompanionTests/       # 206 tests (mapping HealthKit, ancres, synchro, stockage local, view models, mise en page, navigation)
+├── CompanionTests/       # 262 tests (mapping HealthKit, ancres, synchro, stockage local, view models, mise en page, navigation)
 ├── Scripts/release.sh   # Release signée + notarisée
 ├── docs/                # Guides + specs de conception
 └── project.yml          # Source de vérité XcodeGen (le .xcodeproj est généré)

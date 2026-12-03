@@ -935,6 +935,41 @@ Spec `docs/superpowers/specs/2026-12-02-hig-wave2-design.md`.
   poids, la jauge de corrélation et l'icône d'erreur de la base passent par
   des jetons testés : aucun graphique ne dessine avec une couleur système brute.
 
+### Widgets et Siri (vague HIG 3, partie 3)
+
+- **Un résumé, pas la base.** Après chaque calcul de l'Accueil, l'app
+  construit un `WidgetSnapshot` (forme, dernière nuit, poids + `BodyHeadline`,
+  dernière synchro, date du calcul ; `WidgetSnapshotBuilder`), l'écrit en JSON
+  dans l'App Group `group.fr.vincentlauriat.healthcheck` (`WidgetSnapshotStore`)
+  puis recharge les widgets. Un calcul en échec ne publie rien : le dernier
+  bon résumé reste. Une synchro réussie met `lastSync` à jour sur place.
+  L'extension n'ouvre jamais SQLite : la base pèse ~1,7 Go, un widget dispose
+  de ~30 Mo, et GRDB n'y est pas lié.
+- **Extension `HealthCheckWidgets`** (iOS 17) : Forme (petit, jauge de l'écran
+  verrouillé), Nuit (petit), Aujourd'hui (moyen, avec « Synchroniser »), Forme
+  et nuit (bandeau de l'écran verrouillé). Sources : `Widgets/`,
+  `WidgetShared/` (résumé, textes, chronologie, vues, `SyncNowIntent`) et
+  quatre fichiers de design de `HealthCheckShared` (`LoadAlert` a son propre
+  fichier pour cela). Chaque valeur porte son jour (`WidgetText.dayLabel` :
+  « aujourd'hui », « hier » ou la date ; la jauge de l'écran verrouillé ne
+  montre que le score du jour) ; chaque chronologie porte une seconde entrée
+  à minuit.
+- **Liens** `healthcheck://section/<section>` (`CompanionSection.deepLink`,
+  `.onOpenURL` dans la vue racine ; la feuille des réglages se ferme).
+- **Bouton de synchro** — `SyncNowIntent: AppIntent, LiveActivityIntent`,
+  compilé dans les deux cibles pour que le système l'exécute dans le
+  processus de l'app, où `SyncIntentBridge.handler` (posé dans
+  `CompanionApp.init`) appelle `syncNow()`. Les retours divergent sur le cas
+  de l'app quittée : à vérifier sur l'appareil ; repli (ouvrir l'app puis
+  synchroniser) seulement en cas d'échec. Hors de l'app, ou si l'envoi n'a
+  pas entièrement réussi, l'action lève `SyncIntentError` (lue par Siri),
+  jamais un succès silencieux.
+- **Siri / Raccourcis** — `ReadinessQuestionIntent`, `NightQuestionIntent`,
+  `WeightQuestionIntent` lisent le résumé et répondent par `WidgetText.siri*`
+  sans ouvrir l'app ; `HealthCheckShortcuts` déclare les phrases.
+  `INAlternativeAppNames` ajoute « HealthCheck » (nom affiché :
+  « HealthCheck Companion »).
+
 ## Structure de l'interface
 
 `NavigationSplitView` à 9 sections (Accueil, Sommeil, Effort, Séances,

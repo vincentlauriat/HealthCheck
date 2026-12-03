@@ -279,6 +279,41 @@ final class CompanionAdvisorViewModelTests: XCTestCase {
             recentDays: [DaySummary(day: Date(timeIntervalSinceReferenceDate: 0), summary: empty)])
     }
 
+    /// Chaque calcul réussi dépose le résumé des widgets, daté du calcul.
+    func test_refresh_publishesWidgetSnapshot() async throws {
+        let store = try HealthStore(path: ":memory:")
+        let now = Date(timeIntervalSinceReferenceDate: 800_000_000)
+        let result = wellness(readiness: 70)
+        var published: [WidgetSnapshot] = []
+        let viewModel = CompanionAdvisorViewModel(
+            store: store, resolver: SourcePriorityResolver(priority: ["Watch"]), now: { now },
+            compute: { _, _, _, _ in result },
+            publishWidget: { published.append($0) }, lastSync: { nil })
+
+        await viewModel.refresh()
+
+        XCTAssertEqual(published.count, 1)
+        XCTAssertEqual(published.first?.generatedAt, now)
+        XCTAssertEqual(published.first?.readiness?.score, 70)
+    }
+
+    /// Base illisible : le widget garde le dernier résumé correct plutôt
+    /// qu'un résumé vide qui effacerait les chiffres de l'écran d'accueil.
+    func test_refreshFailure_keepsPreviousWidgetSnapshot() async throws {
+        struct Unavailable: Error {}
+        let store = try HealthStore(path: ":memory:")
+        var published: [WidgetSnapshot] = []
+        let viewModel = CompanionAdvisorViewModel(
+            store: store, resolver: SourcePriorityResolver(priority: ["Watch"]),
+            compute: { _, _, _, _ in throw Unavailable() },
+            publishWidget: { published.append($0) }, lastSync: { nil })
+
+        await viewModel.refresh()
+
+        XCTAssertTrue(viewModel.storeUnavailable)
+        XCTAssertTrue(published.isEmpty)
+    }
+
     /// `hasLoaded` ne doit pas passer à `true` avant la fin du calcul : la vue
     /// en déduirait « Pas encore assez de données » (état chargé + trois
     /// valeurs encore nulles) pendant toute la lecture — soit précisément les

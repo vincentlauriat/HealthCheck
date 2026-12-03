@@ -117,6 +117,30 @@ final class CompanionViewModelTests: XCTestCase {
         XCTAssertEqual(vm.lastReportSummary, "12 échantillons envoyés, 10 nouveaux")
     }
 
+    /// Une synchro réussie met à jour la date du widget ; une synchro ratée non.
+    func test_syncNow_success_reportsTheSyncDateToTheWidget() async {
+        var reported: [Date] = []
+        vm = CompanionViewModel(engine: engine, pairer: pairer, tokenStore: tokenStore, anchors: anchors,
+                                planFetcher: planFetcher, defaults: defaults, onSynced: { reported.append($0) })
+        engine.report = SyncReport(pushedSamples: 0, insertedRows: 0, failedTypes: ["x"], needsPairing: false)
+        await vm.syncNow()
+        XCTAssertTrue(reported.isEmpty)
+
+        engine.report = SyncReport(pushedSamples: 12, insertedRows: 10, failedTypes: [], needsPairing: false)
+        await vm.syncNow()
+        XCTAssertEqual(reported, [vm.lastSyncDate!])
+    }
+
+    /// Le bouton du widget sait si l'envoi a réussi.
+    func test_syncNow_reportsSuccess() async {
+        engine.report = SyncReport(pushedSamples: 0, insertedRows: 0, failedTypes: ["x"], needsPairing: false)
+        let failed = await vm.syncNow()
+        XCTAssertFalse(failed)
+        engine.report = SyncReport(pushedSamples: 1, insertedRows: 1, failedTypes: [], needsPairing: false)
+        let succeeded = await vm.syncNow()
+        XCTAssertTrue(succeeded)
+    }
+
     func test_initialization_whenAlreadyPaired_restoresCachedTrainingPlan_withoutFetching() async throws {
         try tokenStore.save(token: "tok")
         await vm.refreshTrainingPlan()

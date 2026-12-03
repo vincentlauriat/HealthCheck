@@ -56,8 +56,13 @@ struct CompanionApp: App {
         self.reader = reader
         self.client = client
         self.engine = engine
-        _viewModel = StateObject(wrappedValue: CompanionViewModel(
-            engine: engine, pairer: client, tokenStore: tokenStore, anchors: anchors, planFetcher: client))
+        let viewModel = CompanionViewModel(
+            engine: engine, pairer: client, tokenStore: tokenStore, anchors: anchors, planFetcher: client)
+        _viewModel = StateObject(wrappedValue: viewModel)
+        // Le bouton « Synchroniser » du widget : même envoi que l'écran
+        // Réglages. Posé ici et non dans `start()` : l'action peut réveiller
+        // l'app en arrière-plan, sans scène ni écran.
+        SyncIntentBridge.handler = { await viewModel.syncNow() }
         _advisorViewModel = StateObject(wrappedValue: CompanionAdvisorViewModel(
             store: advisorStore, resolver: SourcePriorityResolver(priority: ["Watch", "iPhone"])))
         _activityViewModel = StateObject(wrappedValue: ActivityViewModel(

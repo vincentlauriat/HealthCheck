@@ -49,6 +49,18 @@ enum CompanionSection: String, CaseIterable, Identifiable {
         }
     }
 
+    /// `healthcheck://section/<section>` : ce qu'ouvre un widget.
+    static func deepLink(_ section: CompanionSection) -> URL {
+        URL(string: "healthcheck://section/\(section.rawValue)")!
+    }
+
+    /// La section d'un lien de widget ; nul pour tout autre lien.
+    init?(deepLink url: URL) {
+        guard url.scheme == "healthcheck", url.host() == "section",
+              let section = CompanionSection(rawValue: url.lastPathComponent) else { return nil }
+        self = section
+    }
+
     /// La section gardée en `SceneStorage`, l'accueil si la valeur est
     /// inconnue (version antérieure, valeur abîmée).
     static func restored(from rawValue: String) -> CompanionSection {
@@ -253,6 +265,13 @@ struct CompanionRootView: View {
 #if DEBUG
         .overlay(alignment: .topLeading) { ChartReadoutProbeView() }
 #endif
+        // Un widget touché : sa section, réglages fermés. Les piles des
+        // onglets se déduisent de la section, rien d'autre à remettre.
+        .onOpenURL { url in
+            guard let target = CompanionSection(deepLink: url) else { return }
+            showingSettings = false
+            sectionRawValue = target.rawValue
+        }
         .onChange(of: sectionRawValue, initial: true) { _, _ in
             rememberedSections = CompanionNavigation.remembering(section, in: rememberedSections)
         }
