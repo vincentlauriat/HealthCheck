@@ -157,6 +157,8 @@ targets:
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        INAlternativeAppNames:
+          - INAlternativeAppName: HealthCheck
         CFBundleURLTypes:
           - CFBundleURLName: fr.vincentlauriat.healthcheck.companion
             CFBundleURLSchemes: [healthcheck]

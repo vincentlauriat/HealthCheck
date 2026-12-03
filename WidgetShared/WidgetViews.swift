@@ -193,9 +193,15 @@ struct AujourdhuiWidgetView: View {
     }
 }
 
-/// Emplacement du bouton « Synchroniser » (voir `SyncNowIntent`).
+/// « Synchroniser » : l'envoi au Mac, exécuté par l'app (`SyncNowIntent`).
 struct WidgetSyncButtonSlot: View {
-    var body: some View { EmptyView() }
+    var body: some View {
+        Button(intent: SyncNowIntent()) {
+            Label("Synchroniser", systemImage: "arrow.triangle.2.circlepath")
+                .font(.caption2.weight(.semibold))
+        }
+        .tint(HCColor.brand)
+    }
 }
 
 // MARK: - Écran verrouillé
