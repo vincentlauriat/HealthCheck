@@ -68,7 +68,7 @@ final class CompanionViewModel: ObservableObject {
     private let onSynced: (Date) -> Void
 
     /// Reporte la date dans le résumé déjà déposé, sans attendre le prochain calcul.
-    static func defaultOnSynced(_ date: Date) {
+    nonisolated static func defaultOnSynced(_ date: Date) {
         let store = WidgetSnapshotStore.shared
         guard var snapshot = store.read() else { return }
         snapshot.lastSync = date

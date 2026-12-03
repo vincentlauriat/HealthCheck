@@ -1,11 +1,5 @@
 import Foundation
 
-struct LoadAlert: Equatable {
-    enum Severity: Equatable { case info, warning }
-    let severity: Severity
-    let message: String
-}
-
 struct LoadAssessment: Equatable {
     let acuteKm: Double
     let chronicWeeklyKm: Double

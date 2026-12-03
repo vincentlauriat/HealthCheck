@@ -39,6 +39,18 @@ enum WidgetText {
         readiness.isConclusive ? HCState(score: Double(readiness.score)) : .neutral
     }
 
+    /// « Synchro il y a 2 h », pied du widget moyen.
+    static func syncLabel(_ lastSync: Date?, now: Date) -> String {
+        guard let lastSync else { return "Jamais synchronisé" }
+        let minutes = Int(now.timeIntervalSince(lastSync) / 60)
+        switch minutes {
+        case ..<5: return "Synchro à l'instant"
+        case ..<60: return "Synchro il y a \(minutes) min"
+        case ..<(48 * 60): return "Synchro il y a \(minutes / 60) h"
+        default: return "Synchro il y a \(minutes / (24 * 60)) j"
+        }
+    }
+
     // MARK: - Siri
 
     static func siriReadiness(_ snapshot: WidgetSnapshot?, now: Date, calendar: Calendar) -> String {

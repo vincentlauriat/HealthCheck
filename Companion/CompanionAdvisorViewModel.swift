@@ -80,7 +80,7 @@ final class CompanionAdvisorViewModel: ObservableObject {
 
     /// Écrit le résumé là où les widgets le lisent, puis leur demande de se
     /// redessiner. Un échec d'écriture laisse l'ancien résumé en place.
-    static func defaultPublishWidget(_ snapshot: WidgetSnapshot) {
+    nonisolated static func defaultPublishWidget(_ snapshot: WidgetSnapshot) {
         try? WidgetSnapshotStore.shared.write(snapshot)
         WidgetCenter.shared.reloadAllTimelines()
     }
