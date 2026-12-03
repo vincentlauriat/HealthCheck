@@ -238,15 +238,14 @@ struct RectangularFormeNuitView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
             if let snapshot = entry.snapshot {
-                let readiness = WidgetText.gaugeScore(snapshot, now: entry.date, calendar: calendar).map { "\($0)" } ?? "—"
-                Text("Forme \(readiness)").font(.headline)
-                if let night = snapshot.night {
-                    Text("Nuit \(SleepPhaseStyle.formatHours(night.asleepHours)) · \(night.score)")
-                } else {
-                    Text("Nuit —")
+                let lines = WidgetText.rectangularLines(snapshot, now: entry.date, calendar: calendar)
+                ForEach(Array(lines.enumerated()), id: \.offset) { index, line in
+                    switch index {
+                    case 0: Text(line).font(.headline)
+                    case 1: Text(line)
+                    default: Text(line).font(.caption2).foregroundStyle(.secondary)
+                    }
                 }
-                Text(WidgetText.dayLabel(for: snapshot.generatedAt, now: entry.date, calendar: calendar))
-                    .font(.caption2).foregroundStyle(.secondary)
             } else {
                 Text("HealthCheck").font(.headline)
                 Text("Ouvrez l'app").font(.caption)

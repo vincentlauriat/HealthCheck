@@ -152,4 +152,45 @@ final class WidgetSnapshotTests: XCTestCase {
         XCTAssertEqual(WidgetText.weightLine(yesterday, now: date(2026, 12, 3, 9), calendar: calendar),
                        "Pesée d'hier : " + headline)
     }
+
+    // MARK: - Reliquats de la relecture
+
+    /// Un score incomplet d'hier n'est pas annoncé comme « aujourd'hui ».
+    func test_siriReadiness_inconclusiveCarriesItsDay() {
+        let inconclusive = WidgetSnapshot.Readiness(score: 60, label: "Forme moyenne", isConclusive: false)
+        let today = WidgetText.siriReadiness(snapshot(generatedAt: date(2026, 12, 3, 7), readiness: inconclusive),
+                                             now: date(2026, 12, 3, 9), calendar: calendar)
+        XCTAssertEqual(today, "Pas assez de mesures pour un score de forme aujourd'hui.")
+        let old = WidgetText.siriReadiness(snapshot(generatedAt: date(2026, 12, 2, 7), readiness: inconclusive),
+                                           now: date(2026, 12, 3, 9), calendar: calendar)
+        XCTAssertEqual(old, "Pas assez de mesures pour un score de forme hier.")
+        let older = WidgetText.siriReadiness(snapshot(generatedAt: date(2026, 11, 30, 7), readiness: nil),
+                                             now: date(2026, 12, 3, 9), calendar: calendar)
+        XCTAssertEqual(older, "Pas assez de mesures pour un score de forme le lun. 30 nov.")
+    }
+
+    /// Bandeau de l'écran verrouillé : la forme n'est que celle du jour, la
+    /// date affichée est donc celle de la nuit.
+    func test_rectangularLines_dateIsTheNights() {
+        let s = snapshot(generatedAt: date(2026, 12, 3, 7),
+                         night: .init(night: date(2026, 11, 30, 23), asleepHours: 7.2, deepHours: 1.1,
+                                      remHours: 1.6, coreHours: 4.5, score: 82))
+        XCTAssertEqual(WidgetText.rectangularLines(s, now: date(2026, 12, 3, 9), calendar: calendar),
+                       ["Forme 78", "Nuit \(SleepPhaseStyle.formatHours(7.2)) · 82",
+                        WidgetText.nightLabel(for: date(2026, 11, 30, 23), now: date(2026, 12, 3, 9), calendar: calendar)])
+        let noNight = snapshot(generatedAt: date(2026, 12, 2, 7))
+        XCTAssertEqual(WidgetText.rectangularLines(noNight, now: date(2026, 12, 3, 9), calendar: calendar),
+                       ["Forme —", "Nuit —"])
+    }
+
+    /// L'extension porte la version de l'app : sinon l'App Store refuse
+    /// l'envoi, et une version figée trompe un rapport de plantage.
+    func test_widgetExtension_sharesTheAppVersion() throws {
+        let appex = try XCTUnwrap(Bundle.main.builtInPlugInsURL?.appendingPathComponent("HealthCheckWidgets.appex"))
+        let widgets = try XCTUnwrap(Bundle(url: appex))
+        for key in ["CFBundleShortVersionString", "CFBundleVersion"] {
+            XCTAssertEqual(widgets.object(forInfoDictionaryKey: key) as? String,
+                           Bundle.main.object(forInfoDictionaryKey: key) as? String, key)
+        }
+    }
 }

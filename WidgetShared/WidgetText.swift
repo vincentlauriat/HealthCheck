@@ -77,7 +77,11 @@ enum WidgetText {
     static func siriReadiness(_ snapshot: WidgetSnapshot?, now: Date, calendar: Calendar) -> String {
         guard let snapshot else { return placeholder }
         guard let readiness = snapshot.readiness, readiness.isConclusive else {
-            return "Pas assez de mesures pour un score de forme aujourd'hui."
+            let day = dayLabel(for: snapshot.generatedAt, now: now, calendar: calendar)
+            let when = (day == "aujourd'hui" || day == "hier") ? day : "le " + day
+            // « nov. » porte déjà son point : pas de « nov.. ».
+            let sentence = "Pas assez de mesures pour un score de forme \(when)"
+            return sentence.hasSuffix(".") ? sentence : sentence + "."
         }
         let value = "\(readiness.score) sur 100, \(readiness.label.lowercased(with: locale))"
         switch dayLabel(for: snapshot.generatedAt, now: now, calendar: calendar) {
@@ -85,6 +89,16 @@ enum WidgetText {
         case "hier": return "Hier, votre forme était de \(value)."
         case let date: return "Le \(date), votre forme était de \(value)."
         }
+    }
+
+    /// Bandeau de l'écran verrouillé. La forme n'y figure que pour
+    /// aujourd'hui (`gaugeScore`) ; la seule date est donc celle de la nuit.
+    static func rectangularLines(_ snapshot: WidgetSnapshot, now: Date, calendar: Calendar) -> [String] {
+        let form = gaugeScore(snapshot, now: now, calendar: calendar).map { "\($0)" } ?? "—"
+        guard let night = snapshot.night else { return ["Forme \(form)", "Nuit —"] }
+        return ["Forme \(form)",
+                "Nuit \(SleepPhaseStyle.formatHours(night.asleepHours)) · \(night.score)",
+                nightLabel(for: night.night, now: now, calendar: calendar)]
     }
 
     static func siriNight(_ snapshot: WidgetSnapshot?, now: Date, calendar: Calendar) -> String {
