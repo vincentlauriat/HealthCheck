@@ -52,6 +52,13 @@ schemes:
       # chargé par la base de 1,7 Go.
       captureScreenshotsAutomatically: false
 
+# Une seule version pour l'app iPhone et son extension widget : l'App Store
+# refuse une extension dont la version diffère de celle de son app.
+settingGroups:
+  companionVersion:
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+
 targets:
   HealthCheck:
     type: application
@@ -136,11 +143,10 @@ targets:
         product: GRDB
       - target: HealthCheckWidgets
     settings:
+      groups: [companionVersion]
       base:
         PRODUCT_NAME: HealthCheckCompanion
         PRODUCT_BUNDLE_IDENTIFIER: fr.vincentlauriat.healthcheck.companion
-        MARKETING_VERSION: "0.1.0"
-        CURRENT_PROJECT_VERSION: "1"
         SWIFT_VERSION: "5.9"
         TARGETED_DEVICE_FAMILY: "1"
         DEVELOPMENT_TEAM: KFLACS69T9
@@ -183,11 +189,10 @@ targets:
       - path: HealthCheckShared/Analysis/LoadAlert.swift
       - path: HealthCheckShared/Design/HCDynamicType.swift
     settings:
+      groups: [companionVersion]
       base:
         PRODUCT_NAME: HealthCheckWidgets
         PRODUCT_BUNDLE_IDENTIFIER: fr.vincentlauriat.healthcheck.companion.widgets
-        MARKETING_VERSION: "0.1.0"
-        CURRENT_PROJECT_VERSION: "1"
         SWIFT_VERSION: "5.9"
         TARGETED_DEVICE_FAMILY: "1"
         DEVELOPMENT_TEAM: KFLACS69T9
