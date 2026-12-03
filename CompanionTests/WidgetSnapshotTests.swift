@@ -127,4 +127,29 @@ final class WidgetSnapshotTests: XCTestCase {
         let text = WidgetText.siriWeight(s, now: date(2026, 12, 3, 9), calendar: calendar)
         XCTAssertTrue(text.contains(headline), text)
     }
+
+    // MARK: - Relecture finale : rien d'ancien sans sa date
+
+    /// La jauge de l'écran verrouillé n'a pas de place pour une date : le
+    /// score d'hier n'y figure pas.
+    func test_gaugeScore_onlyTodaysConclusiveScore() {
+        let s = snapshot(generatedAt: date(2026, 12, 2, 23, 50))
+        XCTAssertEqual(WidgetText.gaugeScore(s, now: date(2026, 12, 2, 23, 55), calendar: calendar), 78)
+        XCTAssertNil(WidgetText.gaugeScore(s, now: date(2026, 12, 3, 0, 5), calendar: calendar))
+        let inconclusive = snapshot(generatedAt: date(2026, 12, 3), readiness: .init(score: 90, label: "Excellente forme", isConclusive: false))
+        XCTAssertNil(WidgetText.gaugeScore(inconclusive, now: date(2026, 12, 3, 9), calendar: calendar))
+    }
+
+    /// Une pesée ancienne porte son jour sur le widget.
+    func test_weightLine_olderWeighingCarriesItsDay() {
+        let headline = "87,8 kg, poids stable sur 4 semaines."
+        let today = WidgetSnapshot.Weight(day: date(2026, 12, 3, 7), kg: 87.8, headline: headline)
+        XCTAssertEqual(WidgetText.weightLine(today, now: date(2026, 12, 3, 9), calendar: calendar), headline)
+        let old = WidgetSnapshot.Weight(day: date(2026, 11, 30, 7), kg: 87.8, headline: headline)
+        XCTAssertEqual(WidgetText.weightLine(old, now: date(2026, 12, 3, 9), calendar: calendar),
+                       "Pesée du lun. 30 nov. : " + headline)
+        let yesterday = WidgetSnapshot.Weight(day: date(2026, 12, 2, 7), kg: 87.8, headline: headline)
+        XCTAssertEqual(WidgetText.weightLine(yesterday, now: date(2026, 12, 3, 9), calendar: calendar),
+                       "Pesée d'hier : " + headline)
+    }
 }

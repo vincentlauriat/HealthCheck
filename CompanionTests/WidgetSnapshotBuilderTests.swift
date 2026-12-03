@@ -50,4 +50,17 @@ final class WidgetSnapshotBuilderTests: XCTestCase {
         let sync = generatedAt.addingTimeInterval(-3600)
         XCTAssertEqual(WidgetSnapshotBuilder.make(from: home(readiness: nil), generatedAt: generatedAt, lastSync: sync).lastSync, sync)
     }
+
+    /// Une sieste de l'après-midi ouvre une « nuit » datée d'aujourd'hui dans
+    /// `SleepScoreEngine` : ce n'est pas la dernière nuit.
+    func test_lastNight_ignoresTodaysNap() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/Paris")!
+        let today = calendar.date(from: DateComponents(year: 2026, month: 12, day: 3, hour: 18))!
+        let night = NightSummary(night: calendar.date(from: DateComponents(year: 2026, month: 12, day: 2))!,
+                                 asleepHours: 7.2, deepHours: 1, remHours: 1.5, coreHours: 4.7, awakeCount: 1, score: 82)
+        let nap = NightSummary(night: calendar.date(from: DateComponents(year: 2026, month: 12, day: 3))!,
+                               asleepHours: 0.7, deepHours: 0, remHours: 0, coreHours: 0.7, awakeCount: 0, score: 18)
+        XCTAssertEqual(CompanionAdvisorViewModel.lastNight(in: [night, nap], today: today, calendar: calendar), night)
+    }
 }

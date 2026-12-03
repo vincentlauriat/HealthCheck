@@ -14,8 +14,8 @@ struct SnapshotProvider: TimelineProvider {
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<HCWidgetEntry>) -> Void) {
         let now = Date.now
-        let entry = WidgetTimeline.entry(now: now, snapshot: WidgetSnapshotStore.shared.read())
-        completion(Timeline(entries: [entry],
+        let entries = WidgetTimeline.entries(now: now, snapshot: WidgetSnapshotStore.shared.read(), calendar: .current)
+        completion(Timeline(entries: entries,
                             policy: .after(WidgetTimeline.nextRefresh(after: now, calendar: .current))))
     }
 }

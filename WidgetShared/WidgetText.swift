@@ -39,15 +39,36 @@ enum WidgetText {
         readiness.isConclusive ? HCState(score: Double(readiness.score)) : .neutral
     }
 
-    /// « Synchro il y a 2 h », pied du widget moyen.
-    static func syncLabel(_ lastSync: Date?, now: Date) -> String {
+    /// « Synchro à 08:05 », « Synchro hier à 21:30 », « Synchro le mar. 1 déc. » :
+    /// une heure fixe, juste entre deux rechargements du widget.
+    static func syncLabel(_ lastSync: Date?, now: Date, calendar: Calendar) -> String {
         guard let lastSync else { return "Jamais synchronisé" }
-        let minutes = Int(now.timeIntervalSince(lastSync) / 60)
-        switch minutes {
-        case ..<5: return "Synchro à l'instant"
-        case ..<60: return "Synchro il y a \(minutes) min"
-        case ..<(48 * 60): return "Synchro il y a \(minutes / 60) h"
-        default: return "Synchro il y a \(minutes / (24 * 60)) j"
+        var time = Date.FormatStyle.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits)
+        time.locale = locale
+        time.calendar = calendar
+        time.timeZone = calendar.timeZone
+        switch dayLabel(for: lastSync, now: now, calendar: calendar) {
+        case "aujourd'hui": return "Synchro à \(lastSync.formatted(time))"
+        case "hier": return "Synchro hier à \(lastSync.formatted(time))"
+        case let date: return "Synchro le \(date)"
+        }
+    }
+
+    /// Le score de la jauge de l'écran verrouillé, qui n'a pas de place pour
+    /// une date : seulement un score concluant calculé aujourd'hui.
+    static func gaugeScore(_ snapshot: WidgetSnapshot?, now: Date, calendar: Calendar) -> Int? {
+        guard let snapshot, let readiness = snapshot.readiness, readiness.isConclusive,
+              calendar.isDate(snapshot.generatedAt, inSameDayAs: now) else { return nil }
+        return readiness.score
+    }
+
+    /// La phrase de poids du widget, préfixée de son jour quand la pesée
+    /// n'est pas d'aujourd'hui.
+    static func weightLine(_ weight: WidgetSnapshot.Weight, now: Date, calendar: Calendar) -> String {
+        switch dayLabel(for: weight.day, now: now, calendar: calendar) {
+        case "aujourd'hui": return weight.headline
+        case "hier": return "Pesée d'hier : \(weight.headline)"
+        case let date: return "Pesée du \(date) : \(weight.headline)"
         }
     }
 

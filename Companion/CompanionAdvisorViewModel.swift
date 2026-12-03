@@ -140,8 +140,16 @@ final class CompanionAdvisorViewModel: ObservableObject {
     nonisolated private static func lastNight(store: HealthStore, resolver: SourcePriorityResolver,
                                               calendar: Calendar, today: Date) throws -> NightSummary? {
         guard let start = calendar.date(byAdding: .day, value: -2, to: today) else { return nil }
-        return SleepScoreEngine.summarize(resolver.resolve(try store.sleepRecords(from: start, to: today)),
-                                          calendar: calendar).last
+        return lastNight(in: SleepScoreEngine.summarize(resolver.resolve(try store.sleepRecords(from: start, to: today)),
+                                                        calendar: calendar),
+                         today: today, calendar: calendar)
+    }
+
+    /// La dernière vraie nuit : `SleepScoreEngine` date une sieste de
+    /// l'après-midi du jour même, elle n'en est donc pas une.
+    nonisolated static func lastNight(in nights: [NightSummary], today: Date, calendar: Calendar) -> NightSummary? {
+        let startOfToday = calendar.startOfDay(for: today)
+        return nights.last { $0.night < startOfToday }
     }
 
     /// Ne lève jamais — contrairement à `DashboardViewModel.load()`, un

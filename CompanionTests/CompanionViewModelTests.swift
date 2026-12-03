@@ -131,6 +131,16 @@ final class CompanionViewModelTests: XCTestCase {
         XCTAssertEqual(reported, [vm.lastSyncDate!])
     }
 
+    /// Le bouton du widget sait si l'envoi a réussi.
+    func test_syncNow_reportsSuccess() async {
+        engine.report = SyncReport(pushedSamples: 0, insertedRows: 0, failedTypes: ["x"], needsPairing: false)
+        let failed = await vm.syncNow()
+        XCTAssertFalse(failed)
+        engine.report = SyncReport(pushedSamples: 1, insertedRows: 1, failedTypes: [], needsPairing: false)
+        let succeeded = await vm.syncNow()
+        XCTAssertTrue(succeeded)
+    }
+
     func test_initialization_whenAlreadyPaired_restoresCachedTrainingPlan_withoutFetching() async throws {
         try tokenStore.save(token: "tok")
         await vm.refreshTrainingPlan()

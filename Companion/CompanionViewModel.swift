@@ -186,8 +186,11 @@ final class CompanionViewModel: ObservableObject {
         }
     }
 
-    func syncNow() async {
-        guard !isSyncing else { return }
+    /// Vrai seulement quand tout est parti (même règle que le tampon de
+    /// date) : le bouton du widget s'en sert pour ne pas annoncer un faux succès.
+    @discardableResult
+    func syncNow() async -> Bool {
+        guard !isSyncing else { return false }
         isSyncing = true
         errorMessage = nil
         let report = await engine.syncAll()
@@ -196,7 +199,7 @@ final class CompanionViewModel: ObservableObject {
 
         if report.needsPairing {
             errorMessage = "Le Mac ne reconnaît pas encore cet iPhone. Ouvrez HealthCheck sur le Mac, puis réessayez ou utilisez Oublier ce Mac pour refaire l'appairage."
-            return
+            return false
         }
         guard !report.failedTypes.isEmpty else {
             // Succès complet : tous les types ont réussi (y compris le cas
@@ -206,7 +209,7 @@ final class CompanionViewModel: ObservableObject {
             if let lastSyncDate { onSynced(lastSyncDate) }
             lastReportSummary = "\(report.pushedSamples) échantillons envoyés, \(report.insertedRows) nouveaux"
             await refreshTrainingPlan()
-            return
+            return true
         }
         if report.pushedSamples == 0 {
             // Échec complet : Mac injoignable (réseau) vs Mac joignable mais
@@ -215,13 +218,14 @@ final class CompanionViewModel: ObservableObject {
             errorMessage = report.hadServerError
                 ? "Le Mac a refusé l'envoi (erreur serveur). Nouvel essai à la prochaine synchronisation."
                 : "Mac injoignable — vos données attendent, rien n'est perdu. Vos conseils, eux, sont calculés sur l'iPhone et restent à jour."
-            return
+            return false
         }
         // Échec partiel : certains types ont réussi, d'autres non. Pas de
         // tampon « synchro propre » tant que tout n'est pas passé — l'ancre
         // des types en échec n'a pas avancé, ils seront relivrés.
         lastReportSummary = "\(report.pushedSamples) échantillons envoyés, \(report.insertedRows) nouveaux — \(report.failedTypes.count) type(s) en échec, nouvel essai à la prochaine synchronisation"
         errorMessage = "Envoi partiel : certaines données n'ont pas pu être transmises au Mac. Nouvel essai au prochain envoi."
+        return false
     }
 
     private static func decodeTrainingPlan(from data: Data) -> TrainingPlanResponse? {

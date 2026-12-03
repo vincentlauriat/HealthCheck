@@ -13,6 +13,14 @@ enum WidgetTimeline {
         calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: date))!
     }
 
+    /// Maintenant et minuit, même résumé : WidgetKit affiche la seconde entrée
+    /// à l'heure dite (« aujourd'hui » devient « hier ») sans attendre un
+    /// rechargement soumis à son budget.
+    static func entries(now: Date, snapshot: WidgetSnapshot?, calendar: Calendar) -> [HCWidgetEntry] {
+        [HCWidgetEntry(date: now, snapshot: snapshot),
+         HCWidgetEntry(date: nextRefresh(after: now, calendar: calendar), snapshot: snapshot)]
+    }
+
     static func entry(now: Date, snapshot: WidgetSnapshot?) -> HCWidgetEntry {
         HCWidgetEntry(date: now, snapshot: snapshot)
     }

@@ -4,10 +4,27 @@ import AppIntents
 /// démarrage ; l'extension ne le fait jamais.
 @MainActor
 enum SyncIntentBridge {
-    static var handler: (() async -> Void)?
+    /// Rend vrai quand l'envoi au Mac a entièrement réussi.
+    static var handler: (() async -> Bool)?
 
-    static func run() async {
-        await handler?()
+    static func run() async throws {
+        guard let handler else { throw SyncIntentError.unavailable }
+        guard await handler() else { throw SyncIntentError.failed }
+    }
+}
+
+/// Ce que Siri dit quand le bouton n'a rien envoyé : jamais un faux succès.
+enum SyncIntentError: Error, Equatable, CustomLocalizedStringResourceConvertible {
+    /// L'action ne tourne pas dans l'app (extension, app non lancée).
+    case unavailable
+    /// Mac injoignable, envoi partiel, appairage à refaire, envoi déjà en cours.
+    case failed
+
+    var localizedStringResource: LocalizedStringResource {
+        switch self {
+        case .unavailable: return "Ouvrez HealthCheck pour synchroniser avec le Mac."
+        case .failed: return "L'envoi au Mac n'a pas abouti. Ouvrez HealthCheck pour en voir la raison."
+        }
     }
 }
 
@@ -21,7 +38,7 @@ struct SyncNowIntent: AppIntent, LiveActivityIntent {
     static let description = IntentDescription("Envoie vos nouvelles données Santé à HealthCheck sur le Mac.")
 
     func perform() async throws -> some IntentResult {
-        await SyncIntentBridge.run()
+        try await SyncIntentBridge.run()
         return .result()
     }
 }

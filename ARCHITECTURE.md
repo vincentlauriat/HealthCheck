@@ -951,7 +951,9 @@ Spec `docs/superpowers/specs/2026-12-02-hig-wave2-design.md`.
   `WidgetShared/` (résumé, textes, chronologie, vues, `SyncNowIntent`) et
   quatre fichiers de design de `HealthCheckShared` (`LoadAlert` a son propre
   fichier pour cela). Chaque valeur porte son jour (`WidgetText.dayLabel` :
-  « aujourd'hui », « hier » ou la date) ; les widgets se rechargent à minuit.
+  « aujourd'hui », « hier » ou la date ; la jauge de l'écran verrouillé ne
+  montre que le score du jour) ; chaque chronologie porte une seconde entrée
+  à minuit.
 - **Liens** `healthcheck://section/<section>` (`CompanionSection.deepLink`,
   `.onOpenURL` dans la vue racine ; la feuille des réglages se ferme).
 - **Bouton de synchro** — `SyncNowIntent: AppIntent, LiveActivityIntent`,
@@ -959,7 +961,9 @@ Spec `docs/superpowers/specs/2026-12-02-hig-wave2-design.md`.
   processus de l'app, où `SyncIntentBridge.handler` (posé dans
   `CompanionApp.init`) appelle `syncNow()`. Les retours divergent sur le cas
   de l'app quittée : à vérifier sur l'appareil ; repli (ouvrir l'app puis
-  synchroniser) seulement en cas d'échec.
+  synchroniser) seulement en cas d'échec. Hors de l'app, ou si l'envoi n'a
+  pas entièrement réussi, l'action lève `SyncIntentError` (lue par Siri),
+  jamais un succès silencieux.
 - **Siri / Raccourcis** — `ReadinessQuestionIntent`, `NightQuestionIntent`,
   `WeightQuestionIntent` lisent le résumé et répondent par `WidgetText.siri*`
   sans ouvrir l'app ; `HealthCheckShortcuts` déclare les phrases.

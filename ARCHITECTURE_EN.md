@@ -886,14 +886,17 @@ Spec `docs/superpowers/specs/2026-12-02-hig-wave2-design.md`.
   `WidgetShared/` (snapshot, texts, timeline, views, `SyncNowIntent`) and four
   design files from `HealthCheckShared` (`LoadAlert` lives in its own file for
   this). Every value carries its day (`WidgetText.dayLabel`: « aujourd'hui »,
-  « hier », or the date); timelines reload at the next midnight.
+  « hier », or the date; the Lock Screen gauge shows today's score only);
+  each timeline carries a second entry at the next midnight.
 - **Deep links** `healthcheck://section/<section>` (`CompanionSection.deepLink`,
   `.onOpenURL` in the root view; the settings sheet closes).
 - **Sync button** — `SyncNowIntent: AppIntent, LiveActivityIntent`, compiled in
   both targets so the system runs it in the app's process, where
   `SyncIntentBridge.handler` (set in `CompanionApp.init`) calls `syncNow()`.
   Reports differ on whether this holds once the app was quit: to verify on a
-  device; fallback (open the app, then sync) only if it fails there.
+  device; fallback (open the app, then sync) only if it fails there. A run
+  outside the app or a sync that did not fully succeed throws
+  `SyncIntentError` (read by Siri), never a silent success.
 - **Siri / Shortcuts** — `ReadinessQuestionIntent`, `NightQuestionIntent`,
   `WeightQuestionIntent` read the snapshot and answer with
   `WidgetText.siri*` without opening the app; `HealthCheckShortcuts` declares the

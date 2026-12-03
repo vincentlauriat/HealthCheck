@@ -169,13 +169,13 @@ struct AujourdhuiWidgetView: View {
                 Spacer(minLength: 0)
                 if let weight = snapshot.weight {
                     Link(destination: WidgetTimeline.bodyURL) {
-                        Text(weight.headline).font(.caption).lineLimit(1).minimumScaleFactor(0.8)
+                        Text(WidgetText.weightLine(weight, now: entry.date, calendar: calendar)).font(.caption).lineLimit(1).minimumScaleFactor(0.8)
                             .foregroundStyle(Color.primary)
                     }
                     .accessibilityLabel(WidgetText.siriWeight(snapshot, now: entry.date, calendar: calendar))
                 }
                 HStack {
-                    Text(WidgetText.syncLabel(snapshot.lastSync, now: entry.date))
+                    Text(WidgetText.syncLabel(snapshot.lastSync, now: entry.date, calendar: calendar))
                         .font(.caption2).foregroundStyle(HCColor.secondaryText)
                     Spacer(minLength: 0)
                     WidgetSyncButtonSlot()
@@ -210,11 +210,11 @@ struct CircularFormeView: View {
     let entry: HCWidgetEntry
     var body: some View {
         Group {
-            if let readiness = entry.snapshot?.readiness, readiness.isConclusive {
-                Gauge(value: Double(readiness.score), in: 0...100) {
+            if let score = WidgetText.gaugeScore(entry.snapshot, now: entry.date, calendar: calendar) {
+                Gauge(value: Double(score), in: 0...100) {
                     Image(systemName: "heart")
                 } currentValueLabel: {
-                    Text("\(readiness.score)")
+                    Text("\(score)")
                 }
                 .gaugeStyle(.accessoryCircular)
                 .accessibilityLabel(WidgetText.siriReadiness(entry.snapshot, now: entry.date, calendar: calendar))
@@ -225,7 +225,8 @@ struct CircularFormeView: View {
                     Text("—")
                 }
                 .gaugeStyle(.accessoryCircular)
-                .accessibilityLabel(entry.snapshot == nil ? WidgetText.placeholder : "Forme : pas assez de mesures")
+                .accessibilityLabel(entry.snapshot == nil ? WidgetText.placeholder
+                                    : WidgetText.siriReadiness(entry.snapshot, now: entry.date, calendar: calendar))
             }
         }
         .widgetURL(WidgetTimeline.homeURL)
@@ -237,7 +238,7 @@ struct RectangularFormeNuitView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
             if let snapshot = entry.snapshot {
-                let readiness = snapshot.readiness.flatMap { $0.isConclusive ? "\($0.score)" : nil } ?? "—"
+                let readiness = WidgetText.gaugeScore(snapshot, now: entry.date, calendar: calendar).map { "\($0)" } ?? "—"
                 Text("Forme \(readiness)").font(.headline)
                 if let night = snapshot.night {
                     Text("Nuit \(SleepPhaseStyle.formatHours(night.asleepHours)) · \(night.score)")
